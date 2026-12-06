@@ -83,14 +83,6 @@ function Fan({ tweets }: { tweets: Tweet[] }) {
   );
 }
 
-function Mark() {
-  return (
-    <span className="relative -mb-1 mr-px inline-grid h-6 w-5 place-items-center rounded-[4px] border border-foreground/70 align-baseline text-[11px] font-semibold text-foreground">
-      𝕏
-    </span>
-  );
-}
-
 function SponsorRow({ s }: { s: Sponsor }) {
   return (
     <a href={s.url} target="_blank" rel="noreferrer" className="group flex items-center gap-3 py-1.5">
@@ -222,7 +214,7 @@ function Index() {
           <div className="space-y-6 px-2">
             <p>Hey,</p>
             <h1 className="leading-relaxed">
-              This is <Mark /><span className="font-medium text-foreground">weetfolio</span>, a hand-picked archive of the coolest design posts on X.
+              This is <span className="font-medium text-foreground">Tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
             </h1>
             <p className="pt-4">
               <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw one that belongs here?{" "}
