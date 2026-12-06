@@ -110,7 +110,7 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
 
   return (
     // The clip sits a little outside the stage: the tilted tiles must not widen the page, but
-    // their corners have to fit, and a tile that lifts on hover has to leave the box at the top.
+    // their corners have to fit, and the tile the keyboard lifts has to leave the box at the top.
     <div className="relative mx-auto w-full max-w-[628px] overflow-x-clip">
       <div
         className="relative mx-auto aspect-[612/146] w-[calc(100%-16px)] max-w-[612px] [perspective:800px]"
@@ -141,7 +141,7 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
             transform,
           } as CSSProperties;
           const cls =
-            "fan-tile absolute aspect-[16/9] overflow-hidden rounded-[6px] border-[3px] border-card bg-card shadow-[var(--shadow-card)] sm:border-[5px] hover:-translate-y-3 focus-visible:-translate-y-3";
+            "fan-tile absolute aspect-[16/9] overflow-hidden rounded-[6px] border-[3px] border-card bg-card shadow-[var(--shadow-card)] sm:border-[5px] focus-visible:-translate-y-3";
           return item ? (
             <a
               key={item.key}

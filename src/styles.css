@@ -310,7 +310,7 @@ a[href]:is(:hover, :focus-visible) .link-ink {
  * which is what makes the movement feel continuous rather than stepped. The curve starts quickly
  * and then has a long, quiet tail — most of the distance is covered early, so a slow animation
  * still answers at once instead of feeling sluggish. No overshoot: a fan that bounces reads as
- * bouncy, not smooth. The hover lift is the `translate` property, quicker and lighter.
+ * bouncy, not smooth. The keyboard's lift is the `translate` property, quicker and lighter.
  *
  * The stacking order travels as --fan-z, because an inline z-index would outrank every hover rule.
  * Hover lifts a tile over its own neighbours but never over the middle one: that is the tile the
@@ -348,8 +348,9 @@ a[href]:is(:hover, :focus-visible) .link-ink {
 
 /*
  * The cards beside the middle one sit back: a soft blur that still leaves the picture readable as
- * a picture. The middle card is the one being offered, and any card the pointer is on comes
- * forward and sharpens, so a reader can look at what they are about to open.
+ * a picture. The middle card is the one being offered, and the card the keyboard is on comes
+ * forward and sharpens, so a reader can look at what they are about to open. The pointer gets no
+ * look of its own: hovering a tile rearranges the fan, and that is answer enough.
  */
 .fan-tile img {
   filter: blur(1.5px);
@@ -364,7 +365,7 @@ a[href]:is(:hover, :focus-visible) .link-ink {
 }
 
 .fan-tile[data-center] img,
-.fan-tile:is(:hover, :focus-visible) img {
+.fan-tile:focus-visible img {
   filter: none;
 }
 
