@@ -11,7 +11,7 @@
  * three pictures fills the middle and its two neighbours and leaves the outer tiles
  * empty, which the fan renders as placeholders.
  */
-import { sponsorCardPath, sponsorHref, type Sponsor } from "./sponsors";
+import { sponsorCard, sponsorHref, type Sponsor } from "./sponsors";
 
 /**
  * The fan's tiles, left to right: offset, tilt, size and stacking.
@@ -53,6 +53,8 @@ export type HeroItem = {
   href: string;
   image: string;
   label: string;
+  /** True when the picture is a mark, not a screen: it sits on the card's ground, uncropped. */
+  mark: boolean;
 };
 
 export function buildHero(input: {
@@ -83,13 +85,15 @@ export function buildHero(input: {
     .forEach((s, i) => {
       const tile = TILE_ORDER[i];
       if (tile === undefined) return;
+      const card = sponsorCard(s);
       fan[tile] = {
         key: `sponsor-${s.name}`,
         kind: "sponsor",
         href: sponsorHref(s, "hero"),
-        // Our own address: the browser never asks the sponsor's site or a renderer for a pixel.
-        image: sponsorCardPath(s),
+        // A file of our own: the browser never asks the sponsor's site for a pixel.
+        image: card?.src ?? s.icon,
         label: s.name,
+        mark: card === null,
       };
     });
 
@@ -117,6 +121,7 @@ export function buildHero(input: {
       href: p.url,
       image: p.media.poster ?? p.media.src,
       label: p.authorName,
+      mark: false,
     };
   });
 

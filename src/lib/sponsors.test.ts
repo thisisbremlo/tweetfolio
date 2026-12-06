@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sponsorHref, type Sponsor } from "@/lib/sponsors";
+import { sponsorCard, sponsorHref, type Sponsor } from "@/lib/sponsors";
 
 const sponsor = (url: string, name = "Lunicons"): Sponsor => ({
   name,
@@ -10,6 +10,16 @@ const sponsor = (url: string, name = "Lunicons"): Sponsor => ({
 });
 
 const params = (href: string) => new URL(href).searchParams;
+
+describe("sponsorCard", () => {
+  it("hands over the snapshot the script wrote", () => {
+    expect(sponsorCard(sponsor("https://lunicons.app/"))?.src).toMatch(/^\/sponsors\/.+\.(png|jpg|webp|gif|svg)$/);
+  });
+
+  it("has nothing for a sponsor no card was found for", () => {
+    expect(sponsorCard(sponsor("https://example.com", "Nobody"))).toBeNull();
+  });
+});
 
 describe("sponsorHref", () => {
   it("tags the source, medium, campaign and the slot it was clicked in", () => {

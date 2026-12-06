@@ -23,11 +23,13 @@ function sequence(values: number[]) {
   return () => values[i++ % values.length] ?? 0;
 }
 
+// A name the card manifest does not know, so the tests stay about buildHero and not about
+// whatever the last `bun run sponsors:cards` found in the world.
 const sponsor: Sponsor = {
-  name: "Lunicons",
-  tagline: "2,400+ SVG icons",
-  url: "https://lunicons.app/",
-  icon: "/sponsors/lunicons.png",
+  name: "Acme",
+  tagline: "Screens for your screens",
+  url: "https://acme.test/",
+  icon: "/sponsors/acme.png",
 };
 
 const keys = (fan: (unknown | undefined)[]) =>
@@ -106,8 +108,9 @@ describe("buildHero", () => {
     expect(fan[2]).toMatchObject({
       kind: "sponsor",
       label: sponsor.name,
-      // The picture is served by us, not by the sponsor's site or a renderer.
-      image: "/sponsor-card/lunicons",
+      // No snapshot in the manifest: the tile shows the sponsor's mark, uncropped.
+      image: sponsor.icon,
+      mark: true,
     });
     // The pinned tile is a measured slot too, so its link carries the hero tag.
     expect(fan[2]?.href).toContain("utm_content=hero");
@@ -132,12 +135,9 @@ describe("buildHero", () => {
     expect(pinned(first)).toEqual(pinned(second));
   });
 
-  it("names the card route of the sponsor, in slug form", () => {
-    const fan = buildHero({
-      posts,
-      sponsors: [{ ...sponsor, name: "Acme Design Co.", hero: true }],
-    });
-    expect(fan[2]?.image).toBe("/sponsor-card/acme-design-co");
+  it("gives a post a picture, never a mark", () => {
+    const fan = buildHero({ posts, sponsors: [] });
+    expect(fan.every((item) => item?.mark === false)).toBe(true);
   });
 
   it("leaves sponsors out unless they are marked hero", () => {

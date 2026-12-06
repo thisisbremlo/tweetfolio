@@ -7,7 +7,6 @@ import { BehanceIcon, GithubIcon, LinkedinIcon, StudentaMark, XIcon } from "@/co
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import { ArrowUpRightIcon, GlobeIcon, GridIcon, HeartIcon, ListIcon, SearchIcon, SortIcon } from "@/components/icons";
-import { sampleTweet } from "@/lib/sample";
 import { recordPostClick } from "@/lib/tweets.functions";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
@@ -110,7 +109,16 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
             className={cls + lift}
             style={style}
           >
-            <Img src={item.image} alt="" className="h-full w-full object-cover" fetchPriority="high" />
+            {/* A card fills the tile; a mark sits on the site's ground with room around it, so a
+                sponsor without a card reads as deliberate rather than as a cropped square. */}
+            <Img
+              src={item.image}
+              alt=""
+              className={
+                item.mark ? "h-full w-full bg-[#1b1b1b] object-contain p-8" : "h-full w-full object-cover"
+              }
+              fetchPriority="high"
+            />
             {item.kind === "sponsor" ? <AdLabel onImage corner="right" /> : null}
           </a>
         ) : (
@@ -704,7 +712,7 @@ function DemoFan() {
         >
           {i === 2 ? (
             <>
-              <span className="absolute top-1 left-1 rounded-[3px] bg-foreground/12 px-1 py-0.5 text-[7px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground">
+              <span className="absolute top-1 right-1 rounded-[3px] bg-foreground/12 px-1 py-0.5 text-[7px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground">
                 Ad
               </span>
               <DemoTile size={18} />
@@ -841,7 +849,7 @@ function SponsorOverlay({
             <SponsorSlot
               n="01"
               title="The fan"
-              copy="The five tilted pictures at the top are the whole first screen, and the middle one is the top spot. We fill it with your og:image — the card your site already publishes for link previews — so there is nothing to send us. No og:image yet? Then we screenshot your first screen and use that. The spot is drawn fresh on every visit, so when several sponsors sit in the fan they take turns in the middle."
+              copy="The five tilted pictures at the top are the whole first screen, and the middle one is the top spot. We fill it with your og:image — the card your site already publishes for link previews — so there is nothing to send us. No og:image yet? Then the tile carries your mark on our own ground instead. The spot is drawn fresh on every visit, so when several sponsors sit in the fan they take turns in the middle."
             >
               <DemoFan />
             </SponsorSlot>
@@ -1313,11 +1321,7 @@ function Index() {
     };
   }, [sortOpen]);
 
-  // An archive with nothing in it looks broken rather than early, so one labelled sample
-  // entry stands in and says so. A real error keeps its own message: a picture that is not
-  // from the archive should not cover it.
-  const showSample = !data.error && data.tweets.length === 0;
-  const archive = showSample ? [sampleTweet] : data.tweets;
+  const archive = data.tweets;
 
   const found = (xs: string[]) => Array.from(new Set(xs));
   const tagList = found(archive.flatMap((t) => t.tags));
@@ -1571,15 +1575,6 @@ function Index() {
               </p>
             ) : null}
 
-            {showSample ? (
-              <p className="mt-4 text-xs">
-                A sample entry —{" "}
-                {data.connected
-                  ? "the archive has no posts in it yet."
-                  : "connect your Notion database to replace it with yours."}
-              </p>
-            ) : null}
-
             {activeQuery && data.connected ? (
               <p className="mt-4 text-xs">
                 <span className="text-foreground">{list.length}</span> of {data.tweets.length} posts match “{activeQuery}”
@@ -1587,7 +1582,7 @@ function Index() {
               </p>
             ) : null}
 
-            {!data.connected && !showSample ? (
+            {!data.connected ? (
               <Empty title="Connect your Notion database" body="Link Notion and share a database with a column of X / Twitter post links — they'll show up here." />
             ) : data.error ? (
               <Empty title="Nothing to show yet" body={data.error} />

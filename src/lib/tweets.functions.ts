@@ -5,7 +5,6 @@ import { clientHandle } from "./client-id.server";
 import { recordClick, trendingToday } from "./clicks.server";
 import { buildHero } from "./hero";
 import { sponsors } from "./sponsors";
-import { sampleTweet } from "./sample";
 import { fetchTweets } from "./tweets.server";
 
 /**
@@ -15,15 +14,13 @@ import { fetchTweets } from "./tweets.server";
  */
 export const getTweets = createServerFn({ method: "GET" }).handler(async () => {
   const archive = await fetchTweets();
-  // The fan draws from what the page shows, so an archive with nothing in it gets a tile
-  // from the sample entry standing in for it rather than a row of gradient holes. A real
-  // error draws no tile: the sample is not a picture of the archive that failed.
-  const posts = archive.tweets.length
-    ? archive.tweets
-    : archive.error
-      ? []
-      : [sampleTweet];
-  return { ...archive, hero: buildHero({ posts, sponsors }), trending: await trendingToday() };
+  // The fan draws from what the page shows: an empty archive draws placeholder tiles, which is
+  // honest about there being nothing to look at yet.
+  return {
+    ...archive,
+    hero: buildHero({ posts: archive.tweets, sponsors }),
+    trending: await trendingToday(),
+  };
 });
 
 const clickSchema = z.object({ id: z.string().regex(/^\d{1,25}$/) });

@@ -1,3 +1,5 @@
+import { SPONSOR_CARDS } from "./sponsor-cards.gen";
+
 export type Sponsor = {
   name: string;
   tagline: string;
@@ -17,15 +19,15 @@ function slug(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
-/**
- * The address the fan shows for a sponsor: a route of ours, not the third-party URL the picture
- * comes from, so no reader's browser ever talks to that service.
- */
-export const sponsorCardPath = (sponsor: Sponsor) => `/sponsor-card/${slug(sponsor.name)}`;
+/** The sponsor's key in the card manifest and in any analytics that carry a name. */
+export const sponsorSlug = (sponsor: Sponsor) => slug(sponsor.name);
 
-/** The sponsor behind a card address, or undefined when the slug matches nobody. */
-export const sponsorBySlug = (value: string) =>
-  sponsors.find((sponsor) => slug(sponsor.name) === value);
+/**
+ * The card the fan draws for a sponsor: a snapshot of their own og:image, written into
+ * public/sponsors by `bun run sponsors:cards`. Null means no card could be read — the tile then
+ * shows their mark instead, on the site's ground.
+ */
+export const sponsorCard = (sponsor: Sponsor) => SPONSOR_CARDS[slug(sponsor.name)] ?? null;
 
 /**
  * The link a sponsor is paid for, tagged so the owner can tell in the sponsor's own
@@ -45,7 +47,7 @@ export function sponsorHref(sponsor: Sponsor, slot: SponsorSlot): string {
 }
 
 // One sponsor for now. The icon is their favicon, copied into public/sponsors; the fan's tile is
-// their site's own preview card, served through /sponsor-card — nothing for them to send us.
+// their site's own preview card, snapshotted there by `bun run sponsors:cards`.
 export const sponsors: Sponsor[] = [
   {
     name: "Lunicons",
