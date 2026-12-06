@@ -615,7 +615,10 @@ function AboutOverlay({
           </span>
         </DialogDescription>
         {/* A signature, not a headline: the name is the last thing in the note. */}
-        <p className="signature mt-6 text-right text-4xl leading-none">bremlo</p>
+        {/* Inline so the wipe runs over the word and not across the empty half of a block. */}
+        <p className="mt-6 text-right">
+          <span className="signature inline-block text-4xl leading-none">bremlo</span>
+        </p>
       </DialogContent>
     </Dialog>
   );

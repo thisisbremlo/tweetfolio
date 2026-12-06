@@ -217,6 +217,21 @@ a[href]:is(:hover, :focus-visible) .link-ink {
   font-weight: 400;
   font-style: normal;
   color: var(--link-hover);
+  /* Written when the sheet opens, not printed: a wipe from the first stroke to the last. The
+   * sheet mounts fresh on every open, so the animation runs each time instead of once. */
+  animation: signature-write 1000ms cubic-bezier(0.35, 0.7, 0.3, 1) 260ms both;
+  will-change: clip-path;
+}
+
+@keyframes signature-write {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.35;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
 }
 
 .pill {
