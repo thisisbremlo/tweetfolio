@@ -619,7 +619,7 @@ function AboutOverlay({
               finally says the right thing, a flow that stops making people think.
             </span>
             <span className="block">
-              I do product design at{" "}
+              I work as a junior UX/UI designer at{" "}
               <a href="https://syndicate.de/" target="_blank" rel="noreferrer" className={INLINE_LINK}>
                 Syndicate Design AG
               </a>{" "}
@@ -627,8 +627,8 @@ function AboutOverlay({
               <a href="https://www.iu.de/campus/hamburg" target="_blank" rel="noreferrer" className={INLINE_LINK}>
                 IU Hamburg
               </a>
-              . The rest goes in here: every post stopped my scroll at some point, and I filed it by
-              hand. No algorithm, no queue. Send me what belongs.
+              . The rest is here: every post stopped my scroll, and I filed it by hand. No
+              algorithm, no queue. Send me what belongs.
             </span>
           </DialogDescription>
         </div>
