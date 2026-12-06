@@ -248,7 +248,7 @@ function Index() {
   const tagList = found(data.tweets.flatMap((t) => t.tags));
   const catList = found(data.tweets.flatMap((t) => (t.category ? [t.category] : [])));
   const tags = ["All", ...(tagList.length ? tagList : DEFAULT_TAGS)];
-  const cats = ["All", ...(catList.length ? catList : DEFAULT_CATS)].slice(0, 5);
+  const cats = ["All", ...(catList.length ? catList : DEFAULT_CATS)];
 
   const list = data.tweets.filter((t) =>
     (tag === "All" || t.tags.includes(tag)) && (cat === "All" || t.category === cat) &&
@@ -316,9 +316,9 @@ function Index() {
                 ))}
               </div>
             </div>
-            <div className="mt-3 grid rounded-lg bg-muted p-1 text-sm" style={{ gridTemplateColumns: `repeat(${cats.length}, minmax(0, 1fr))` }}>
+            <div className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
               {cats.map((k) => (
-                <button key={k} onClick={() => setCat(k)} className={`truncate rounded-md py-1.5 transition ${cat === k ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{k}</button>
+                <button key={k} onClick={() => setCat(k)} className={`min-w-[56px] flex-1 truncate whitespace-nowrap rounded-md px-3 py-1.5 transition ${cat === k ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{k}</button>
               ))}
             </div>
             <div className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm md:hidden">
