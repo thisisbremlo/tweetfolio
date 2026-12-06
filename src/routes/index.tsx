@@ -538,12 +538,59 @@ function AboutOverlay({
   onClose: () => void;
   returnFocusTo: React.RefObject<HTMLButtonElement | null>;
 }) {
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ startY: number; dy: number } | null>(null);
+
+  /* Swipe down to dismiss, the way a sheet behaves on a phone. A drag only starts at the top
+     of the content, so a note long enough to scroll can still be scrolled. */
+  const startDrag = (event: React.PointerEvent) => {
+    const el = sheetRef.current;
+    if (!el || el.scrollTop > 0) return;
+    drag.current = { startY: event.clientY, dy: 0 };
+    el.style.transition = "none";
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* Without capture the moves stop at the edge; the finger stays on the sheet anyway. */
+    }
+  };
+
+  const moveDrag = (event: React.PointerEvent) => {
+    const el = sheetRef.current;
+    const current = drag.current;
+    if (!el || !current) return;
+    current.dy = Math.max(0, event.clientY - current.startY);
+    el.style.transform = `translateY(${current.dy}px)`;
+  };
+
+  const endDrag = () => {
+    const el = sheetRef.current;
+    const current = drag.current;
+    if (!el || !current) return;
+    drag.current = null;
+    // A short tug springs back; a real pull (96px) lets go.
+    el.style.transition = "transform 180ms ease-out";
+    el.style.transform = "translateY(0px)";
+    window.setTimeout(() => {
+      el.style.transform = "";
+      el.style.transition = "";
+    }, 200);
+    if (current.dy > 96) onClose();
+  };
+
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent
+        ref={sheetRef}
+        hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
-        /* A sheet, not a centred card: it rises from the bottom edge and stays there. */
-        className="inset-x-0 bottom-0 top-auto left-0 mx-auto h-[40vh] w-[calc(100%-1.5rem)] max-w-[480px] translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8 sm:w-full sm:rounded-t-2xl sm:rounded-b-none"
+        /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
+           the overlay and a downward swipe are the ways out. */
+        className="inset-x-0 bottom-0 top-auto left-0 h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 touch-pan-y overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8 sm:w-full sm:max-w-none sm:rounded-t-2xl sm:rounded-b-none"
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         onCloseAutoFocus={(event) => {
           const trigger = returnFocusTo.current;
           if (!trigger) return;
