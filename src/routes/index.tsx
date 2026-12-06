@@ -12,6 +12,7 @@ import {
   StudentaMark,
   XIcon,
 } from "@/components/brand-icons";
+import { LEGAL_PAGES } from "@/lib/legal";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import {
@@ -455,19 +456,6 @@ function SaveButton({
 /** Cards rendered before the next batch. A curated archive grows past what one paint should carry. */
 const PAGE_SIZE = 24;
 
-/* The legal pages, in the order a reader might need them. Written as data because the sheet
- * renders them as five anchors and nothing else. */
-const LEGAL_LINKS = [
-  { label: "Legal notice", href: "/legal" },
-  { label: "Privacy policy", href: "/privacy" },
-  { label: "Copyright", href: "/copyright" },
-  { label: "Takedown policy", href: "/takedown" },
-  { label: "Terms of use", href: "/terms" },
-  // The site's own fact sheet, one click from the same sheet: a page that only a crawler finds is
-  // an isolated page.
-  { label: "Site facts", href: "/grounding" },
-] as const;
-
 /* The profiles and the other things he builds. They live in the note rather than in a nav:
  * one page, one person, and these are the exits that matter. */
 const SOCIALS = [
@@ -585,6 +573,14 @@ function useSheetDrag(onClose: () => void) {
   return {
     onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
       if (event.currentTarget.scrollTop > 0) return;
+      /* A press that starts on a link or a control is a click, not a drag. Capturing the pointer
+       * here retargets the click to the sheet, so the link would never be followed. */
+      if (
+        event.target instanceof Element &&
+        event.target.closest("a, button, input, textarea, select, label")
+      ) {
+        return;
+      }
       drag.current = { el: event.currentTarget, startY: event.clientY, dy: 0 };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
@@ -1042,10 +1038,21 @@ function LegalOverlay({
             tweetfolio is an archive of links. Every post stays on X and belongs to the person who
             made it.
           </DialogDescription>
+          {/* The pages come from src/lib/legal.ts, the same list each policy's heading and footer
+              read — the sheet cannot offer a page that does not exist, or miss one that does. */}
           <ul className="mt-5 space-y-3">
-            {LEGAL_LINKS.map((link) => (
-              <li key={link.href}>
-                <a href={link.href} className={INLINE_LINK}>
+            {LEGAL_PAGES.map((link) => (
+              <li key={link.path}>
+                <a
+                  href={link.path}
+                  onClick={(event) => {
+                    /* The sheet closes as the page is followed. A modified click opens the policy
+                       in another tab, so the reader stays where they were. */
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    onClose();
+                  }}
+                  className={INLINE_LINK}
+                >
                   {link.label}
                 </a>
               </li>

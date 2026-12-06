@@ -1,161 +1,322 @@
-# Tweet Design Mosaic
+# tweetfolio
 
-A curated archive of the coolest design posts on X: a Notion database of post
-links, rendered as a masonry wall of pictures and clips. Clicking a card opens
-the post on X.
+A hand-picked archive of design posts from X. Notion is the desk the curator works at; the site
+turns that database into a masonry wall of pictures and clips, and every card opens the post where
+its author published it.
 
-## Where the data comes from
+**Live:** [tweetfolio.fyi](https://tweetfolio.fyi) · **Publisher:** [bremlo.uk](https://bremlo.uk) ·
+**Stack:** TanStack Start · React 19 · Vite 8 · Tailwind 4 · Cloudflare Pages · Bun
 
-- **Posts** — a Notion database queried server-side through the Notion API. Any
-  property holding an x.com/twitter.com status URL is the post link, a
-  `multi_select` shapes the tag row and a `select` the category tabs.
-- **Media** — resolved once, when a post is published from `/admin`: the file is
-  downloaded, committed under `media/` and served from jsDelivr, and the URL is kept
-  in the row's `Preview` column. The site itself never calls a third party.
+---
+
+## Contents
+
+- [At a glance](#at-a-glance)
+- [How it fits together](#how-it-fits-together)
+- [Routes](#routes)
+- [The archive data](#the-archive-data)
+- [The media pipeline](#the-media-pipeline)
+- [Reading the archive](#reading-the-archive)
+- [Interaction counts and Trending](#interaction-counts-and-trending)
+- [Submissions](#submissions)
+- [Publishing from /admin](#publishing-from-admin)
+- [Legal pages](#legal-pages)
+- [Privacy by design](#privacy-by-design)
+- [Environment and bindings](#environment-and-bindings)
+- [Development](#development)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Project map](#project-map)
+- [Gotchas that cost a deploy](#gotchas-that-cost-a-deploy)
+
+---
+
+## At a glance
+
+|                      |                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------- |
+| **What it is**       | A curated, read-only design archive — a selection, not a feed                                         |
+| **Who publishes it** | One person; there is no company, team or account system for readers                                   |
+| **Data source**      | A Notion data source read server-side with an integration secret                                      |
+| **Media**            | Copied once at publish time into a public GitHub repository, served by jsDelivr                       |
+| **Hosting**          | Cloudflare Pages (Nitro `cloudflare-pages` preset), one KV namespace for the archive cache            |
+| **Reader tracking**  | No cookies, no analytics product, no third-party scripts; see [Privacy by design](#privacy-by-design) |
+| **Money**            | Paid placements labelled **Ad**; the sponsor never chooses what is curated                            |
+| **Legal**            | Five policies plus a site-facts page, all generated from one shared list                              |
+
+---
+
+## How it fits together
+
+```
+                  ┌───────────────────────────┐
+   curator ──────►│ Notion data source        │
+                  └────────────┬──────────────┘
+                               │ one server-side read per refresh
+                               ▼
+                  ┌───────────────────────────┐
+                  │ KV: archive:v1            │  post rows + media URLs
+                  └────────────┬──────────────┘
+                               │ served to a cold instance before Notion is asked
+                               ▼
+   reader ───────► Cloudflare Pages Worker (TanStack Start SSR) ───► HTML + hydration
+                               │
+        ┌──────────────────────┼───────────────────────────┬────────────────────────┐
+        ▼                      ▼                           ▼                        ▼
+  jsDelivr CDN          POST /submit.api            server log              x.com/<author>/status/<id>
+  public GitHub repo    grabby.savault.de           [event] lines           the original post
+  media/<author>/<post> (90-day entries)            no reader id
+```
+
+Nothing in the reading path calls an API to draw a card. The archive is resolved on the server, the
+pictures are files, and the only third parties a reader's browser touches are the host itself and
+the delivery network that serves the media.
+
+---
+
+## Routes
+
+| Path           | Kind    | Purpose                                                                     |
+| -------------- | ------- | --------------------------------------------------------------------------- |
+| `/`            | Page    | The archive: fan, filters, search, grid/list, shelf                         |
+| `/grounding`   | Page    | Site facts in prose and JSON-LD — the page an answer engine may quote       |
+| `/legal`       | Page    | Legal notice (Impressum, § 5 DDG / § 18(2) MStV)                            |
+| `/privacy`     | Page    | Privacy policy, section by section against the code                         |
+| `/copyright`   | Page    | Copyright policy: authorship, hosted previews, permitted use                |
+| `/takedown`    | Page    | How an author gets a card removed                                           |
+| `/terms`       | Page    | Terms of use                                                                |
+| `/admin`       | Page    | Publisher-only: paste a link, resolve media, write the row                  |
+| `/admin/auth`  | Handler | GitHub OAuth callback (only `thisisbremlo` is accepted)                     |
+| `/admin/api`   | Handler | Admin actions used by the page                                              |
+| `/submit.api`  | Handler | Same-origin door for the submission form                                    |
+| `/robots.txt`  | Handler | Allows every crawler, names the sitemap                                     |
+| `/sitemap.xml` | Handler | Every public page, built from the request's origin, dated per reviewed page |
+
+Routing is file-based: the file name is the URL. A dot outside brackets becomes a path separator,
+which is why the handlers are named `submit[.]api.ts` and not `submit.api.ts` — `/submit.api` has to
+stay one segment. `src/lib/routes.test.ts` asserts exactly that, because two production 404s came
+from getting it wrong.
+
+---
+
+## The archive data
+
+The post list comes from a Notion data source (the first one shared with the integration, or the id
+in `NOTION_DATA_SOURCE_ID`), queried directly against `api.notion.com`.
 
 ### Notion properties
 
-Use these names and types. Each type is read once, so one field per type: a second
-`rich_text` property or a second checkbox is ignored, not merged.
+Use these names and types. Each type is read once, so one field per type: a second `rich_text`
+property or a second checkbox is ignored, not merged.
 
-| Property | Type | Needed | Read as |
-| --- | --- | --- | --- |
-| `Name` | Title | yes | The card's title. `/admin` fills it from the post text; a row needs one to show up. |
-| `Link` | URL | yes | The post. Any `url` property holding an x.com or twitter.com status link works, so an older name keeps working. A row without one is skipped. |
-| `Preview` | Rich text | for `/admin` | The published card: the jsDelivr URLs of the downloaded media. A row without it renders as "Preview unavailable". |
-| `Featured` | Checkbox | no | Marks a post the curator wants in the hero fan. `Pinned` and `Pin` are accepted too; `Fan` is not. |
-| `Tags` | Multi-select | no | The tag row on the card. The options you define are the tags a reader can filter by. |
-| `Category` | Select | no | The category tabs above the wall. |
-| `Added date` | Date | no | When the post sits on the timeline: the row's date wins over the date in the X post, and an empty field falls back to the post's own date. |
+| Property     | Type         | Needed       | Read as                                                                      |
+| ------------ | ------------ | ------------ | ---------------------------------------------------------------------------- |
+| `Name`       | Title        | yes          | The card's title. `/admin` fills it from the post text.                      |
+| `Link`       | URL          | yes          | The post. Any `url` property holding an x.com/twitter.com status link works. |
+| `Preview`    | Rich text    | for `/admin` | The published card: jsDelivr URLs of the downloaded media.                   |
+| `Featured`   | Checkbox     | no           | Marks a post for the hero fan (`Pinned`/`Pin` accepted too).                 |
+| `Tags`       | Multi-select | no           | The card's tag row and the tags a reader can filter by.                      |
+| `Category`   | Select       | no           | The category tabs above the wall.                                            |
+| `Added date` | Date         | no           | Sits on the timeline; falls back to the post's own date.                     |
 
-The database must be shared with the integration (**···** → **Connections** on the database page,
-or **Add connections** on the integration's page). Until it is, Notion answers `404
-object_not_found` for every id, and the site says it cannot load posts.
+The database must be shared with the integration (**···** → **Connections**), or every id answers
+`404 object_not_found` and the site says it cannot load posts.
 
-### Environment
+### The archive cache
 
-| Variable | Needed | Meaning |
-| --- | --- | --- |
-| `NOTION_API_KEY` | yes | Secret of a Notion internal integration. The database must be shared with that integration. |
-| `NOTION_DATA_SOURCE_ID` | no | The data source to read. The database id from the Notion URL works too: it is resolved to the first data source that database holds. Without it the first data source the integration can see is used. |
-| `GITHUB_TOKEN` | for /admin | Repository token with `contents:write`; commits the downloaded media. |
-| `GITHUB_CLIENT_ID` | for /admin | GitHub OAuth app id; signs the owner in. |
-| `GITHUB_CLIENT_SECRET` | for /admin | The same app's secret; also signs the admin session cookie. |
+The resolved archive — every row plus the preview of each post — is one JSON value in KV
+(`archive:v1`, binding `ARCHIVE_KV`, and the first of `ARCHIVE_KV`/`CACHE_KV`/`TRENDING_KV`/`KV` the
+runtime finds).
 
-Set them in the hosting environment (or a local, untracked `.env` for dev).
-Without `NOTION_API_KEY` the site says it is not connected and shows one sample
-entry instead of an empty page.
+- Younger than **5 minutes**: served as it is.
+- Older: served while a refresh replaces it behind the response (`ctx.waitUntil`).
+- Older than **6 hours**: the page says it is showing the last saved copy.
+- Missing: one awaited rebuild.
 
-### Trending and interaction counts (no store)
+Free-plan sizing is comfortable: one small value, written a handful of times an hour, read once per
+cold instance. The value is kept for 14 days and then dropped if nothing refreshes it.
 
-The three posts readers open most in a UTC day carry a small **Trending** mark; a
-post needs at least five opens to be considered at all, so a quiet day marks
-nothing. The counts live in the memory of the instance that received the opens:
-if it changes or the site is deployed, they start again from zero, and two
-instances do not see each other's opens. The mark is therefore a hint at what
-people open, not a ranking — the deliberate trade for not keeping a database and
-a namespace alive for two counters.
+---
 
-An open only counts when it is a post the archive shows, and each client gets four
-counted opens per day — below the floor on purpose, so one script cannot carry a
-post onto the mark by itself. The client is the address Cloudflare saw, hashed
-with the day and cut to 64 bits, and it is compared in memory; no address is
-stored or written anywhere.
+## The media pipeline
 
-Filters, searches, post and sponsor opens are written as one JSON line each
-(`[event] {...}`) to the host's log: no reader, no session, no free text. Host logs
-rotate, so read them as a near-term signal rather than a report for later.
+A post's media is resolved **once**, when it is published from `/admin` — never at read time.
 
-### Archive cache (optional KV binding)
+1. The server resolves the post through the public preview endpoint and names every picture or clip.
+2. Each file is downloaded and committed under `media/<author>/<post>/` — one folder per author, one
+   per post, one file per medium. A carousel numbers its pictures `1-photo…4-photo`; a clip brings
+   `video-…` and `poster-…`. Each name carries a hash, so forty posts by one author make forty
+   folders and no two posts can collide.
+3. Pictures are re-encoded through Cloudflare Images: width capped at **1600 px**, WebP at quality
+   **82**. Where a Worker has an `IMAGES` binding it is used; on Pages the re-encode rides the
+   outbound fetch (`cf: { image: … }`). Only when neither answers does the pipeline host X's `large`
+   variant as it arrived — the file extension says which happened (`.webp` re-encoded, `.jpg` not).
+4. A clip is **not** re-encoded (the Workers runtime has no video encoder): it ships as it arrives, or
+   is refused above **20 MB** with its size in the message.
+5. The files of one post land in **one commit** through the trees API, split into packages of at most
+   **8 MB** when a post is too large for a single push.
+6. jsDelivr serves the committed files, and their URLs are written into the row's `Preview` column.
 
-The resolved archive — every Notion row plus the preview of each post — is stored as
-one JSON value in KV (`archive:v1`), so a fresh instance answers from it instead of
-walking Notion again. Copies younger than five
-minutes are served as they are; older ones are served while a refresh replaces them
-behind the response (stale-while-revalidate), and a copy older than six hours is
-announced in the page as the last saved one.
+The repository has to stay **public**, or jsDelivr cannot serve `media/`. Free-plan Images includes
+5,000 unique transformations a month, then $0.50 per 1,000; the pipeline always asks for the same
+width and quality, so republishing a post is not billed again.
 
-The cache reads the first KV namespace it finds: `ARCHIVE_KV`, `CACHE_KV`,
-`TRENDING_KV` or `KV`; `wrangler.toml` binds it as `ARCHIVE_KV`. Free plan sizing is comfortable: the archive is one value (a few hundred
-KB at hundreds of posts, written once per refresh — at most a handful per hour) and
-it is read once per cold instance, against KV's 1.000 writes and 100.000 reads per
-day. It is kept for 14 days and then dropped if nothing refreshes it.
+---
 
-## Publishing a post (/admin)
+## Reading the archive
+
+- **Filters** — category tabs and style tags, both read from Notion's own options.
+- **Search** — post text, author names, handles, tags and categories, forgiving a single typo. The
+  only thing recorded about a search is how many characters were typed.
+- **Order and view** — curated order or newest first; grid or list. The list view previews a card
+  under the pointer.
+- **Shelf** — saved post ids in `localStorage` (`tweetfolio.shelf`, up to 200). A shelf can be shared
+  as `?shelf=id-…`, which is the only time it leaves the device.
+- **Sponsors** — in the intro list, the sticky rail and every ninth grid card, always labelled **Ad**
+  and linked with `utm_source=tweetfolio`. The sponsor list is `src/lib/sponsors.ts`; the fan card is a
+  snapshot of their `og:image`, written by `bun run sponsors:cards`.
+
+---
+
+## Interaction counts and Trending
+
+Three posts per UTC day carry a **Trending** mark, at least 5 opens each, so a quiet day marks
+nothing.
+
+- Counts live in the memory of the instance that received the opens. They reset with a deploy and
+  instances do not share them — the mark is a hint, not a ranking, and the trade is deliberate.
+- Each client gets **4 counted opens a day**, deliberately below the 5-open floor, so one script
+  cannot carry a post onto the mark.
+- The client is the address the host saw, hashed with the day (`SHA-256`, cut to 64 bits,
+  `src/lib/client-id.server.ts`). It cannot be reversed, means nothing tomorrow, and is never
+  written anywhere.
+- An open only counts for an id the archive currently shows.
+
+Filters, searches, post opens and sponsor opens are written as one JSON line each
+(`[event] {...}`) to the host's log — the event, its handful of properties, the timestamp. No
+reader, no session, no free text.
+
+---
+
+## Submissions
+
+The form on the archive posts to `/submit.api` on the same origin; the server makes the single call
+to the submission service at `grabby.savault.de` and passes on **the link only** — the browser never
+talks to that service, so no reader IP, cookie or browser string reaches it. The answer the reader
+sees is the real one: a rejected link, a challenge, an upstream error or a timeout is reported as an
+error, never as a thank-you.
+
+The service keeps **each submission for 90 days** and then deletes it. That retention is stated in
+the privacy policy, so changing it means changing that page.
+
+---
+
+## Publishing from `/admin`
 
 `/admin` is the only way a post enters the archive, and the only place that talks to X.
 
-1. **Sign in with GitHub.** The OAuth callback is `<origin>/admin/auth`, and only the
-   login `thisisbremlo` is accepted — anyone else is refused before a session exists.
-2. **Paste the post link.** The server resolves it once through the public preview
-   endpoint, downloads **every** picture or clip the post carries, commits them under
-   `media/<author>/<post>/` and creates the row in Notion with the jsDelivr URLs inside
-   the `Preview` column. The post text becomes the row's title. One folder per author,
-   one per post, one file per medium (`1-photo-…` … `4-photo-…` for a carousel,
-   `video-…` and `poster-…` for a clip, each with a hash), so an author with forty posts
-   keeps forty folders and no two posts can collide. The files of one post land in a
-   single commit; a post too large for one commit is split into packages of at most
-   8 MB, each its own commit, so a push goes through instead of failing.
-   **Size:** a picture is re-encoded on the way in through Cloudflare Images — width
-   capped at 1600px, WebP at quality 82, taken from the original upload. On Pages the
-   Images binding is not available, so the re-encode rides the outbound fetch
-   (`cf: { image: … }`); a Worker with an `IMAGES` binding uses the binding instead,
-   and only when neither answers does the pipeline host X's `large` variant as it is.
-   The extension of the committed file says which happened: `.webp` means it was
-   re-encoded, `.jpg` means it was not. A clip is **not** re-encoded — a Worker has no
-   video encoder — so it ships as it arrives, and one above 20 MB is refused with its
-   size rather than dropped silently.
-3. **Wait for the refresh** (at most five minutes). From then on the card is drawn
-   from the row, with no request to anyone else.
+1. **Sign in with GitHub.** The callback is `<origin>/admin/auth`, and only the login `thisisbremlo`
+   is accepted — anyone else is refused before a session exists. The session is a signed cookie
+   (`tf_admin`, 7 days, HttpOnly, Secure, SameSite=Lax) signed with the OAuth client secret.
+2. **Paste the post link.** The server resolves it, downloads every picture or clip, commits under
+   `media/<author>/<post>/` and creates the row with the jsDelivr URLs in `Preview`. The post text
+   becomes the title.
+3. **Wait for the refresh** (at most five minutes). From then on the card is drawn from the row.
 
-The data source needs a text property named `Preview` (that is where the card is
-kept), plus the URL property the archive already reads links from and a title
-property. jsDelivr refuses files above 20 MB, so a larger clip is reported back
-instead of being half-published. The repository has to be **public**, or jsDelivr
-cannot serve `media/`.
+Rows that predate `/admin` have no stored card: **Fill five** works through them, one invocation per
+five posts; until then they render as “Preview unavailable” instead of disappearing.
 
-Rows that predate `/admin` have no stored card. **Fill five** works through them, one
-invocation per five posts; until then they render as "Preview unavailable" instead of
-disappearing from the wall.
+---
 
-### Image transformations
+## Legal pages
 
-Nothing has to be installed for the re-encode. Every Cloudflare account starts on the
-Images **Free** plan, which includes transformations of images stored elsewhere: 5,000
-unique transformations a month, then $0.50 per 1,000. One published picture costs one,
-and the pipeline always asks for the same width and quality, so re-publishing a post is
-not billed again.
+The archive carries five policies and one facts page. All of them are generated from a single list in
+[`src/lib/legal.ts`](src/lib/legal.ts) — `LEGAL_PAGES` — and drawn by one shell,
+[`src/components/legal-page.tsx`](src/components/legal-page.tsx).
 
-- Check the account shows the Free (or Paid) Images plan under **Images** in the
-dashboard. If transformations were switched off for the zone, the request comes back
-untransformed, the pipeline notices (it asked for WebP and did not get it) and hosts
-X's `large` variant instead — a post always publishes.
-- Error `9422` in a publish means the monthly allowance is used up; that picture falls
-  back the same way. Buying the Images Paid plan lifts the ceiling.
-- The `IMAGES` binding (`[images] binding = "IMAGES"`) is **Workers-only**: Cloudflare
-  Pages does not accept that key in `wrangler.toml`, so it is deliberately not in this
-  file. `src/lib/compress.server.ts` uses it automatically if the app ever moves to a
-  Worker; on Pages the `cf.image` fetch path does the same work.
+| Page             | Module                     | What it establishes                                                                     |
+| ---------------- | -------------------------- | --------------------------------------------------------------------------------------- |
+| Legal notice     | `src/routes/legal.tsx`     | Provider under § 5 DDG, content responsibility under § 18(2) MStV, liability, § 36 VSBG |
+| Privacy policy   | `src/routes/privacy.tsx`   | Every processing path in this repository, its legal basis and its retention             |
+| Copyright policy | `src/routes/copyright.tsx` | Authors keep their work; what the hosted preview is; what may be reused                 |
+| Takedown policy  | `src/routes/takedown.tsx`  | What to send, where, the 7-day ceiling, author-wide removal                             |
+| Terms of use     | `src/routes/terms.tsx`     | Acceptable use, links, advertising, availability, liability                             |
+| Site facts       | `src/routes/grounding.tsx` | The prose version of the facts, mirrored as JSON-LD                                     |
 
-## Deploying to Cloudflare Pages
+The list is the only source of truth. The legal sheet on the archive
+([`src/routes/index.tsx`](src/routes/index.tsx)), each policy's heading and each policy's footer
+read `LEGAL_PAGES`, so an entry cannot exist in the sheet and be missing as a page — or the other
+way round. Adding a policy is one entry plus one route file:
 
-`bun run build` produces a Pages-ready project in `dist`: the server as the Pages
-Worker in `dist/_worker.js` and the static files next to it. `wrangler.toml` names
-that directory, pins the compatibility date and flags (`nodejs_compat`), and is
-where the bindings above are declared.
-
-```sh
-bun run build
-bunx wrangler pages dev dist   # same Worker on the local runtime, http://localhost:8788
-bunx wrangler pages deploy     # uploads dist with wrangler.toml's project settings
+```ts
+// src/lib/legal.ts
+{ path: "/cookies", label: "Cookie policy", title: `Cookie policy — ${SITE_NAME}`, description: "…" }
 ```
 
-Or connect the repository in the Pages dashboard instead: build command
-`bun run build`, output directory `dist`.
+```tsx
+// src/routes/cookies.tsx
+const PAGE = legalPage("/cookies");
 
-While `wrangler.toml` owns the project, the variables that are not secrets are its
-`[vars]` table — and the dashboard will point you back here if you try to edit them
-there. The three secrets cannot live in a committed file:
+export const Route = createFileRoute("/cookies")({
+  head: () => legalHead(PAGE),
+  component: () => <LegalPage page={PAGE}>…</LegalPage>,
+});
+```
+
+`LegalPage` takes the page object, not a path string: the heading, the path and the “other pages”
+footer all come from that one entry, so a page cannot link to itself or name the wrong address.
+`legalHead()` gives each page its own title, description, canonical and Open Graph tags.
+
+The details the pages state come from the code and must keep matching it: the operator's postal
+address and `hi@bremlo.uk` live in `legal.ts`; the submission retention (90 days), the four-open
+allowance, the 64-bit daily hash, the shelf key and the absence of reader cookies are all facts of
+`submission.server.ts`, `clicks.server.ts`, `client-id.server.ts` and `shelf.ts`. Changing one of
+those means editing the policy in the same change.
+
+The sheet in the archive closes as a policy is followed, and every legal page carries a
+**← Back to the archive** chip above its heading.
+
+---
+
+## Privacy by design
+
+| Surface     | What it does                                                                     |
+| ----------- | -------------------------------------------------------------------------------- |
+| Fonts       | Self-hosted (`allo-font`); no Google Fonts, no font CDN                          |
+| Scripts     | None from a third party; no pixels, no embeds, no players                        |
+| Cookies     | None for readers; `tf_admin` exists only for the publisher's session             |
+| Analytics   | None; interaction counts are unstructured log lines without a reader id          |
+| Trending    | An in-memory counter keyed by a 64-bit daily hash that is never stored           |
+| Shelf       | `localStorage` only; leaves the device only in a link the reader copies          |
+| Media       | jsDelivr sees the request, as any delivery network does — stated in `/privacy`   |
+| Submissions | The Worker forwards the link, not the reader's connection data; 90-day retention |
+
+The full text, section by section, is `/privacy`. The prose version of the same facts is
+`/grounding`, which is also the page linked from the JSON-LD.
+
+---
+
+## Environment and bindings
+
+| Variable                | Needed       | Meaning                                                                     |
+| ----------------------- | ------------ | --------------------------------------------------------------------------- |
+| `NOTION_API_KEY`        | yes          | Secret of a Notion internal integration, shared with the database           |
+| `NOTION_DATA_SOURCE_ID` | no           | The data source to read; a database id is resolved to its first data source |
+| `GITHUB_TOKEN`          | for `/admin` | Repository token with `contents:write`, commits the downloaded media        |
+| `GITHUB_CLIENT_ID`      | for `/admin` | GitHub OAuth app id                                                         |
+| `GITHUB_CLIENT_SECRET`  | for `/admin` | The same app's secret; also signs the admin session cookie                  |
+
+Bindings, from `wrangler.toml`:
+
+| Binding      | Type         | Used for                                                                          |
+| ------------ | ------------ | --------------------------------------------------------------------------------- |
+| `ARCHIVE_KV` | KV namespace | The `archive:v1` cache                                                            |
+| `IMAGES`     | Images       | Optional, Workers only; Pages does not accept the key and uses `cf.image` instead |
+
+Without `NOTION_API_KEY` the site says it is not connected and shows one sample entry instead of an
+empty page. Local development keeps the values in an untracked `.env`.
+
+Secrets never live in a committed file:
 
 ```sh
 bunx wrangler pages secret put NOTION_API_KEY --project-name tweetfolio
@@ -163,7 +324,7 @@ bunx wrangler pages secret put GITHUB_CLIENT_SECRET --project-name tweetfolio
 bunx wrangler pages secret put GITHUB_TOKEN --project-name tweetfolio
 ```
 
-Local dev keeps all of them in an untracked `.env`.
+---
 
 ## Development
 
@@ -171,8 +332,94 @@ Needs [Bun](https://bun.sh).
 
 ```sh
 bun install
-bun run dev      # http://localhost:8080
+bun run dev        # http://localhost:5173 — pass --port to change it
 ```
 
-Other scripts: `bun run build` (client + Pages Worker into `dist`),
-`bunx vitest run` (tests), `bun run lint`.
+| Script          | What it does                      |
+| --------------- | --------------------------------- |
+| `bun run dev`   | Vite dev server with SSR          |
+| `bun run build` | Client + Pages Worker into `dist` |
+
+| `bun run test` | Vitest, once |
+| `bun run test:watch` | Vitest, watching |
+| `bun run lint` | ESLint |
+| `bun run format` | Prettier over the repository |
+| `bun run sponsors:cards` | Snapshots each sponsor's `og:image` into `public/sponsors` |
+
+---
+
+## Testing
+
+`bunx vitest run` covers the parts that fail silently: file-route names (`routes.test.ts`), filters
+and search, media paths, preview records, the archive cache, the sponsor card parser, the crawl files
+and the submission endpoint. There are no browser tests; the UI is checked by running it.
+
+Type checking is `bunx tsc --noEmit` — the `build` script does not run it.
+
+---
+
+## Deployment
+
+`bun run build` produces a Pages-ready project in `dist`: the server as `dist/_worker.js` and the
+static files beside it. `wrangler.toml` names that directory, pins the compatibility date and flags
+(`nodejs_compat`), and declares the bindings.
+
+```sh
+bun run build
+bunx wrangler pages dev dist   # the same Worker locally, http://localhost:8788
+bunx wrangler pages deploy     # uploads dist with wrangler.toml's project settings
+```
+
+Or connect the repository in the Pages dashboard: build command `bun run build`, output directory
+`dist`. While `wrangler.toml` owns the project, its `[vars]` table is where the non-secret variables
+live; the dashboard will point you back to it.
+
+---
+
+## Project map
+
+```
+src/
+  routes/          file-based routes: pages and handlers
+  components/      UI, including the shared legal-page shell
+  lib/
+    *.server.ts    server-only: Notion, media, GitHub commits, KV, auth, clicks, events
+    legal.ts       the legal page list, operator details, page heads
+    filters.ts     search, sorting, snippet highlighting
+    shelf.ts       the reader's local shelf
+    sponsors.ts    paid placements and their card manifest
+  assets/          signature, portraits
+public/            favicon, sponsor cards, project tiles
+server/            Cloudflare bindings plugin for the Nitro entry
+scripts/           one-off generators (sponsor cards)
+```
+
+---
+
+## Gotchas that cost a deploy
+
+- **Never compress a response.** Hosting compresses at the edge; a gzipped body is encoded twice and
+  renders garbled.
+- **Never set `ssr.external` or `resolve.external`.** The Worker has no runtime module resolution and
+  the build fails.
+- **`package.json` sets `sideEffects: false`.** The Cloudflare bindings plugin therefore writes to
+  `globalThis` instead of calling into the app — an inlined call would be tree-shaken away.
+- **The Pages entry hands env to the request, not the app.** `src/lib/bindings.server.ts` reads the
+  globals the plugin copies before any handler runs.
+- **The repository must stay public** for jsDelivr to serve `media/`, and a file over 20 MB is
+  refused rather than half-published.
+- **A dot in a route file name is a path separator.** Escape it in brackets: `submit[.]api.ts`.
+- **The legal pages and the privacy policy describe this code.** If a retention period, a cookie or a
+  third party changes, the policy changes in the same commit.
+
+---
+
+## License
+
+All rights reserved. The source is published so the site can be checked, not reused: read and
+verify it, and nothing more. [LICENSE](LICENSE) states the exact terms — no use, copying,
+modification, redistribution or deployment, and no training data.
+
+The posts and media in the archive belong to their authors, not to this repository — see
+[`/copyright`](src/routes/copyright.tsx) and [`/takedown`](src/routes/takedown.tsx). Third-party
+dependencies keep their own licences.

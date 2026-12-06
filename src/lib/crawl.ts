@@ -1,3 +1,4 @@
+import { LEGAL_PAGES, LEGAL_UPDATED } from "@/lib/legal";
 import { FACTS_REVIEWED, GROUNDING_PATH } from "@/lib/site-facts";
 
 /*
@@ -7,25 +8,30 @@ import { FACTS_REVIEWED, GROUNDING_PATH } from "@/lib/site-facts";
  * point of these files is that they are true.
  */
 
-/** Every address a reader can land on. Filters, searches and views are these pages with a query
- *  string, so they are not listed separately. */
-export const SITEMAP_PATHS = ["/", GROUNDING_PATH] as const;
+/** Every address a reader can land on: the archive, then every page the legal sheet links to.
+ *  Filters, searches and views are these pages with a query string, so they are not listed
+ *  separately. */
+export const SITEMAP_PATHS = ["/", ...LEGAL_PAGES.map((page) => page.path)];
 
 const escape = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const origin = (value: string) => value.replace(/\/+$/, "");
 
-/** The sitemap, with the facts page dated to the day a person last checked it. The archive has no
- *  date of its own that a crawler could use, and a made-up lastmod is a lie a crawler learns to
- *  ignore. */
+/** The sitemap, with every page dated to the day a person last read it against the site: the facts
+ *  page to its own review, each policy to the legal review. The archive has no date a crawler could
+ *  use, and a made-up lastmod is a lie a crawler learns to ignore. The publishing page is absent on
+ *  purpose: it is sign-in only, and a sitemap is a list of what anyone may read. */
 export function sitemapXml(base: string): string {
   const url = (path: string) => escape(`${origin(base)}${path}`);
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     `  <url><loc>${url("/")}</loc></url>`,
-    `  <url><loc>${url(GROUNDING_PATH)}</loc><lastmod>${FACTS_REVIEWED}</lastmod></url>`,
+    ...LEGAL_PAGES.map((page) => {
+      const lastmod = page.path === GROUNDING_PATH ? FACTS_REVIEWED : LEGAL_UPDATED;
+      return `  <url><loc>${url(page.path)}</loc><lastmod>${lastmod}</lastmod></url>`;
+    }),
     "</urlset>",
     "",
   ].join("\n");
@@ -35,7 +41,7 @@ export function sitemapXml(base: string): string {
  *  crawler where the sitemap is, which has to be an absolute address. */
 export function robotsTxt(base: string): string {
   return [
-    "# Everything is public, including the site facts.",
+    "# Every page is readable without an account, including the site facts.",
     "User-agent: Googlebot",
     "Allow: /",
     "",

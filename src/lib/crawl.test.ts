@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { SITEMAP_PATHS, robotsTxt, sitemapXml } from "@/lib/crawl";
+import { LEGAL_PAGES, LEGAL_UPDATED } from "@/lib/legal";
 import { FACTS_REVIEWED, GROUNDING_PATH } from "@/lib/site-facts";
 
 describe("the crawl files", () => {
-  it("lists the two pages a reader can land on, and nothing else", () => {
+  it("lists every page a reader can land on, and nothing else", () => {
     const xml = sitemapXml("https://example.test");
 
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
@@ -13,11 +14,15 @@ describe("the crawl files", () => {
     expect([...xml.matchAll(/<loc>/g)]).toHaveLength(SITEMAP_PATHS.length);
   });
 
-  it("dates the facts page to the day a person reviewed it, and invents no date for the archive", () => {
+  it("dates every page a person reviewed, and invents no date for the archive", () => {
     const xml = sitemapXml("https://example.test");
 
     expect(xml).toContain(`<lastmod>${FACTS_REVIEWED}</lastmod>`);
-    expect([...xml.matchAll(/<lastmod>/g)]).toHaveLength(1);
+    expect(xml).toContain(`<lastmod>${LEGAL_UPDATED}</lastmod>`);
+    /* One date per page the legal sheet lists, and none on the archive, which has no date a
+       crawler could use. */
+    expect([...xml.matchAll(/<lastmod>/g)]).toHaveLength(LEGAL_PAGES.length);
+    expect(xml).toContain("<loc>https://example.test/</loc></url>");
   });
 
   it("takes the host from the request, so a preview is described correctly", () => {

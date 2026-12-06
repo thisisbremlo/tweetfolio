@@ -11,10 +11,15 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as CopyrightRouteImport } from './routes/copyright'
 import { Route as GroundingRouteImport } from './routes/grounding'
+import { Route as LegalRouteImport } from './routes/legal'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SubmitDotapiRouteImport } from './routes/submit[.]api'
+import { Route as TakedownRouteImport } from './routes/takedown'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminApiRouteImport } from './routes/admin.api'
 import { Route as AdminAuthRouteImport } from './routes/admin.auth'
 
@@ -28,9 +33,24 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CopyrightRoute = CopyrightRouteImport.update({
+  id: '/copyright',
+  path: '/copyright',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GroundingRoute = GroundingRouteImport.update({
   id: '/grounding',
   path: '/grounding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalRoute = LegalRouteImport.update({
+  id: '/legal',
+  path: '/legal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -48,6 +68,16 @@ const SubmitDotapiRoute = SubmitDotapiRouteImport.update({
   path: '/submit.api',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TakedownRoute = TakedownRouteImport.update({
+  id: '/takedown',
+  path: '/takedown',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminApiRoute = AdminApiRouteImport.update({
   id: '/api',
   path: '/api',
@@ -62,20 +92,30 @@ const AdminAuthRoute = AdminAuthRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/copyright': typeof CopyrightRoute
   '/grounding': typeof GroundingRoute
+  '/legal': typeof LegalRoute
+  '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit.api': typeof SubmitDotapiRoute
+  '/takedown': typeof TakedownRoute
+  '/terms': typeof TermsRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/copyright': typeof CopyrightRoute
   '/grounding': typeof GroundingRoute
+  '/legal': typeof LegalRoute
+  '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit.api': typeof SubmitDotapiRoute
+  '/takedown': typeof TakedownRoute
+  '/terms': typeof TermsRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
 }
@@ -83,10 +123,15 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/copyright': typeof CopyrightRoute
   '/grounding': typeof GroundingRoute
+  '/legal': typeof LegalRoute
+  '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit.api': typeof SubmitDotapiRoute
+  '/takedown': typeof TakedownRoute
+  '/terms': typeof TermsRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
 }
@@ -95,30 +140,45 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/copyright'
     | '/grounding'
+    | '/legal'
+    | '/privacy'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/submit.api'
+    | '/takedown'
+    | '/terms'
     | '/admin/api'
     | '/admin/auth'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
+    | '/copyright'
     | '/grounding'
+    | '/legal'
+    | '/privacy'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/submit.api'
+    | '/takedown'
+    | '/terms'
     | '/admin/api'
     | '/admin/auth'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/copyright'
     | '/grounding'
+    | '/legal'
+    | '/privacy'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/submit.api'
+    | '/takedown'
+    | '/terms'
     | '/admin/api'
     | '/admin/auth'
   fileRoutesById: FileRoutesById
@@ -126,10 +186,15 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
+  CopyrightRoute: typeof CopyrightRoute
   GroundingRoute: typeof GroundingRoute
+  LegalRoute: typeof LegalRoute
+  PrivacyRoute: typeof PrivacyRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SubmitDotapiRoute: typeof SubmitDotapiRoute
+  TakedownRoute: typeof TakedownRoute
+  TermsRoute: typeof TermsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -148,11 +213,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/copyright': {
+      id: '/copyright'
+      path: '/copyright'
+      fullPath: '/copyright'
+      preLoaderRoute: typeof CopyrightRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/grounding': {
       id: '/grounding'
       path: '/grounding'
       fullPath: '/grounding'
       preLoaderRoute: typeof GroundingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal': {
+      id: '/legal'
+      path: '/legal'
+      fullPath: '/legal'
+      preLoaderRoute: typeof LegalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/robots.txt': {
@@ -174,6 +260,20 @@ declare module '@tanstack/react-router' {
       path: '/submit.api'
       fullPath: '/submit.api'
       preLoaderRoute: typeof SubmitDotapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/takedown': {
+      id: '/takedown'
+      path: '/takedown'
+      fullPath: '/takedown'
+      preLoaderRoute: typeof TakedownRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/api': {
@@ -208,10 +308,15 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
+  CopyrightRoute: CopyrightRoute,
   GroundingRoute: GroundingRoute,
+  LegalRoute: LegalRoute,
+  PrivacyRoute: PrivacyRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SubmitDotapiRoute: SubmitDotapiRoute,
+  TakedownRoute: TakedownRoute,
+  TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

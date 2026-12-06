@@ -56,9 +56,14 @@ export function GroundingPage() {
   return (
     <div className="min-h-screen bg-background text-[15px] text-muted-foreground">
       <div className="mx-auto w-full max-w-[720px] px-4 py-12 sm:py-16">
-        <p className="text-sm">
-          <a href="/" className={LINK}>
-            ← {SITE_NAME}
+        {/* The same way home the other legal pages carry: this page is one of the ones the legal
+            sheet links to, so it should not be the only one without it. */}
+        <p>
+          <a
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-xs font-bold text-foreground transition hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
+          >
+            ← Back to the archive
           </a>
         </p>
 
@@ -167,9 +172,10 @@ export function GroundingPage() {
           <div className="mt-4 space-y-4 leading-relaxed">
             <p>
               Every post is added by hand to a Notion database: a link to the post, the category,
-              the style tags. The site reads that database on the server and renders each post's
-              picture or clip through a public preview endpoint, so no reader is tracked by a third
-              party to see a card.
+              the style tags. The site reads that database on the server, and a card's picture or
+              clip is a copy served by a public delivery network — the archive asks no third-party
+              API for a card, and opening one goes to the post on X. What that network sees is in
+              the privacy policy.
             </p>
             <p>
               Opens are counted per UTC day to decide the Trending mark: a post needs at least five

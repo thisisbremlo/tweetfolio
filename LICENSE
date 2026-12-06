@@ -1,0 +1,80 @@
+ALL RIGHTS RESERVED — SOURCE-AVAILABLE FOR TRANSPARENCY
+
+Copyright © 2026 Benjamin Michael Bremer. All rights reserved.
+
+tweetfolio's source code is published so that anyone can read it and check what the site
+claims about itself. It is not published for reuse. This is not an open-source licence,
+and it grants no right to use the software.
+
+
+1. WHAT YOU MAY DO
+
+   You may read this source code, and you may keep one local copy of it solely in order
+   to read it and to verify how the site works. Nothing else is permitted.
+
+
+2. WHAT YOU MAY NOT DO
+
+   Without prior written permission from the copyright holder, you may not:
+
+   a) use the software, in whole or in part, for any purpose, commercial or not;
+   b) copy, reproduce, publish, distribute, sublicense, sell, rent, lend or otherwise
+      make the software available to anyone;
+   c) modify, adapt, translate or create derivative works from it;
+   d) deploy, host, run or operate it as a website, service, application, or as part of
+      one;
+   e) incorporate it, in whole or in part, into another product, repository or work;
+   f) use it, or any substantial portion of it, as training data for a machine-learning
+      model or in a dataset;
+   g) remove or alter this notice or any copyright notice in the source.
+
+
+3. NO IMPLIED LICENCE
+
+   Publishing this source code, or making it available in a public repository, grants no
+   licence by implication, estoppel or otherwise, except the limited permission stated
+   in section 1.
+
+
+4. THIRD-PARTY MATERIAL
+
+   This licence covers only the original work of the copyright holder. The posts,
+   pictures and clips shown by the site belong to their authors — see the copyright
+   policy published on the site. Third-party libraries named in the dependency manifest
+   remain under their own licences, and this licence does not extend to them.
+
+
+5. CONTRIBUTIONS
+
+   This repository does not accept contributions. Please do not open pull requests that
+   add or change code. Anything sent anyway is received without any obligation, and no
+   contribution is accepted.
+
+
+6. TERMINATION
+
+   Any breach of these terms ends the permission in section 1 immediately. On
+   termination you must delete every copy of the source code you hold.
+
+
+7. NO WARRANTY, NO LIABILITY
+
+   The software is provided for reading only, "as is", without warranty of any kind, to
+   the extent permitted by law. The copyright holder is not liable for any damage arising
+   from the source code or from reading it. Mandatory statutory liability remains
+   unaffected.
+
+
+8. PERMISSION AND CONTACT
+
+   For any use beyond section 1, ask in writing: hi@bremlo.uk. Permission exists only in
+   a written reply that says so.
+
+
+9. GOVERNING LAW
+
+   German law applies. Mandatory consumer protections and statutory rules on jurisdiction
+   remain unaffected.
+
+
+This document is a licence notice, not legal advice.
