@@ -12,7 +12,7 @@ import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import alloWoff from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { SITE_DESCRIPTION, SITE_JSON_LD, SITE_NAME } from "@/lib/seo";
 
 function NotFoundComponent() {
   return (
@@ -84,8 +84,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#161616" },
       { property: "og:title", content: SITE_NAME },
       { property: "og:description", content: SITE_DESCRIPTION },
+      { property: "og:site_name", content: SITE_NAME },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+    ],
+    /* Inline, so the site's name, one-line description and author are in the served HTML
+       rather than in something a crawler has to execute to see. */
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify(SITE_JSON_LD),
+      },
     ],
     links: [
       /* First, so the face starts downloading before the blocking stylesheet is parsed. */

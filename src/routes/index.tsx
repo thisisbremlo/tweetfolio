@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import { ArrowUpRightIcon, GlobeIcon, GridIcon, HeartIcon, ListIcon, SearchIcon, SortIcon } from "@/components/icons";
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/")({
       { name: "description", content: SITE_DESCRIPTION },
       { property: "og:title", content: SITE_NAME },
       { property: "og:description", content: SITE_DESCRIPTION },
+      { property: "og:site_name", content: SITE_NAME },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "author", content: "bremlo" },
@@ -535,6 +537,33 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
  * a named person with a short text and a signature, nothing else. 40% of the viewport keeps it
  * a glance rather than a page, and it scrolls on its own if a long text ever needs it.
  */
+/**
+ * The note's portrait. Fixed-positioned and cursor-tracking like the list view's preview,
+ * so hovering the name never has to push the note around, and flipped to the other side
+ * of the pointer near an edge so it never leaves the window. Rendered into the body
+ * because the sheet animates a transform, which would otherwise become the containing
+ * block for a fixed element and drag it along.
+ */
+function AboutPhoto({ x, y }: { x: number; y: number }) {
+  const SIZE = 168;
+  const GAP = 18;
+  const PAD = 8;
+  const left = x + GAP + SIZE + PAD <= window.innerWidth ? x + GAP : Math.max(PAD, x - GAP - SIZE);
+  const top = y + GAP + SIZE + PAD <= window.innerHeight ? y + GAP : Math.max(PAD, y - GAP - SIZE);
+
+  return createPortal(
+    <img
+      src="/benjamin.jpg"
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className="pointer-events-none fixed z-[60] max-w-none select-none rounded-2xl object-cover object-[center_22%] ring-1 ring-border shadow-[var(--shadow-card)]"
+      style={{ left, top, width: SIZE, height: SIZE }}
+    />,
+    document.body,
+  );
+}
+
 function AboutOverlay({
   open,
   onClose,
@@ -547,9 +576,9 @@ function AboutOverlay({
   /* The drag keeps the element it started on, so the three handlers need one guard, not
      two. A drag only starts at the top of the content, so a note that scrolls still scrolls. */
   const drag = useRef<{ el: HTMLDivElement; startY: number; dy: number } | null>(null);
-  /* Hover is the invitation, not the only way in: the same toggle answers a tap and a
-     keyboard focus, so the portrait is reachable without a pointer. */
-  const [photoOpen, setPhotoOpen] = useState(false);
+  /* The portrait rides the pointer, so its position lives here the way the list view's
+     preview does; null means nothing is hovering and nothing is drawn. */
+  const [photo, setPhoto] = useState<{ x: number; y: number } | null>(null);
 
   const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.scrollTop > 0) return;
@@ -609,39 +638,27 @@ function AboutOverlay({
             the note would be label on a label. It stays in the markup, unrendered, because a
             dialog without an accessible name announces itself as just "dialog". */}
         <DialogTitle className="sr-only">About</DialogTitle>
-        <div className="mt-2 flex gap-4">
-          {/* The face belongs beside the note, not beside a label: at 48px next to "About" it
-              read as a smudge, at 64px beside the text it reads as a person. */}
-          <img
-            src="/benjamin.jpg"
-            alt="Benjamin, standing on a stone staircase"
-            width={64}
-            height={64}
-            draggable={false}
-            className="h-16 w-16 shrink-0 select-none rounded-full object-cover ring-1 ring-border"
-          />
+        <div className="mt-2">
           <DialogDescription className="space-y-3 text-sm leading-relaxed">
             <span className="block">
               I'm{" "}
               <button
                 type="button"
-                aria-expanded={photoOpen}
-                onClick={() => setPhotoOpen((openPhoto) => !openPhoto)}
-                className="group relative inline-block cursor-default rounded-sm text-left text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
+                aria-expanded={photo !== null}
+                onMouseEnter={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
+                onMouseMove={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
+                onMouseLeave={() => setPhoto(null)}
+                onFocus={(event) => {
+                  const box = event.currentTarget.getBoundingClientRect();
+                  setPhoto({ x: box.right, y: box.top });
+                }}
+                onBlur={() => setPhoto(null)}
+                className="inline-block cursor-default rounded-sm text-left text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
               >
                 Benjamin
                 <span className="text-[13px] tracking-tight text-muted-foreground/85">
                   {" "}(hover for photo)
                 </span>
-                <img
-                  src="/benjamin.jpg"
-                  alt=""
-                  aria-hidden="true"
-                  width={72}
-                  height={72}
-                  draggable={false}
-                  className={`pointer-events-none absolute -top-2.5 -left-3 z-10 h-[72px] w-[72px] max-w-none select-none rounded-full object-cover object-[center_22%] shadow-[var(--shadow-card)] ring-1 ring-border transition duration-200 ease-out ${photoOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}
-                />
               </button>
               {", and design has been my thing since I was a teenager: first sketching, then screens, now whole products. What still gets me is the small stuff, a label that finally says the right thing, a flow that stops making people think."}
             </span>
@@ -669,6 +686,7 @@ function AboutOverlay({
             dangerouslySetInnerHTML={{ __html: signatureArt }}
           />
         </div>
+        {photo ? <AboutPhoto x={photo.x} y={photo.y} /> : null}
       </DialogContent>
     </Dialog>
   );

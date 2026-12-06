@@ -9,3 +9,13 @@ export const SITE_DESCRIPTION =
 /* Lowercase, deliberately: the name is set that way everywhere it appears, and nothing else
  * on the site follows it. */
 export const SITE_NAME = "tweetfolio";
+
+/* The same three facts as the description, in the shape a crawler can read. No `url` here
+ * until the site's canonical address is decided: a wrong one is worse than none. */
+export const SITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: SITE_NAME,
+  description: SITE_DESCRIPTION,
+  author: { "@type": "Person", name: "Benjamin" },
+};
