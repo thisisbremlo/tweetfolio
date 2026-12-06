@@ -605,9 +605,10 @@ function AboutOverlay({
         {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
             down without spelling it out. */}
         <span aria-hidden="true" className="mx-auto mb-2 block h-0.5 w-[198px] rounded-full bg-foreground/45" />
-        <DialogHeader className="space-y-1 text-left">
-          <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">About</DialogTitle>
-        </DialogHeader>
+        {/* No visible title: the sheet only opens when someone asks for it, so a heading over
+            the note would be label on a label. It stays in the markup, unrendered, because a
+            dialog without an accessible name announces itself as just "dialog". */}
+        <DialogTitle className="sr-only">About</DialogTitle>
         <div className="mt-2 flex gap-4">
           {/* The face belongs beside the note, not beside a label: at 48px next to "About" it
               read as a smudge, at 64px beside the text it reads as a person. */}
