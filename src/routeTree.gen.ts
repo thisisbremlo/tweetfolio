@@ -10,6 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AdminDotapiRouteImport } from './routes/admin[.]api'
+import { Route as AdminDotauthRouteImport } from './routes/admin[.]auth'
 import { Route as GroundingRouteImport } from './routes/grounding'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -17,6 +20,21 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminDotapiRoute = AdminDotapiRouteImport.update({
+  id: '/admin.api',
+  path: '/admin.api',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminDotauthRoute = AdminDotauthRouteImport.update({
+  id: '/admin.auth',
+  path: '/admin.auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroundingRoute = GroundingRouteImport.update({
@@ -37,12 +55,18 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/admin.api': typeof AdminDotapiRoute
+  '/admin.auth': typeof AdminDotauthRoute
   '/grounding': typeof GroundingRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/admin.api': typeof AdminDotapiRoute
+  '/admin.auth': typeof AdminDotauthRoute
   '/grounding': typeof GroundingRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -50,20 +74,48 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
+  '/admin.api': typeof AdminDotapiRoute
+  '/admin.auth': typeof AdminDotauthRoute
   '/grounding': typeof GroundingRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/grounding' | '/robots.txt' | '/sitemap.xml'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/admin.api'
+    | '/admin.auth'
+    | '/grounding'
+    | '/robots.txt'
+    | '/sitemap.xml'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/grounding' | '/robots.txt' | '/sitemap.xml'
-  id: '__root__' | '/' | '/grounding' | '/robots.txt' | '/sitemap.xml'
+  to:
+    | '/'
+    | '/admin'
+    | '/admin.api'
+    | '/admin.auth'
+    | '/grounding'
+    | '/robots.txt'
+    | '/sitemap.xml'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/admin.api'
+    | '/admin.auth'
+    | '/grounding'
+    | '/robots.txt'
+    | '/sitemap.xml'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
+  AdminDotapiRoute: typeof AdminDotapiRoute
+  AdminDotauthRoute: typeof AdminDotauthRoute
   GroundingRoute: typeof GroundingRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -76,6 +128,27 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin.api': {
+      id: '/admin.api'
+      path: '/admin.api'
+      fullPath: '/admin.api'
+      preLoaderRoute: typeof AdminDotapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin.auth': {
+      id: '/admin.auth'
+      path: '/admin.auth'
+      fullPath: '/admin.auth'
+      preLoaderRoute: typeof AdminDotauthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/grounding': {
@@ -104,6 +177,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
+  AdminDotapiRoute: AdminDotapiRoute,
+  AdminDotauthRoute: AdminDotauthRoute,
   GroundingRoute: GroundingRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

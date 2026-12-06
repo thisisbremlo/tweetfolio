@@ -6,6 +6,8 @@ import {
   type StoredArchive,
 } from "./archive-cache.server";
 import { waitUntil } from "./bindings.server";
+import { parsePreview, type Preview } from "./preview-record";
+import { TWEET_URL_RE } from "./tweet-link";
 
 export type Tweet = {
   id: string;
@@ -46,7 +48,7 @@ const NOTION = "https://api.notion.com/v1";
 // 2025-09-03 introduced data sources: rows and their schema live on the data source, and the
 // database is only the container. Queries go to /data_sources/{id}/query.
 const NOTION_VERSION = "2025-09-03";
-const TWEET_RE = /https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]+)\/status(?:es)?\/(\d+)/;
+
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 const LOAD_CONCURRENCY = 8;
@@ -56,8 +58,20 @@ const FEATURED_PROP_RE = /^(featured|pinned|pin)$/i;
 // The owner's own copy of the post text, which the list teaser and the search read. A property
 // named for it wins over any other text property in the row.
 const CONTENT_PROP_RE = /^(content|text|post|post ?text|tweet|caption|body|inhalt)$/i;
+// The column /admin writes the resolved card into. One JSON value, because the picture, its size,
+// the author, the avatar and the date are one thing and five columns drift apart.
+const PREVIEW_PROP_RE = /^(preview|vorschau)$/i;
 
-type Row = { url: string; id: string; tags: string[]; category: string | null; featured: boolean; text: string };
+type Row = {
+  url: string;
+  id: string;
+  tags: string[];
+  category: string | null;
+  featured: boolean;
+  text: string;
+  /** Present once the row was published: its card is then drawn without asking anyone. */
+  preview: Preview | null;
+};
 
 function richToText(arr: unknown): string {
   if (!Array.isArray(arr)) return "";
@@ -72,6 +86,7 @@ export function rowFromPage(page: { properties?: Record<string, Record<string, u
   let featured = false;
   let named = "";
   let longest = "";
+  let preview: Preview | null = null;
   for (const [name, p] of Object.entries(props)) {
     const t = p["type"];
     let v = "";
@@ -81,18 +96,27 @@ export function rowFromPage(page: { properties?: Record<string, Record<string, u
     else if (t === "multi_select") for (const o of (p["multi_select"] as { name: string }[]) ?? []) tags.push(o.name);
     else if (t === "select") { const s = p["select"] as { name: string } | null; if (s) category = s.name; }
     else if (t === "checkbox" && FEATURED_PROP_RE.test(name.trim())) featured = p["checkbox"] === true;
-    if (!url && TWEET_RE.test(v)) url = v;
+    // The JSON in the preview column is data, not the post's words: read it, then skip the text
+    // rules below, so a card's own JSON can never become the card's caption.
+    if ((t === "rich_text" || t === "title") && PREVIEW_PROP_RE.test(name.trim())) {
+      const kept = parsePreview(richToText(t === "title" ? p["title"] : p["rich_text"]));
+      if (kept) {
+        preview = kept;
+        continue;
+      }
+    }
+    if (!url && TWEET_URL_RE.test(v)) url = v;
     // The link column is never the post's words, and neither is a text property that holds
     // nothing but a status URL.
     const text = v.trim();
-    if ((t === "rich_text" || t === "title") && text && !TWEET_RE.test(text)) {
+    if ((t === "rich_text" || t === "title") && text && !TWEET_URL_RE.test(text)) {
       if (CONTENT_PROP_RE.test(name.trim())) { if (!named) named = text; }
       else if (text.length > longest.length) longest = text;
     }
   }
-  const m = url.match(TWEET_RE);
+  const m = url.match(TWEET_URL_RE);
   if (!m || !m[2]) return null;
-  return { url: m[0], id: m[2], tags, category, featured, text: named || longest };
+  return { url: m[0], id: m[2], tags, category, featured, text: named || longest, preview };
 }
 
 async function notionRows(): Promise<Row[]> {
@@ -123,7 +147,8 @@ async function notionRows(): Promise<Row[]> {
   return rows;
 }
 
-/** A row whose preview failed still belongs in the archive; it just renders without media. */
+/** A row without a stored card still belongs in the archive; it renders as "Preview unavailable"
+ *  until /admin fills it, which is better than dropping a curated post off the wall. */
 function degradedTweet(row: Row): Tweet {
   return {
     id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
@@ -132,32 +157,16 @@ function degradedTweet(row: Row): Tweet {
   };
 }
 
+/** The card the row already carries: no network, no third party, nothing that can fail. */
 async function loadTweet(row: Row): Promise<Tweet> {
-  try {
-    const r = await fetch(`https://api.fxtwitter.com/status/${row.id}`);
-    if (!r.ok) return degradedTweet(row);
-    const j = (await r.json()) as { tweet?: Record<string, any> };
-    const t = j.tweet;
-    if (!t) return degradedTweet(row);
-    const v = t["media"]?.videos?.[0];
-    const ph = t["media"]?.photos?.[0];
-    const media: Tweet["media"] = v
-      ? { type: "video", src: v.url, poster: v.thumbnail_url ?? null, width: v.width ?? 16, height: v.height ?? 9 }
-      : ph
-        ? { type: "photo", src: ph.url, poster: null, width: ph.width ?? 4, height: ph.height ?? 3 }
-        : null;
-    return {
-      id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
-      degraded: false, media,
-      text: row.text || t["text"] || "",
-      authorName: t["author"]?.name ?? "",
-      authorHandle: t["author"]?.screen_name ?? "",
-      avatar: t["author"]?.avatar_url ?? null,
-      date: t["created_timestamp"] ? new Date(t["created_timestamp"] * 1000).toISOString() : null,
-    };
-  } catch {
-    return degradedTweet(row);
-  }
+  const preview = row.preview;
+  if (!preview) return degradedTweet(row);
+  return {
+    id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
+    degraded: false, media: preview.media, text: row.text,
+    authorName: preview.authorName, authorHandle: preview.authorHandle,
+    avatar: preview.avatar, date: preview.date,
+  };
 }
 
 /** Resolves previews with a small worker pool so a long archive does not open hundreds of sockets at once. */

@@ -4,9 +4,9 @@ import { ARCHIVE_KEY, ARCHIVE_TTL_MS, type StoredArchive } from "@/lib/archive-c
 import type { Tweet } from "@/lib/tweets.server";
 
 /**
- * What a cold instance costs: the whole Notion walk plus one fxtwitter request per post. These
- * tests run the real fetchTweets against a stubbed network and a fake KV, then throw the module
- * state away to stand in for a fresh isolate.
+ * What a cold instance costs: the whole Notion walk and nothing else — the cards travel in the
+ * rows, so no preview request is made. These tests run the real fetchTweets against a stubbed
+ * network and a fake KV, then throw the module state away to stand in for a fresh isolate.
  */
 
 function fakeKV() {
@@ -22,10 +22,25 @@ function fakeKV() {
   };
 }
 
+/* A row as /admin leaves it: the link, the words, and the card it hosted. */
 const page = {
   properties: {
     Link: { type: "url", url: "https://x.com/studio/status/123" },
     Content: { type: "rich_text", rich_text: [{ plain_text: "A design post" }] },
+    Preview: {
+      type: "rich_text",
+      rich_text: [
+        {
+          plain_text: JSON.stringify({
+            media: { type: "photo", src: "https://cdn.jsdelivr.net/gh/o/r@main/media/123-ab.jpg", poster: null, width: 4, height: 3 },
+            authorName: "Studio",
+            authorHandle: "studio",
+            avatar: null,
+            date: null,
+          }),
+        },
+      ],
+    },
   },
 };
 
@@ -40,16 +55,7 @@ async function respond(input: RequestInfo | URL) {
   if (url.includes("/data_sources/ds/query")) {
     return json({ results: [page], has_more: false, next_cursor: null });
   }
-  if (url.includes("api.fxtwitter.com/status/123")) {
-    return json({
-      tweet: {
-        text: "A design post",
-        author: { name: "Studio", screen_name: "studio", avatar_url: null },
-        created_timestamp: 1_700_000_000,
-        media: { photos: [{ url: "a.jpg", width: 4, height: 3 }] },
-      },
-    });
-  }
+  // The archive must not reach a third party: this throws if it ever does.
   throw new Error(`unexpected request: ${url}`);
 }
 
@@ -109,7 +115,8 @@ describe("fetchTweets with a KV-backed archive", () => {
 
     const first = await fetchTweets();
     expect(first.tweets[0]?.text).toBe("A design post");
-    expect(net).toHaveBeenCalledTimes(3); // Notion search, one page, one fxtwitter lookup
+    expect(first.tweets[0]?.media?.src).toBe("https://cdn.jsdelivr.net/gh/o/r@main/media/123-ab.jpg");
+    expect(net).toHaveBeenCalledTimes(2); // Notion search and one page; the card came with it
     await Promise.all(pending);
     expect(kv.store.has(ARCHIVE_KEY)).toBe(true);
 
@@ -149,7 +156,7 @@ describe("fetchTweets with a KV-backed archive", () => {
 
     openNetwork();
     await Promise.all(pending);
-    expect(net).toHaveBeenCalledTimes(3);
+    expect(net).toHaveBeenCalledTimes(2);
     expect(kv.store.get(ARCHIVE_KEY)).toContain("A design post");
   });
 

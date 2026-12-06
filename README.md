@@ -9,8 +9,9 @@ the post on X.
 - **Posts** — a Notion database queried server-side through the Notion API. Any
   property holding an x.com/twitter.com status URL is the post link, a
   `multi_select` shapes the tag row and a `select` the category tabs.
-- **Media** — resolved through the public `api.fxtwitter.com` endpoint, so no X
-  API key is needed.
+- **Media** — resolved once, when a post is published from `/admin`: the file is
+  downloaded, committed under `media/` and served from jsDelivr, and the URL is kept
+  in the row's `Preview` column. The site itself never calls a third party.
 
 ### Environment
 
@@ -18,6 +19,9 @@ the post on X.
 | --- | --- | --- |
 | `NOTION_API_KEY` | yes | Secret of a Notion internal integration. The database must be shared with that integration. |
 | `NOTION_DATA_SOURCE_ID` | no | Pins one data source. Without it the first data source the integration can see is used. |
+| `GITHUB_TOKEN` | for /admin | Repository token with `contents:write`; commits the downloaded media. |
+| `GITHUB_CLIENT_ID` | for /admin | GitHub OAuth app id; signs the owner in. |
+| `GITHUB_CLIENT_SECRET` | for /admin | The same app's secret; also signs the admin session cookie. |
 
 Set them in the hosting environment (or a local, untracked `.env` for dev).
 Without `NOTION_API_KEY` the site says it is not connected and shows one sample
@@ -47,7 +51,7 @@ rotate, so read them as a near-term signal rather than a report for later.
 
 The resolved archive — every Notion row plus the preview of each post — is stored as
 one JSON value in KV (`archive:v1`), so a fresh instance answers from it instead of
-walking Notion and calling fxtwitter once per post again. Copies younger than five
+walking Notion again. Copies younger than five
 minutes are served as they are; older ones are served while a refresh replaces them
 behind the response (stale-while-revalidate), and a copy older than six hours is
 announced in the page as the last saved one.
@@ -57,6 +61,29 @@ The cache reads the first KV namespace it finds: `ARCHIVE_KV`, `CACHE_KV`,
 KB at hundreds of posts, written once per refresh — at most a handful per hour) and
 it is read once per cold instance, against KV's 1.000 writes and 100.000 reads per
 day. It is kept for 14 days and then dropped if nothing refreshes it.
+
+## Publishing a post (/admin)
+
+`/admin` is the only way a post enters the archive, and the only place that talks to X.
+
+1. **Sign in with GitHub.** The OAuth callback is `<origin>/admin/auth`, and only the
+   login `thisisbremlo` is accepted — anyone else is refused before a session exists.
+2. **Paste the post link.** The server resolves it once through the public preview
+   endpoint, downloads the picture or clip, commits it under `media/` and creates the
+   row in Notion with the jsDelivr URL inside the `Preview` column. The post text
+   becomes the row's title.
+3. **Wait for the refresh** (at most five minutes). From then on the card is drawn
+   from the row, with no request to anyone else.
+
+The data source needs a text property named `Preview` (that is where the card is
+kept), plus the URL property the archive already reads links from and a title
+property. jsDelivr refuses files above 20 MB, so a larger clip is reported back
+instead of being half-published. The repository has to be **public**, or jsDelivr
+cannot serve `media/`.
+
+Rows that predate `/admin` have no stored card. **Fill five** works through them, one
+invocation per five posts; until then they render as "Preview unavailable" instead of
+disappearing from the wall.
 
 ## Deploying to Cloudflare Pages
 
