@@ -498,7 +498,12 @@ const SOCIAL_PILL = `${PILL_BASE} gap-1.5 px-3 py-1.5`;
 /* One sheet, three uses (about, submit, sponsors). Same edges, same padding, same rhythm, so
  * a reader who has opened one already knows how the next one behaves. */
 const SHEET =
-  "sheet inset-x-0 bottom-0 top-auto h-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:px-10";
+  "sheet inset-x-0 bottom-0 top-auto grid-cols-[minmax(0,1fr)] h-auto w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-x-hidden overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:px-10";
+
+/* Every sheet stops short of the top of the screen, so the page stays visible behind it. The
+ * sponsor sheet stops earlier: it is the one that has something to trade for that height. */
+const SHEET_TALL = "max-h-[85dvh]";
+const SHEET_SPONSOR = "max-h-[70dvh]";
 
 /** The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled down.
  *  The sheets with a title keep 48px below it; the note has no title, so it wants less air. */
@@ -586,7 +591,7 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
       <DialogContent
         hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
-        className={SHEET}
+        className={`${SHEET} ${SHEET_TALL}`}
         {...sheetDrag}
         onOpenAutoFocus={(event) => { event.preventDefault(); inputRef.current?.focus(); }}
         onCloseAutoFocus={(event) => {
@@ -652,11 +657,118 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
   );
 }
 
+/* The three places a sponsor can sit, rebuilt inside the sheet at the size of a specimen: the
+ * same shapes the page uses, with a grey stand-in wherever a product's mark would be. A reader
+ * can see what they are buying before they write the email, which is cheaper than describing it. */
+function DemoTile({ size = 28 }: { size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ width: size, height: size }}
+      className="grid shrink-0 place-items-center rounded-md bg-foreground/10 text-foreground/45"
+    >
+      <GridIcon size={Math.round(size * 0.5)} />
+    </span>
+  );
+}
+
+/** The fan, small: five tilted pictures, the middle one the advertiser's. */
+function DemoFan() {
+  const tiles = [
+    { x: -96, y: 14, r: -14, z: 1 },
+    { x: -50, y: 6, r: -7, z: 2 },
+    { x: 0, y: 0, r: 0, z: 3 },
+    { x: 50, y: 6, r: 7, z: 2 },
+    { x: 96, y: 14, r: 14, z: 1 },
+  ];
+  return (
+    <div aria-hidden="true" className="relative mx-auto h-[116px] w-full max-w-[300px]">
+      {tiles.map((t, i) => (
+        <div
+          key={i}
+          className="absolute top-0 left-1/2 flex h-[88px] w-[62px] flex-col items-center justify-center overflow-hidden rounded-[6px] border-[4px] border-card bg-card shadow-[var(--shadow-card)]"
+          style={{ zIndex: t.z, transform: `translateX(calc(-50% + ${t.x}px)) translateY(${t.y}px) rotate(${t.r}deg)` }}
+        >
+          {i === 2 ? (
+            <>
+              <span className="absolute top-1 left-1 rounded-[3px] bg-foreground/12 px-1 py-0.5 text-[7px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground">
+                Ad
+              </span>
+              <DemoTile size={20} />
+              <span className="mt-2 w-full text-center text-[8px] leading-[1.15] font-semibold text-foreground/75">
+                Your product
+              </span>
+            </>
+          ) : (
+            <span className="block h-full w-full bg-foreground/[0.06]" />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The line above the archive, sized like the intro's sponsor row. */
+function DemoRow() {
+  return (
+    <div aria-hidden="true" className="flex items-center gap-3 rounded-lg bg-card px-3 py-2 ring-1 ring-border">
+      <DemoTile />
+      <span className="min-w-0 truncate text-[15px]">
+        <span className="text-foreground">Your product</span>: what it does, in one line
+      </span>
+      <AdLabel className="ml-auto" />
+      <ArrowUpRightIcon className="opacity-60" />
+    </div>
+  );
+}
+
+/** The highlighted card that shows up inside the grid. */
+function DemoCard() {
+  return (
+    <div aria-hidden="true" className="w-[216px] rounded-lg bg-card p-4 ring-1 ring-border">
+      <AdLabel />
+      <div className="mt-4">
+        <DemoTile size={36} />
+      </div>
+      <p className="mt-3 text-foreground">Your product</p>
+      <p className="flex items-center gap-1 text-sm text-muted-foreground">
+        What it does
+        <ArrowUpRightIcon />
+      </p>
+    </div>
+  );
+}
+
+/** One placement: its number, its name, the specimen, and one line of what it buys. */
+function SponsorSlot({
+  n,
+  title,
+  copy,
+  children,
+}: {
+  n: string;
+  title: string;
+  copy: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="rounded-xl bg-background/45 p-4 ring-1 ring-border/70">
+      <div className="flex items-baseline gap-2">
+        <span className="text-[11px] tabular-nums text-muted-foreground">{n}</span>
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      </div>
+      <div className="mt-4 flex justify-center">{children}</div>
+      <p className="mt-4 text-[13px] leading-relaxed">{copy}</p>
+    </li>
+  );
+}
+
 /**
- * Sponsors, in the same sheet as everything else: the address is written out, and the two
- * halves underneath are the two things someone can do with it. The copy button exists
- * because a mailto: link does nothing at all on a desktop with no mail client configured,
- * and then the reader has no address to fall back on.
+ * Sponsors, in the same sheet as everything else. It opens on the three places a product can
+ * sit — with the specimens above — and closes on the address: the two halves at the bottom are
+ * the two things someone can do with it. The copy button exists because a mailto: link does
+ * nothing at all on a desktop with no mail client configured, and then the reader has no
+ * address to fall back on.
  */
 function SponsorOverlay({
   open,
@@ -691,7 +803,7 @@ function SponsorOverlay({
       <DialogContent
         hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
-        className={SHEET}
+        className={`${SHEET} ${SHEET_SPONSOR}`}
         {...sheetDrag}
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => {
@@ -707,10 +819,45 @@ function SponsorOverlay({
             Sponsor tweetfolio
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-relaxed">
-            Say what you make and where it should sit. One address, one person reading it.
+            Not a banner. People come here to look at design, closely and on purpose, and there
+            are three places where a product can stand beside that attention instead of in front
+            of it.
           </DialogDescription>
-          <p className="mt-4 font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
-          <div className="mt-4 flex gap-2">
+
+          <ul className="mt-5 space-y-3">
+            <SponsorSlot
+              n="01"
+              title="The fan"
+              copy="The five tilted pictures at the top are the whole first screen. Your mark takes the middle tile — the one the eye lands on before it reads a word."
+            >
+              <DemoFan />
+            </SponsorSlot>
+            <SponsorSlot
+              n="02"
+              title="The line"
+              copy="One row above the archive, in the intro where the page says what it is. Everyone who opens tweetfolio sees it exactly once, and it never breaks a scroll."
+            >
+              <DemoRow />
+            </SponsorSlot>
+            <SponsorSlot
+              n="03"
+              title="In the archive"
+              copy="A highlighted card inside the grid, every ninth post. It turns up mid-scroll, where the reading already is, and it wears the same ad label as the other two."
+            >
+              <DemoCard />
+            </SponsorSlot>
+          </ul>
+
+          <p className="mt-5 text-[13px] leading-relaxed">
+            One sponsor at a time in each place. No network, no rotation, no tracking pixels —
+            your product, one spot, until we agree on something else.
+          </p>
+
+          <div className="mt-6 border-t border-border pt-5">
+            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Write to</p>
+            <p className="mt-2 text-[15px] font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
+          </div>
+          <div className="mt-3 flex gap-2">
             <a
               href={mailto}
               onClick={() => track("sponsor_mail", { name: "become one" })}
@@ -757,7 +904,7 @@ function LegalOverlay({
       <DialogContent
         hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
-        className={SHEET}
+        className={`${SHEET} ${SHEET_TALL}`}
         {...sheetDrag}
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => {
@@ -842,7 +989,7 @@ function AboutOverlay({
         overlayClassName="bg-background/70 backdrop-blur-sm"
         /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
            the overlay and a downward swipe are the ways out. */
-        className={SHEET}
+        className={`${SHEET} ${SHEET_TALL}`}
         {...sheetDrag}
         /* Nothing in the note needs focus on open; leaving it alone keeps the portrait closed
            and the keyboard ring off until someone actually tabs in. */

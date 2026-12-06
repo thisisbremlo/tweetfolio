@@ -259,6 +259,33 @@ a[href]:is(:hover, :focus-visible) .link-ink {
   }
 }
 
+/* The sheet scrolls in the site's own greys. A thin thumb that only shows a track when the
+ * sheet actually has more to give: the browser default (a bright bar against a dark card) is
+ * the one piece of chrome on the page that looks borrowed from another site. */
+.sheet {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(1 0 0 / 18%) transparent;
+}
+
+.sheet::-webkit-scrollbar {
+  width: 10px;
+}
+
+.sheet::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sheet::-webkit-scrollbar-thumb {
+  background-color: oklch(1 0 0 / 18%);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+
+.sheet::-webkit-scrollbar-thumb:hover {
+  background-color: oklch(1 0 0 / 30%);
+}
+
 .sheet[data-state="open"] {
   animation: sheet-in 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
 }
