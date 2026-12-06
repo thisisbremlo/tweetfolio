@@ -487,8 +487,12 @@ function AdLabel({ onImage = false, className = "" }: { onImage?: boolean; class
  *  one hover: a hair of lift and the chip catching a little more light. They carry .pill so
  *  the site's pink link ink, which is for text, leaves their labels alone; card and muted
  *  are the same grey here, so the lift needs foreground alpha. */
-const PILL =
-  "pill inline-flex cursor-pointer items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground hover:-translate-y-0.5 hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+const PILL_BASE =
+  "pill inline-flex cursor-pointer items-center rounded-md bg-muted text-xs font-bold text-foreground hover:-translate-y-0.5 hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+const PILL = `${PILL_BASE} gap-1 px-2 py-0.5`;
+/* The socials carry an icon, so the chip needs room around it: at the intro pills' padding the
+ * hover ground sat flush against the glyphs and read as a highlighter mark rather than a chip. */
+const SOCIAL_PILL = `${PILL_BASE} gap-1.5 px-3 py-1.5`;
 
 /** A link inside running text, where the .link-ink rule (it needs a hovered parent) does not apply. */
 /* One sheet, three uses (about, submit, sponsors). Same edges, same padding, same rhythm, so
@@ -925,8 +929,8 @@ function AboutOverlay({
           <ul className="mt-3 flex flex-wrap gap-2">
             {SOCIALS.map(({ label, href, Icon }) => (
               <li key={href}>
-                <a href={href} target="_blank" rel="noreferrer" className={PILL}>
-                  <Icon size={13} />
+                <a href={href} target="_blank" rel="noreferrer" className={SOCIAL_PILL}>
+                  <Icon size={14} />
                   {label}
                 </a>
               </li>
@@ -945,7 +949,7 @@ function AboutOverlay({
                   href={project.href}
                   target="_blank"
                   rel="noreferrer"
-                  className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-card/70"
+                  className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-foreground/[0.07]"
                 >
                   {project.icon ? (
                     <Img src={project.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
