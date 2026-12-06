@@ -89,7 +89,7 @@ function SponsorRail() {
             </a>
           ))}
         </div>
-        <a href="mailto:hello@example.com?subject=Sponsoring" className="mt-4 block rounded-md bg-muted py-1.5 text-center text-xs text-foreground">Your brand here</a>
+        <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className="mt-4 block rounded-md bg-muted py-1.5 text-center text-xs text-foreground">Your brand here</a>
       </div>
     </aside>
   );
@@ -138,7 +138,7 @@ function Card({ t }: { t: Tweet }) {
 
 const DEFAULT_TAGS = ["Minimal", "Thoughtful", "Playful", "Creative", "Showcase"];
 const DEFAULT_CATS = ["UI", "Motion", "3D", "Brand"];
-const SUBMIT_EMAIL = "hello@example.com";
+const SUBMIT_EMAIL = "hi@bremlo.uk";
 
 function isPostLink(value: string) {
   try {
@@ -293,7 +293,7 @@ function Index() {
               <button onClick={() => setSubmitOpen(true)} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
             </p>
             <div>
-              <p className="flex items-center gap-2 text-sm">Sponsors <a href="mailto:hello@example.com?subject=Sponsoring" className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">become one</a></p>
+              <p className="flex items-center gap-2 text-sm">Sponsors <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">become one</a></p>
               <div className="mt-2">{sponsors.map((s) => <SponsorRow key={s.name} s={s} />)}</div>
             </div>
           </div>
