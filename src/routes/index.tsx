@@ -138,9 +138,100 @@ function Card({ t }: { t: Tweet }) {
 
 const DEFAULT_TAGS = ["Minimal", "Thoughtful", "Playful", "Creative", "Showcase"];
 const DEFAULT_CATS = ["UI", "Motion", "3D", "Brand"];
+const SUBMIT_EMAIL = "hello@example.com";
+
+function isPostLink(value: string) {
+  try {
+    const u = new URL(value.trim());
+    return /^(www\.)?(x|twitter)\.com$/i.test(u.hostname) && u.pathname.includes("/status/");
+  } catch {
+    return false;
+  }
+}
+
+function SubmitOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [link, setLink] = useState("");
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setLink("");
+      setError("");
+      setSent(false);
+      return;
+    }
+    inputRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const send = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isPostLink(link)) {
+      setError("That doesn't look like a post link — try https://x.com/name/status/…");
+      return;
+    }
+    setError("");
+    setSent(true);
+    window.location.href = `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("Tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
+  };
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Submit a post" className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button aria-label="Close" onClick={onClose} className="absolute inset-0 cursor-default bg-background/70 backdrop-blur-sm" />
+      <div className="relative w-full max-w-[400px] rounded-xl bg-card p-5 shadow-[var(--shadow-card)] ring-1 ring-border">
+        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid h-6 w-6 place-items-center rounded-md text-muted-foreground transition hover:text-foreground">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+        {sent ? (
+          <>
+            <p className="text-foreground">Thanks — your link is ready to send.</p>
+            <p className="mt-2 text-sm">Your mail app should have opened with it. If not, email it to <span className="text-foreground">{SUBMIT_EMAIL}</span>.</p>
+            <div className="mt-5 flex justify-end">
+              <button onClick={onClose} className="rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background transition hover:opacity-90">Close</button>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={send} className="space-y-3">
+            <div className="pr-8">
+              <p className="text-foreground">Submit a post</p>
+              <p className="mt-1 text-sm">Paste an X post that belongs in the archive.</p>
+            </div>
+            <input
+              ref={inputRef}
+              value={link}
+              onChange={(e) => { setLink(e.target.value); setError(""); }}
+              placeholder="https://x.com/name/status/…"
+              aria-label="Post link"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full rounded-lg bg-muted px-3 py-2 text-[13px] text-foreground outline-hidden placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+            />
+            {error && <p className="text-xs text-destructive">{error}</p>}
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[11px]">Reviewed by hand</span>
+              <button type="submit" className="rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background transition hover:opacity-90">Send link</button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function Index() {
   const { data } = useSuspenseQuery(tweetsQuery);
+  const [submitOpen, setSubmitOpen] = useState(false);
   const [q, setQ] = useState("");
   const [tag, setTag] = useState("All");
   const [cat, setCat] = useState("All");
@@ -199,7 +290,7 @@ function Index() {
             </h1>
             <p className="pt-4">
               <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw one that belongs here?{" "}
-              <a href="https://x.com" target="_blank" rel="noreferrer" className="rounded-md bg-muted px-2 py-1 text-foreground/80 hover:text-foreground">submit it</a>
+              <button onClick={() => setSubmitOpen(true)} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
             </p>
             <div>
               <p className="flex items-center gap-2 text-sm">Sponsors <a href="mailto:hello@example.com?subject=Sponsoring" className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">become one</a></p>
@@ -263,6 +354,8 @@ function Index() {
       {data.connected && !data.error && list.length > 0 && view === "grid" && (
         <div className="mx-auto mt-10 max-w-[1100px] columns-1 gap-4 px-4 pb-32 sm:columns-2 lg:columns-3">{gridItems}</div>
       )}
+
+      <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} />
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 bg-linear-to-t from-background to-transparent" />
       {data.tweets.length > 0 && (
