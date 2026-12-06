@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PREVIEW_CHAR_LIMIT, previewContent } from "@/lib/publish.server";
+import { fetchPost, PREVIEW_CHAR_LIMIT, previewContent } from "@/lib/publish.server";
 import { type Preview, parsePreview, serializePreview } from "@/lib/preview-record";
 
 const photo = (src: string) => ({
@@ -66,5 +66,41 @@ describe("previewContent", () => {
         `record is ${serializePreview(tooLong).length} characters \\(${withoutAvatar} without the avatar\\); Notion keeps ${PREVIEW_CHAR_LIMIT}`,
       ),
     );
+  });
+});
+
+describe("fetchPost", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const stub = (status: number, body: unknown) => {
+    const calls: { url: string; init?: RequestInit | undefined }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        return {
+          ok: status < 400,
+          status,
+          text: async () => JSON.stringify(body),
+          json: async () => body,
+        } as unknown as Response;
+      }),
+    );
+    return calls;
+  };
+
+  it("names itself, since the endpoint answers 401 to a request without a User-Agent", async () => {
+    const calls = stub(200, { tweet: { text: "A post" } });
+    await expect(fetchPost("20")).resolves.toEqual({ text: "A post" });
+    expect(calls[0]?.url).toBe("https://api.fxtwitter.com/status/20");
+    const headers = calls[0]?.init?.headers as Record<string, string>;
+    expect(headers["user-agent"]).toMatch(/tweetfolio/);
+  });
+
+  it("reports the body of a refusal, so a 401 says why", async () => {
+    stub(401, { message: "missing user agent" });
+    await expect(fetchPost("20")).rejects.toThrow(/401: .*missing user agent/);
   });
 });

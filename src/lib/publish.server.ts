@@ -30,6 +30,8 @@ import { previewFromTweet, serializePreview, type Preview } from "./preview-reco
 import { statusId } from "./tweet-link";
 
 const FX = "https://api.fxtwitter.com/status/";
+/** What the preview endpoint sees as the caller. It answers 401 to a request without a name. */
+const USER_AGENT = "tweetfolio/1.0 (+https://tweetfolio.fyi)";
 const REPO = "thisisbremlo/tweetfolio";
 const BRANCH = "main";
 const CDN = "https://cdn.jsdelivr.net/gh";
@@ -76,9 +78,24 @@ export function sourceVariant(url: string, reencode: boolean): string {
   return /([?&])name=[^&]+/.test(url) ? url.replace(/([?&])name=[^&]+/, `$1name=${name}`) : url;
 }
 
-async function tweet(id: string): Promise<Record<string, unknown>> {
-  const response = await fetch(`${FX}${id}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`the preview endpoint answered ${response.status}`);
+/**
+ * The post as the preview endpoint reports it.
+ *
+ * The endpoint answers `401` to a request that arrives without a `User-Agent`, which is exactly what
+ * a Worker's `fetch` sends unless told otherwise — the header is how the API tells an app from a
+ * scraper. It is set here rather than relied on, and the failure names the body so the next refusal
+ * is readable instead of just "401".
+ */
+export async function fetchPost(id: string): Promise<Record<string, unknown>> {
+  const response = await fetch(`${FX}${id}`, {
+    headers: { "user-agent": USER_AGENT, accept: "application/json" },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) {
+    throw new Error(
+      `the preview endpoint answered ${response.status}: ${(await response.text()).slice(0, 200)}`,
+    );
+  }
   const payload = (await response.json()) as { tweet?: Record<string, unknown> };
   if (!payload.tweet) throw new Error("the post could not be read");
   return payload.tweet;
@@ -209,7 +226,7 @@ export async function resolvePreview(
 ): Promise<{ id: string; link: string; preview: Preview; text: string; files: MediaBlob[] }> {
   const id = statusId(link);
   if (!id) throw new Error("That is not a link to a post on X.");
-  const payload = await tweet(id);
+  const payload = await fetchPost(id);
   const preview = previewFromTweet(payload);
   if (!preview) throw new Error("That post has no picture or clip, so there is no card to draw.");
 
