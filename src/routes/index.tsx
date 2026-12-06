@@ -483,9 +483,12 @@ function Index() {
           <div className="space-y-6 px-2">
             <p>Hey,</p>
             <h1 className="leading-relaxed">
-              This is <span className="font-medium text-foreground">Tweetfolio</span> by{" "}
-              <a href="https://x.com/bremlo_" target="_blank" rel="noreferrer" className="text-foreground hover:underline">bremlo_</a>, a hand-picked archive of the coolest design posts on X.
+              This is <span className="font-medium text-foreground">Tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
             </h1>
+            <p className="-mt-3 text-sm">
+              Curated by{" "}
+              <a href="https://x.com/bremlo_" target="_blank" rel="noreferrer" className="text-foreground underline-offset-4 transition hover:underline">bremlo_</a>
+            </p>
             <p className="pt-4">
               <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw one that belongs here?{" "}
               <button ref={submitTriggerRef} onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
