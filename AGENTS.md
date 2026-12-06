@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Archive data
+- Post list comes from a Notion data source (first shared one, or NOTION_DATA_SOURCE_ID) via the connector gateway; any property containing an x.com/twitter.com status URL is the link, select/multi_select become tags. Why: owner curates in Notion.
+- Tweet media is resolved server-side through the public api.fxtwitter.com endpoint. Why: no X API key needed for thumbnails/videos.
