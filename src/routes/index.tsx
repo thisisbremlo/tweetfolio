@@ -248,9 +248,6 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
   );
 }
 
-const DEFAULT_TAGS = ["Minimal", "Thoughtful", "Playful", "Creative", "Showcase"];
-const DEFAULT_CATS = ["UI", "Motion", "3D", "Brand"];
-
 const SUBMIT_EMAIL = "hi@bremlo.uk";
 
 function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
@@ -388,8 +385,8 @@ function Index() {
   const found = (xs: string[]) => Array.from(new Set(xs));
   const tagList = found(data.tweets.flatMap((t) => t.tags));
   const catList = found(data.tweets.flatMap((t) => (t.category ? [t.category] : [])));
-  const tags = ["All", ...(tagList.length ? tagList : DEFAULT_TAGS)];
-  const cats = ["All", ...(catList.length ? catList : DEFAULT_CATS)];
+  const tags = ["All", ...tagList];
+  const cats = ["All", ...catList];
 
   const activeQuery = query.trim();
   const filterSummary = [
@@ -460,16 +457,20 @@ function Index() {
                 ))}
               </div>
             </div>
+            {catList.length > 0 && (
             <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
               {cats.map((k) => (
                 <button key={k} onClick={() => setCat(k)} className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 transition ${cat === k ? "bg-card text-foreground" : "hover:text-foreground"}`}>{k}</button>
               ))}
             </ScrollRow>
+            )}
+            {tagList.length > 0 && (
             <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
               {tags.map((t) => (
                 <button key={t} onClick={() => setTag(t)} className={`shrink-0 rounded-md px-3 py-1.5 transition ${tag === t ? "bg-card text-foreground" : "hover:text-foreground"}`}>{t}</button>
               ))}
             </ScrollRow>
+            )}
 
             {activeQuery && data.connected && !data.error ? (
               <p className="mt-4 text-xs">
