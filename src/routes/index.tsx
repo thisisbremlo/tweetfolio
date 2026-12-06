@@ -531,14 +531,16 @@ const SHEET_SPONSOR = "max-h-[80dvh]";
  *  The sheets with a title keep 48px below it; the note has no title, so it wants less air. */
 function Grabber({ className = "mb-24" }: { className?: string }) {
   return (
-    /* Sticky, because it is the handle the sheet is dragged by and the one thing that has to stay
-     * reachable however far the reader scrolls. It bleeds to the sheet's own edges so text cannot
-     * run past it on either side, and it carries the card's ground so nothing shows through.
+    /* It scrolls with the sheet, deliberately. Sticking it to the top left a 4px bar floating over
+     * the content, and because only the bar itself is painted, the text scrolling underneath was
+     * cut by a line — the grabber looked like a stray rule through a paragraph. Nothing is lost:
+     * a drag only starts while the sheet is at its top (useSheetDrag checks `scrollTop`), so the
+     * handle is only ever useful where it naturally sits.
      *
      * The hairline sits on the sheet's top edge in every sheet, with no padding of its own — the
      * negative margin takes back the sheet's padding, so a call site's `mb-*` only ever decides the
      * air *below* the line, never above it. */
-    <div className={`sticky top-0 z-10 -mx-8 -mt-5 bg-card px-8 sm:-mx-10 ${className}`}>
+    <div className={`-mx-8 -mt-5 px-8 sm:-mx-10 ${className}`}>
       <span
         aria-hidden="true"
         className="mx-auto block h-1 w-[198px] rounded-full bg-foreground/75"
