@@ -336,6 +336,17 @@ a[href]:is(:hover, :focus-visible) .link-ink {
 }
 
 /*
+ * The tile's own focus ring. The browser's default is a system blue with a system width, and on a
+ * page that draws all of its own chrome it reads as a bug; this one is the site's ink, drawn with a
+ * gap so it sits around the card rather than on the picture. Focus always brings the tile into the
+ * middle, so the ring is always drawn at full size.
+ */
+.fan-tile:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+/*
  * The cards beside the middle one sit back: a soft blur that still leaves the picture readable as
  * a picture. The middle card is the one being offered, and any card the pointer is on comes
  * forward and sharpens, so a reader can look at what they are about to open.
