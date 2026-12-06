@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
-import { ArrowUpRightIcon, GlobeIcon, GridIcon, ListIcon, SearchIcon } from "@/components/icons";
+import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
+import { ArrowUpRightIcon, BookmarkIcon, GlobeIcon, GridIcon, ListIcon, SearchIcon } from "@/components/icons";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
@@ -163,7 +164,28 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
   );
 }
 
-function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?: SnippetPart[] }) {
+function Card({
+  t,
+  onOpen,
+  snippet,
+  saved,
+  onSave,
+}: {
+  t: Tweet;
+  onOpen?: () => void;
+  snippet?: SnippetPart[];
+  saved: boolean;
+  onSave: () => void;
+}) {
+  const save = (
+    <SaveButton
+      saved={saved}
+      label={`${saved ? "Remove" : "Add"} ${t.authorName || "this post"} ${saved ? "from" : "to"} your shelf`}
+      onSave={onSave}
+      floating
+      className="absolute left-2 top-2"
+    />
+  );
   const ref = useRef<HTMLVideoElement>(null);
   const m = t.media;
 
@@ -187,20 +209,24 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
 
   if (t.degraded) {
     return (
-      <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-5 block break-inside-avoid">
-        <div className="overflow-hidden rounded-2xl bg-card">
-          <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 bg-muted px-4 text-center">
-            <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
-            <span className="flex items-center gap-1 text-[13px] text-foreground link-ink">Open on X<ArrowUpRightIcon /></span>
+      <div className="group relative mb-5 break-inside-avoid">
+        <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="block">
+          <div className="overflow-hidden rounded-2xl bg-card">
+            <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 bg-muted px-4 text-center">
+              <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
+              <span className="flex items-center gap-1 text-[13px] text-foreground link-ink">Open on X<ArrowUpRightIcon /></span>
+            </div>
           </div>
-        </div>
-        {t.authorName ? <h3 className="mt-3 truncate px-1 text-lg text-foreground link-ink">{t.authorName}</h3> : null}
-      </a>
+          {t.authorName ? <h3 className="mt-3 truncate px-1 text-lg text-foreground link-ink">{t.authorName}</h3> : null}
+        </a>
+        {save}
+      </div>
     );
   }
 
   return (
-    <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-5 block break-inside-avoid">
+    <div className="group relative mb-5 break-inside-avoid">
+      <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="block">
       <div className="overflow-hidden rounded-2xl bg-card">
         <div className="relative overflow-hidden bg-muted">
         {m ? (
@@ -231,7 +257,9 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
           )}
         </p>
       ) : null}
-    </a>
+      </a>
+      {save}
+    </div>
   );
 }
 
@@ -307,6 +335,46 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
 }
 
 const SUBMIT_EMAIL = "hi@bremlo.uk";
+
+/** Puts a post on the reader's shelf, or takes it off. Lives in this browser only. */
+function SaveButton({
+  saved,
+  label,
+  onSave,
+  floating = false,
+  className = "",
+}: {
+  saved: boolean;
+  label: string;
+  onSave: () => void;
+  /** Drawn over a picture, so it needs its own backdrop. */
+  floating?: boolean;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={saved}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        onSave();
+      }}
+      className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition ${
+        floating
+          ? saved
+            ? "bg-foreground text-background"
+            : "bg-background/70 text-foreground backdrop-blur hover:bg-background"
+          : saved
+            ? "text-foreground"
+            : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
+      } ${className}`}
+    >
+      <BookmarkIcon size={13} />
+    </button>
+  );
+}
 
 /** Cards rendered before the next batch. A curated archive grows past what one paint should carry. */
 const PAGE_SIZE = 24;
@@ -453,6 +521,44 @@ function Index() {
     void navigate({ to: "/", replace: true, search: cleanSearch(next), resetScroll: false });
   };
 
+  // The shelf is this browser's own list of post ids, with no account behind it. The link
+  // carries it too, so ?shelf=… opens the same few posts for someone else.
+  const [saved, setSaved] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
+  const shelfIds = parseShelf(search.shelf);
+  const shelfOn = shelfIds.length > 0;
+  const shelfSet = new Set(shelfIds);
+  const savedSet = new Set(saved);
+
+  // Read after mount: the first paint has to agree with the server, which has no storage.
+  useEffect(() => {
+    setSaved(readShelf());
+  }, []);
+
+  const savePost = (id: string) => {
+    const next = toggleShelfId(saved, id);
+    setSaved(next);
+    writeShelf(next);
+    // While the shelf is what is on screen, the link has to follow what is on it — taking
+    // the last post off goes back to the archive rather than to an empty link.
+    if (shelfOn) commit({ ...search, q: query, shelf: shelfParam(next) });
+  };
+
+  const toggleShelfView = () => {
+    if (shelfOn) commit({ ...search, q: query, shelf: "" });
+    else if (saved.length > 0) commit({ ...search, q: query, shelf: shelfParam(saved) });
+  };
+
+  const copyShelf = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // No clipboard permission: the address bar already shows the shelf.
+    }
+  };
+
   // Back/forward or a pasted link changes the URL; mirror it in the input.
   useEffect(() => {
     if (urlQuery === pushedQuery.current) return;
@@ -500,12 +606,16 @@ function Index() {
   const filterSummary = [
     tag !== "All" ? `the ${tag} tag` : "",
     cat !== "All" ? `the ${cat} category` : "",
+    shelfOn ? "your shelf" : "",
   ].filter(Boolean).join(" and ");
 
   // Filters narrow the archive; the query then ranks what is left, so the post that best
   // answers it comes first instead of whichever one Notion happened to list first.
   const filtered = data.tweets.filter(
-    (t) => (tag === "All" || t.tags.includes(tag)) && (cat === "All" || t.category === cat),
+    (t) =>
+      (tag === "All" || t.tags.includes(tag)) &&
+      (cat === "All" || t.category === cat) &&
+      (!shelfOn || shelfSet.has(t.id)),
   );
   const list = activeQuery
     ? filtered
@@ -524,6 +634,8 @@ function Index() {
         t={t}
         snippet={activeQuery && t.media ? highlightSnippet(t.text, activeQuery) : []}
         onOpen={() => track("post_click", { id: t.id, tag, cat })}
+        saved={savedSet.has(t.id)}
+        onSave={() => savePost(t.id)}
       />,
     );
     const s = sponsors[Math.floor(i / 9) % sponsors.length];
@@ -597,6 +709,22 @@ function Index() {
                   </button>
                 ))}
               </div>
+              <button
+                aria-label={`Your shelf, ${saved.length} saved`}
+                aria-pressed={shelfOn}
+                disabled={!shelfOn && saved.length === 0}
+                onClick={toggleShelfView}
+                className={`relative grid w-11 place-items-center rounded-lg transition ${
+                  shelfOn ? "bg-foreground/15 text-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
+                } disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground/60`}
+              >
+                <BookmarkIcon size={16} />
+                {saved.length > 0 ? (
+                  <span className="absolute right-1.5 top-1.5 rounded-full bg-foreground px-1 text-[9px] leading-4 text-background tabular-nums">
+                    {saved.length}
+                  </span>
+                ) : null}
+              </button>
             </div>
             {catList.length > 0 && (
             <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
@@ -615,6 +743,20 @@ function Index() {
 
             {data.stale ? (
               <p className="mt-4 text-xs">Showing the last saved copy — Notion isn’t answering right now.</p>
+            ) : null}
+
+            {shelfOn ? (
+              <p className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                <span>
+                  <span className="text-foreground">{list.length}</span> on your shelf
+                </span>
+                <button onClick={() => void copyShelf()} className={PILL}>
+                  {copied ? "link copied" : "copy link"}
+                </button>
+                <button onClick={() => commit({ ...search, q: query, shelf: "" })} className={PILL}>
+                  show everything
+                </button>
+              </p>
             ) : null}
 
             {activeQuery && data.connected ? (
@@ -650,7 +792,7 @@ function Index() {
                 {visible.map((t) => {
                   const canPreview = !t.degraded && t.media !== null;
                   return (
-                    <li key={t.id}>
+                    <li key={t.id} className="flex items-center gap-1">
                       <a
                         href={t.url}
                         target="_blank"
@@ -660,7 +802,7 @@ function Index() {
                         onMouseMove={canPreview ? (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)) : undefined}
                         onMouseLeave={canPreview ? () => setPreview(null) : undefined}
                         onFocus={() => setPreview(null)}
-                        className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
+                        className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
                       >
                         <span className="min-w-0 truncate text-[17px]">
                           <span className="text-foreground link-ink">{t.degraded ? "Preview unavailable" : t.authorName}</span>
@@ -668,6 +810,12 @@ function Index() {
                         </span>
                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{fmt(t.date)}</span>
                       </a>
+                      <SaveButton
+                        saved={savedSet.has(t.id)}
+                        label={`${savedSet.has(t.id) ? "Remove" : "Add"} ${t.authorName || "this post"} ${savedSet.has(t.id) ? "from" : "to"} your shelf`}
+                        onSave={() => savePost(t.id)}
+                        className="mr-1"
+                      />
                     </li>
                   );
                 })}

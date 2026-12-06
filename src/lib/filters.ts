@@ -1,5 +1,7 @@
 export type View = "grid" | "list";
-export type Search = { tag?: string; cat?: string; q?: string; view?: View };
+import { parseShelf, shelfParam } from "./shelf";
+
+export type Search = { tag?: string; cat?: string; q?: string; view?: View; shelf?: string };
 
 const MAX_QUERY_LENGTH = 120;
 
@@ -14,6 +16,8 @@ export function cleanSearch(search: Search): Search {
   if (search.cat && search.cat !== "All") out.cat = search.cat;
   if (search.q) out.q = search.q;
   if (search.view === "list") out.view = "list";
+  const shelf = parseShelf(search.shelf);
+  if (shelf.length > 0) out.shelf = shelfParam(shelf);
   return out;
 }
 
@@ -24,6 +28,7 @@ export function parseSearch(raw: Record<string, unknown>): Search {
     cat: readString(raw["cat"]),
     q: readString(raw["q"]).slice(0, MAX_QUERY_LENGTH),
     view: raw["view"] === "list" ? "list" : "grid",
+    shelf: readString(raw["shelf"]),
   });
 }
 
