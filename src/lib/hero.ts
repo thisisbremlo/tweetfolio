@@ -11,7 +11,7 @@
  * three pictures fills the middle and its two neighbours and leaves the outer tiles
  * empty, which the fan renders as placeholders.
  */
-import type { Sponsor } from "./sponsors";
+import { sponsorHref, type Sponsor } from "./sponsors";
 
 /** The fan's tiles, left to right: offset, tilt, size and stacking. */
 export const FAN_TILES = [
@@ -66,7 +66,7 @@ export function buildHero(input: {
       fan[tile] = {
         key: `sponsor-${s.name}`,
         kind: "sponsor",
-        href: s.url,
+        href: sponsorHref(s, "hero"),
         image: s.heroImage ?? s.icon,
         label: s.name,
       };

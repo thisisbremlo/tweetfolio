@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { sponsors, type Sponsor } from "@/lib/sponsors";
+import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { ArrowUpRightIcon, GlobeIcon, GridIcon, ListIcon, SearchIcon } from "@/components/icons";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
@@ -107,7 +107,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
 
 function SponsorRow({ s }: { s: Sponsor }) {
   return (
-    <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-card/70">
+    <a href={sponsorHref(s, "intro")} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-card/70">
       <img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
       <span className="min-w-0 truncate"><span className="text-foreground link-ink">{s.name}</span>: {s.tagline}</span>
       <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -117,7 +117,7 @@ function SponsorRow({ s }: { s: Sponsor }) {
 
 function SponsorCard({ s }: { s: Sponsor }) {
   return (
-    <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
+    <a href={sponsorHref(s, "grid")} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
       <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Sponsor</span>
       <img src={s.icon} alt="" width={48} height={48} className="mt-6 h-12 w-12 rounded-xl" />
       <p className="mt-4 text-foreground link-ink">{s.name}</p>

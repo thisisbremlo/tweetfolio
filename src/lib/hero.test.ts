@@ -99,10 +99,11 @@ describe("buildHero", () => {
     const fan = buildHero({ posts, sponsors: [{ ...sponsor, hero: true }] });
     expect(fan[2]).toMatchObject({
       kind: "sponsor",
-      href: sponsor.url,
       image: sponsor.icon,
       label: sponsor.name,
     });
+    // The pinned tile is a measured slot too, so its link carries the hero tag.
+    expect(fan[2]?.href).toContain("utm_content=hero");
     expect(filled(fan)).toBe(HERO_SLOTS);
     expect(fan[2]?.kind).toBe("sponsor");
   });
