@@ -8,12 +8,9 @@ import {
   FACTS_REVIEWED,
   FACTS_REVIEWED_LABEL,
   FAQ,
-  GROUNDING_PATH,
   PAGE_DESCRIPTION,
-  SITE_ALTERNATE_NAME,
   SITE_CONTACT,
   SITE_PROFILES,
-  SITE_URL,
   groundingJsonLd,
 } from "@/lib/site-facts";
 
@@ -52,12 +49,7 @@ describe("the site's fact page", () => {
     const page = node("WebPage");
     const faq = node("FAQPage");
 
-    expect(site).toMatchObject({
-      name: "tweetfolio",
-      alternateName: SITE_ALTERNATE_NAME,
-      inLanguage: "en",
-      isAccessibleForFree: true,
-    });
+    expect(site).toMatchObject({ name: "tweetfolio", inLanguage: "en", isAccessibleForFree: true });
     expect(person).toMatchObject({ name: SITE_AUTHOR, email: SITE_CONTACT });
     expect(person["sameAs"]).toEqual(SITE_PROFILES.map((profile) => profile.href));
     expect(page).toMatchObject({
@@ -65,7 +57,11 @@ describe("the site's fact page", () => {
       dateModified: FACTS_REVIEWED,
       description: PAGE_DESCRIPTION,
     });
-    expect(page["url"]).toBe(`${SITE_URL}${GROUNDING_PATH}`);
+    // Nothing this page says about itself may claim an address: the site is not published yet,
+    // so the nodes are identified by fragment and resolved against wherever the page is read.
+    expect(site["url"]).toBeUndefined();
+    expect(page["url"]).toBeUndefined();
+    expect(site["@id"]).toBe("#website");
 
     const questions = (faq["mainEntity"] as { name: string; acceptedAnswer: { text: string } }[]).map((q) => ({
       q: q.name,

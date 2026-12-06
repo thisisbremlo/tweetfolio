@@ -9,15 +9,9 @@ import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
  * the publisher's profiles, robots.txt. Nothing is a claim about reach, ranking or quality.
  */
 
-export const SITE_URL = "https://directoryyy.com";
-
 /** Where the facts live. A short address of its own, because this page is meant to be quoted and a
  *  citation should be as short as the fact it carries. The legal sheet links to it. */
 export const GROUNDING_PATH = "/grounding";
-
-/** The name the project was built under. A second name in the world is the first source of entity
- *  confusion, so it is named here rather than left to be discovered in a repository. */
-export const SITE_ALTERNATE_NAME = "Tweet Design Mosaic";
 
 export const SITE_PUBLISHER_ROLE = "Independent UX/UI designer";
 
@@ -49,13 +43,11 @@ export const CORE_FACTS: Fact[] = [
     label: "Type",
     value: "A curated design archive: an editorial selection of posts about design published on X",
   },
-  { label: "Also known as", value: SITE_ALTERNATE_NAME },
   {
     label: "Publisher",
     value: `${SITE_AUTHOR} — ${SITE_PUBLISHER_ROLE}`,
     href: SITE_PUBLISHER_URL,
   },
-  { label: "Published at", value: SITE_URL, href: SITE_URL },
   { label: "Language", value: "English" },
   { label: "Price", value: "Free to read, with no account and no sign-up" },
   {
@@ -96,10 +88,12 @@ export const FAQ = [
 export const PAGE_DESCRIPTION =
   "Site facts about tweetfolio: what the archive is, who publishes it, where the posts come from, how sponsorship is labelled and how to get in touch.";
 
-const PAGE_URL = `${SITE_URL}${GROUNDING_PATH}`;
-const WEBSITE_ID = `${SITE_URL}/#website`;
-const PERSON_ID = `${SITE_URL}/#person`;
-const PAGE_ID = `${PAGE_URL}#webpage`;
+/* The nodes are named with fragments, not with an absolute address: the site is not published yet
+ * and its canonical origin is not decided, and a wrong url in the markup is worse than none — an
+ * engine resolves these against whatever address it fetched the page from. */
+const WEBSITE_ID = "#website";
+const PERSON_ID = "#person";
+const PAGE_ID = "#webpage";
 
 /**
  * The same facts the page shows, in the shape a crawler reads: the site, the person behind it, the
@@ -113,9 +107,7 @@ export function groundingJsonLd() {
       {
         "@type": "WebSite",
         "@id": WEBSITE_ID,
-        url: `${SITE_URL}/`,
         name: SITE_NAME,
-        alternateName: SITE_ALTERNATE_NAME,
         description: SITE_DESCRIPTION,
         inLanguage: "en",
         isAccessibleForFree: true,
@@ -134,7 +126,6 @@ export function groundingJsonLd() {
       {
         "@type": "WebPage",
         "@id": PAGE_ID,
-        url: PAGE_URL,
         name: `${SITE_NAME}: site facts`,
         description: PAGE_DESCRIPTION,
         isPartOf: { "@id": WEBSITE_ID },
@@ -146,7 +137,7 @@ export function groundingJsonLd() {
       },
       {
         "@type": "FAQPage",
-        "@id": `${PAGE_URL}#faq`,
+        "@id": "#faq",
         isPartOf: { "@id": PAGE_ID },
         inLanguage: "en",
         mainEntity: FAQ.map((item) => ({

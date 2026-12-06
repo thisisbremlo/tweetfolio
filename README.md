@@ -1,7 +1,5 @@
 # Tweet Design Mosaic
 
-https://directoryyy.com/
-
 A curated archive of the coolest design posts on X: a Notion database of post
 links, rendered as a masonry wall of pictures and clips. Clicking a card opens
 the post on X.

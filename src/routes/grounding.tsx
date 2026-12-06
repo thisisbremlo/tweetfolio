@@ -6,13 +6,10 @@ import {
   FACTS_REVIEWED,
   FACTS_REVIEWED_LABEL,
   FAQ,
-  GROUNDING_PATH,
   PAGE_DESCRIPTION,
-  SITE_ALTERNATE_NAME,
   SITE_CONTACT,
   SITE_PROFILES,
   SITE_PUBLISHER_URL,
-  SITE_URL,
   groundingJsonLd,
 } from "@/lib/site-facts";
 
@@ -29,12 +26,10 @@ export const Route = createFileRoute("/grounding")({
       { property: "og:title", content: `${SITE_NAME}: site facts` },
       { property: "og:description", content: PAGE_DESCRIPTION },
       { property: "og:type", content: "article" },
-      { property: "og:url", content: `${SITE_URL}${GROUNDING_PATH}` },
       { property: "og:site_name", content: SITE_NAME },
       { name: "twitter:card", content: "summary" },
       { name: "author", content: SITE_AUTHOR },
     ],
-    links: [{ rel: "canonical", href: `${SITE_URL}${GROUNDING_PATH}` }],
     /* Served in the HTML, not added by a script: an answer engine that never runs JavaScript
        should still find the same facts the reader sees. */
     scripts: [
@@ -151,10 +146,6 @@ export function GroundingPage() {
             <li>
               <span className="text-foreground">Not a company or a team.</span> One person writes,
               curates and maintains it.
-            </li>
-            <li>
-              <span className="text-foreground">Not the Tweet Design Mosaic.</span> That was the
-              working name of this same project; there is no second archive by that name.
             </li>
           </ul>
         </section>
