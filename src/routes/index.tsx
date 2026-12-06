@@ -3,6 +3,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Img, Video } from "@/components/media";
+import { AdLabel } from "@/components/ad-label";
+import { Fan } from "@/components/fan";
 import { BehanceIcon, GithubIcon, LinkedinIcon, StudentaMark, XIcon } from "@/components/brand-icons";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
@@ -34,9 +36,7 @@ import signatureArt from "@/assets/signature.svg?raw";
  * changes, which restarts the signature's draw-in every time the note re-renders (and it
  * re-renders on every pointer move). */
 const SIGNATURE_HTML = { __html: signatureArt };
-import { CENTER_TILE, FAN_TILES, type HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 
 export const Route = createFileRoute("/")({
@@ -64,155 +64,6 @@ function fmt(d: string | null) {
   return new Date(d).toLocaleDateString("en-US", { month: "short", day: "2-digit" });
 }
 
-const PLACEHOLDER = [
-  "linear-gradient(135deg, oklch(0.45 0.2 260), oklch(0.3 0.15 265))",
-  "linear-gradient(135deg, oklch(0.3 0 0), oklch(0.15 0 0))",
-  "radial-gradient(circle at 50% 50%, oklch(0.75 0 0), oklch(0.18 0 0) 45%)",
-  "linear-gradient(135deg, oklch(0.42 0.05 70), oklch(0.3 0.04 60))",
-  "linear-gradient(135deg, oklch(0.25 0 0), oklch(0.5 0.08 230))",
-];
-
-/**
- * The fan of pictures at the top. buildHero hands over one entry per tile, left to
- * right, already chosen — a random draw of posts, the curator's featured picks, and any
- * sponsor pinned into the middle — and a hole in that list is drawn as a placeholder.
- *
- * The stage keeps the fan's proportions, not its pixels: every offset is a share of it, so a
- * phone draws all five cards smaller instead of clipping the outer two away. The widths and
- * heights in FAN_TILES are the design's own 612×146, and they stay the one source of the shape.
- *
- * Hovering a tile at the edge moves the fan, not the page: that tile travels into the middle and
- * the one that was there takes its place, so a reader can look at a picture that was drawn too
- * small without leaving the site. An empty tile does the same — the fan moves as a whole, and a
- * tile that refused to would read as broken next to four that do. A click always opens the post,
- * and keyboard activation does too: hovering is the only thing that rearranges anything.
- */
-const STAGE_W = 612;
-const STAGE_H = 146;
-const share = (value: number, of: number) => `${(value / of) * 100}%`;
-
-/** How long the pointer has to rest on a card before the fan rearranges: long enough that crossing
- *  the row does not shuffle it, short enough to read as an answer to the hover. */
-const HOVER_DWELL = 140;
-/** A rearrangement puts another card under the pointer, whose own hover would swap straight back.
- *  Nothing happens for this long after a swap, so the fan cannot flap between two cards. */
-const SWAP_QUIET = 400;
-
-function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
-  // The tile the reader brought forward, by its place in `items`: a tile with nothing in it has no
-  // key of its own, and hovering one should rearrange the fan like any other.
-  const [brought, setBrought] = useState<number | null>(null);
-  const broughtAt = brought ?? -1;
-  const dwell = useRef<number | null>(null);
-  const swappedAt = useRef(0);
-
-  const stopDwell = () => {
-    if (dwell.current !== null) {
-      window.clearTimeout(dwell.current);
-      dwell.current = null;
-    }
-  };
-  useEffect(() => stopDwell, []);
-
-  /** A hover on a tile that is not in the middle, once the pointer has rested on it. */
-  const bringForward = (index: number, slot: number) => {
-    if (slot === CENTER_TILE || Date.now() - swappedAt.current < SWAP_QUIET) return;
-    stopDwell();
-    dwell.current = window.setTimeout(() => {
-      dwell.current = null;
-      swappedAt.current = Date.now();
-      setBrought(index);
-    }, HOVER_DWELL);
-  };
-
-  /** Which entry is drawn in this slot: the brought card in the middle, the middle one in the slot
-   *  it just left, everything else where it was. */
-  const entryAt = (slot: number) => {
-    if (broughtAt < 0) return slot;
-    if (slot === CENTER_TILE) return broughtAt;
-    if (slot === broughtAt) return CENTER_TILE;
-    return slot;
-  };
-
-  return (
-    // The clip sits a little outside the stage: the tilted cards must not widen the page, but
-    // their corners have to fit, and a card that lifts on hover has to leave the box at the top.
-    <div className="relative mx-auto w-full max-w-[628px] overflow-x-clip">
-      <div className="relative mx-auto aspect-[612/146] w-[calc(100%-16px)] max-w-[612px] [perspective:800px]">
-        {FAN_TILES.map((s, slot) => {
-          const index = entryAt(slot);
-          const item = items[index];
-          const centered = slot === CENTER_TILE;
-          // The stacking order travels as a variable, not as an inline z-index: an inline
-          // value would outrank the hover rule that brings a lifted card to the front.
-          const style = {
-            left: `calc(50% + ${share(s.x, STAGE_W)})`,
-            top: share(s.y, STAGE_H),
-            width: share(s.w, STAGE_W),
-            "--fan-z": s.z,
-            transform: `translateX(-50%) rotate(${s.r}deg)`,
-          } as React.CSSProperties;
-          const cls =
-            "fan-tile absolute aspect-[16/9] overflow-hidden rounded-[6px] border-[3px] border-card bg-card shadow-[var(--shadow-card)] sm:border-[5px]";
-          const lift = " hover:-translate-y-3 focus-visible:-translate-y-3";
-          // Everything but the middle card sits back a touch; the CSS blurs its picture.
-          const focus = centered ? { "data-center": "" } : {};
-          return item ? (
-            <a
-              key={item.key}
-              href={item.href}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={item.kind === "sponsor" ? `${item.label} — ${AD_LABEL}` : item.label}
-              onClick={
-                item.kind === "sponsor"
-                  ? () => track("sponsor_click", { name: item.label, slot: "hero" })
-                  : undefined
-              }
-              // Only a mouse hovers: a tap on a card is a click, and the click is the opening.
-              onPointerEnter={(event) => {
-                if (event.pointerType === "mouse") bringForward(index, slot);
-              }}
-              onPointerLeave={stopDwell}
-              className={cls + lift}
-              style={style}
-              {...focus}
-            >
-              {/* A card fills the tile; a mark sits on the site's ground with room around it, so a
-                  sponsor without a card reads as deliberate rather than as a cropped square. */}
-              <Img
-                src={item.image}
-                alt=""
-                className={
-                  item.mark
-                    ? "h-full w-full bg-[#1b1b1b] object-contain p-4 sm:p-8"
-                    : "h-full w-full object-cover"
-                }
-                fetchPriority="high"
-              />
-              {item.kind === "sponsor" ? <AdLabel onImage corner="right" /> : null}
-            </a>
-          ) : (
-            // An empty tile has nothing to open, but it still lifts and still takes the middle:
-            // the fan is one arrangement, and one tile that ignored the pointer would look broken.
-            <div
-              key={`empty-${index}`}
-              className={cls + lift}
-              style={style}
-              onPointerEnter={(event) => {
-                if (event.pointerType === "mouse") bringForward(index, slot);
-              }}
-              onPointerLeave={stopDwell}
-              {...(centered ? { "data-center": "" } : {})}
-            >
-              <div className="h-full w-full" style={{ background: PLACEHOLDER[index % PLACEHOLDER.length] }} />
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 function SponsorRow({ s }: { s: Sponsor }) {
   return (
@@ -557,49 +408,6 @@ const PROJECTS = [
 const mailtoFor = (link: string) =>
   `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
 
-/* § 6 MStV and § 5a UWG: a paid placement has to be recognisable as advertising wherever it
- * appears, and before the click. The site speaks English, so the label does too — "Ad" is the
- * one word no reader can misread as editorial. Same word in all three slots: hero tile, intro
- * row, grid card. */
-const AD_LABEL = "Ad";
-
-/* The label says what the placement is; hovering it says why it is there. A one-word label is
- * easy to read past, and a paid placement that explains itself — in the German word the rule uses
- * as well as the site's English — is the safer reading of § 6 MStV. Same note in every slot. */
-const AD_NOTE =
-  "Anzeige — sponsored listing. The sponsor paid for this placement; it is advertising, not editorial.";
-
-/** The label itself. On an image it needs its own ground; on a card the tint is enough. The
- *  hero tile takes the right corner: an og:image usually carries the sponsor's wordmark on the
- *  left, and the label should not be read as part of it. Hovering it opens the note, which is
- *  the moment a reader is asking what the word means — before the click the card is asking for. */
-function AdLabel({
-  onImage = false,
-  corner = "left",
-  className = "",
-}: {
-  onImage?: boolean;
-  corner?: "left" | "right";
-  className?: string;
-}) {
-  const ground = onImage
-    ? `absolute top-1.5 bg-background/90 backdrop-blur ${corner === "right" ? "right-1.5" : "left-1.5"}`
-    : "bg-foreground/12";
-  return (
-    <TooltipProvider delayDuration={120}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span
-            className={`shrink-0 cursor-help rounded px-2 py-1 text-[10px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground ${ground} ${className}`}
-          >
-            {AD_LABEL}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{AD_NOTE}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
 
 /** The small pills in the intro — credit, sponsor, submit — share one weight of white and
  *  one hover: a hair of lift and the chip catching a little more light. They carry .pill so
