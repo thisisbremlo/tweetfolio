@@ -133,10 +133,38 @@ function SponsorCard({ s }: { s: Sponsor }) {
 function Card({ t }: { t: Tweet }) {
   const ref = useRef<HTMLVideoElement>(null);
   const m = t.media;
+
+  // Muted autoplay while a clip is on screen: touch devices have no hover to start it.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) void el.play().catch(() => {});
+          else el.pause();
+        }
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [m]);
+
+  if (t.degraded) {
+    return (
+      <a href={t.url} target="_blank" rel="noreferrer" className="group mb-4 block break-inside-avoid">
+        <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-lg bg-muted px-4 text-center ring-1 ring-border transition group-hover:shadow-[var(--shadow-card)]">
+          <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
+          <span className="text-[13px] text-foreground">Open on X ↗</span>
+        </div>
+      </a>
+    );
+  }
+
   return (
-    <a href={t.url} target="_blank" rel="noreferrer" className="group mb-4 block break-inside-avoid"
-      onMouseEnter={() => { void ref.current?.play().catch(() => {}); }}
-      onMouseLeave={() => ref.current?.pause()}>
+    <a href={t.url} target="_blank" rel="noreferrer" className="group mb-4 block break-inside-avoid">
       <div className="relative overflow-hidden rounded-lg bg-muted ring-1 ring-border transition group-hover:shadow-[var(--shadow-card)]">
         {m ? (
           m.type === "video" ? (
