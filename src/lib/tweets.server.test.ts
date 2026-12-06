@@ -1,6 +1,45 @@
 import { describe, expect, it } from "vitest";
 
+import { previewContent } from "@/lib/publish.server";
 import { isVisualPost, rowFromPage } from "@/lib/tweets.server";
+
+/* The writer and the reader have to agree on the row, or a published post is a 200 with no card
+ * on the wall. This is the shape /admin writes, read back. */
+describe("a row as /admin writes it", () => {
+  it("reads back with its link, card, words in the title, tags and date", () => {
+    const record = previewContent({
+      items: [
+        {
+          type: "photo",
+          src: "https://cdn.jsdelivr.net/x.webp",
+          poster: null,
+          width: 4,
+          height: 3,
+        },
+      ],
+      authorName: "Studio",
+      authorHandle: "studio",
+      avatar: null,
+      date: null,
+    });
+    const row = rowFromPage({
+      properties: {
+        Name: { type: "title", title: [{ plain_text: "@studio" }] },
+        Link: { type: "url", url: "https://x.com/studio/status/123" },
+        Preview: { type: "rich_text", rich_text: [{ plain_text: record }] },
+        "Added date": { type: "date", date: { start: "2026-12-06" } },
+        Tags: { type: "multi_select", multi_select: [{ name: "Minimal" }] },
+        Category: { type: "select", select: null },
+      },
+    });
+    expect(row?.id).toBe("123");
+    expect(row?.text).toBe("@studio");
+    expect(row?.tags).toEqual(["Minimal"]);
+    expect(row?.date).toBe("2026-12-06");
+    expect(row?.preview?.items[0]?.src).toBe("https://cdn.jsdelivr.net/x.webp");
+    expect(isVisualPost({ media: row?.preview?.items[0] ?? null, degraded: false })).toBe(true);
+  });
+});
 
 describe("isVisualPost", () => {
   const photo = { type: "photo", src: "a.jpg", poster: null, width: 4, height: 3 };

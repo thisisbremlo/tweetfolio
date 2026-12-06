@@ -1,6 +1,7 @@
 import {
   ARCHIVE_STALE_MS,
   ARCHIVE_TTL_MS,
+  clearArchive,
   readStoredArchive,
   storeArchive,
   type StoredArchive,
@@ -274,6 +275,17 @@ function refresh(): Promise<TweetsResult> {
 /** Answers now, refreshes behind the response (`waitUntil`, so the host keeps it alive). */
 function revalidate(): void {
   waitUntil(refresh().catch((error) => console.error(error)));
+}
+
+/**
+ * Drops both copies of the archive — this instance's memory and the one in KV — so the next
+ * request rebuilds it from Notion. Called after publishing or deleting an entry: a wall that
+ * misses a new card, or keeps a deleted one, for the freshness window reads as a bug to the
+ * person who just changed it.
+ */
+export async function forgetArchive(): Promise<void> {
+  cached = null;
+  await clearArchive();
 }
 
 export async function fetchTweets(): Promise<TweetsResult> {

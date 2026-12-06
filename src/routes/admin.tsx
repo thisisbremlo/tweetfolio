@@ -17,7 +17,7 @@ const QUIET_BUTTON =
   "inline-flex items-center justify-center rounded-md bg-muted px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50";
 
 const INPUT =
-  "mt-2 w-full rounded-lg bg-card px-3.5 py-2.5 text-[15px] text-foreground ring-1 ring-border transition placeholder:text-muted-foreground/70 focus-visible:ring-ring focus-visible:outline-hidden";
+  "w-full rounded-lg bg-card px-3.5 py-2.5 text-[15px] text-foreground ring-1 ring-border transition placeholder:text-muted-foreground/70 focus-visible:ring-ring focus-visible:outline-hidden";
 
 const NOTICE = "rounded-lg bg-card px-3.5 py-2.5 text-sm text-foreground ring-1 ring-border";
 
@@ -279,7 +279,7 @@ function AdminPage() {
                 placeholder="https://x.com/…/status/…"
                 autoComplete="off"
                 spellCheck={false}
-                className={INPUT}
+                className={`${INPUT} mt-2`}
               />
 
               {categories.length > 0 ? (
@@ -287,19 +287,36 @@ function AdminPage() {
                   <label htmlFor="category" className="mt-5 block text-foreground">
                     Category
                   </label>
-                  <select
-                    id="category"
-                    value={category}
-                    onChange={(event) => setCategory(event.target.value)}
-                    className={`${INPUT} pr-8`}
-                  >
-                    <option value="">No category</option>
-                    {categories.map((name) => (
-                      <option key={name} value={name}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative mt-2">
+                    <select
+                      id="category"
+                      value={category}
+                      onChange={(event) => setCategory(event.target.value)}
+                      className={`${INPUT} appearance-none pr-10`}
+                    >
+                      <option value="">No category</option>
+                      {categories.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                    {/* The same padding the text gets, on the side the chevron sits on. */}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    >
+                      <path
+                        d="M4 6l4 4 4-4"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
                 </>
               ) : null}
 
@@ -335,7 +352,7 @@ function AdminPage() {
 
               {optionsNote ? <p className="mt-3 text-sm">{optionsNote}</p> : null}
 
-              <div className="mt-3 flex items-center gap-3">
+              <div className="mt-6 flex items-center gap-3">
                 <button
                   type="submit"
                   disabled={busy !== null || link.trim() === ""}
@@ -366,7 +383,7 @@ function AdminPage() {
                   {published.commits} commit{published.commits === 1 ? "" : "s"}
                 </p>
                 <p className="mt-2">
-                  In Notion, and on the site after the next archive refresh (≤ 5 min).
+                  In Notion, and on the site on the next load — the stored archive is dropped.
                 </p>
               </div>
             ) : null}
@@ -436,7 +453,7 @@ function AdminPage() {
                   placeholder="https://x.com/…/status/…"
                   autoComplete="off"
                   spellCheck={false}
-                  className={INPUT}
+                  className={`${INPUT} mt-2`}
                 />
                 <div className="mt-3">
                   <button

@@ -230,7 +230,9 @@ changing that line and nothing else.
    `media/<author>/<post>/` and creates the row with the jsDelivr URLs in `Preview`. The title is the
    author's `@handle` (the post's words go into a content column when the database has one), the
    picked category and tags are written, and `Added date` is stamped with today in UTC.
-3. **Wait for the refresh** (at most five minutes). From then on the card is drawn from the row.
+3. **Reload.** Writing the row drops the stored archive (`forgetArchive` in
+   `src/lib/tweets.server.ts` clears both the instance's copy and KV), so the next load rebuilds
+   the wall with the card in it — no five-minute wait. From then on the card is drawn from the row.
 
 A row that predates `/admin` and has no stored card renders as “Preview unavailable” rather than
 disappearing; publishing it again fills the card.

@@ -25,6 +25,8 @@
 import { encodeImage, fetchEncodedImage, imagesBinding } from "./compress.server";
 import { commitMedia, type MediaBlob } from "./github-commit.server";
 import { mediaFile, mediaFolder } from "./media-path";
+// The wall is a cached copy of Notion; publishing has to invalidate it or the new card waits.
+import { forgetArchive } from "./tweets.server";
 import { CONTENT_PROP_RE, PREVIEW_PROP_RE } from "./notion-props";
 import { dataSourceId, NOTION, NOTION_VERSION } from "./notion-source.server";
 import { previewFromTweet, serializePreview, type Preview } from "./preview-record";
@@ -439,6 +441,7 @@ export async function publish(link: string, choices: PublishChoices = {}): Promi
   });
   // The row exists now; an answer without its id could not be filled or linked to later.
   if (!page.id) throw new Error("Notion created the row without an id.");
+  await forgetArchive();
   return {
     id: resolved.id,
     link: resolved.link,

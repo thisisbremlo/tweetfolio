@@ -1,6 +1,6 @@
-import { clearArchive } from "./archive-cache.server";
 import { filesUnder, removePaths } from "./github-commit.server";
 import { dataSourceId, NOTION, NOTION_VERSION } from "./notion-source.server";
+import { forgetArchive } from "./tweets.server";
 import { statusId, TWEET_URL_RE } from "./tweet-link";
 
 /**
@@ -289,8 +289,8 @@ export async function removeEntry(link: string): Promise<EntryRemoval> {
     : [];
   if (entry.pageId) {
     await trashPage(entry.pageId);
-    // The wall is a KV copy of Notion: without this the deleted card is served for five minutes.
-    await clearArchive();
+    // The wall is a cached copy of Notion: without this the deleted card is served for minutes.
+    await forgetArchive();
   }
   const commits = await deleteFiles(paths, `of ${entry.link}`);
   return { ...entry, files: paths.length, commits };
