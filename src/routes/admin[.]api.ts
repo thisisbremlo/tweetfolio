@@ -49,15 +49,24 @@ export const Route = createFileRoute("/admin.api")({
             const rows = await pendingRows(limit);
             const done: string[] = [];
             const failed: { id: string; reason: string }[] = [];
+            // Summed across the batch, so the page can say how much work the click really was —
+            // the same way the single-publish message does.
+            let files = 0;
+            let commits = 0;
             for (const row of rows) {
               try {
-                await fillPreview(row);
+                const result = await fillPreview(row);
+                files += result.files;
+                commits += result.commits;
                 done.push(row.id);
               } catch (error) {
                 failed.push({ id: row.id, reason: error instanceof Error ? error.message : String(error) });
               }
             }
-            return Response.json({ filled: done, failed, pending: rows.length }, { headers: { "cache-control": "no-store" } });
+            return Response.json(
+              { filled: done, failed, pending: rows.length, files, commits },
+              { headers: { "cache-control": "no-store" } },
+            );
           }
 
           if (body.action === "logout") {

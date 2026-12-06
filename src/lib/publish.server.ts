@@ -323,14 +323,20 @@ export async function pendingRows(limit: number): Promise<Pending[]> {
   return out;
 }
 
-/** Writes the card onto a row that already exists, leaving everything else on it alone. */
-export async function fillPreview(row: Pending): Promise<void> {
+/**
+ * Writes the card onto a row that already exists, leaving everything else on it alone.
+ *
+ * Answers with what it took — files and commits — because the row is filled without the owner
+ * watching: the number of commits is the only sign that a post had to be split into packages.
+ */
+export async function fillPreview(row: Pending): Promise<{ files: number; commits: number }> {
   const source = await dataSource();
   const resolved = await resolvePreview(row.link);
   const record = previewContent(resolved.preview);
-  await commitMedia(resolved.files, `Add media for ${resolved.link}`);
+  const commits = await commitMedia(resolved.files, `Add media for ${resolved.link}`);
   await notion(`/pages/${row.pageId}`, {
     method: "PATCH",
     body: JSON.stringify({ properties: { [source.preview as string]: previewProperty(record) } }),
   });
+  return { files: resolved.files.length, commits };
 }

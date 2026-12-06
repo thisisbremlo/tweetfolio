@@ -28,6 +28,15 @@ type Status = "checking" | "in" | "out";
 
 type Published = { id: string; link: string; items: number; files: string[]; commits: number };
 
+/** What one click of "Fill five" resolved: the rows it wrote, and the work behind them. */
+type Filled = {
+  filled: string[];
+  failed: { id: string; reason: string }[];
+  /** Files hosted and commits written across the whole batch. */
+  files: number;
+  commits: number;
+};
+
 /**
  * The owner's one screen: paste a link, and the post is resolved, its media hosted and its row
  * written into Notion; or work through the rows that have no card yet. Everything that needs a
@@ -38,7 +47,7 @@ function AdminPage() {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState<"add" | "fill" | null>(null);
   const [published, setPublished] = useState<Published | null>(null);
-  const [filled, setFilled] = useState<{ filled: string[]; failed: { id: string; reason: string }[] } | null>(null);
+  const [filled, setFilled] = useState<Filled | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -89,7 +98,7 @@ function AdminPage() {
     setFilled(null);
     try {
       const data = await send({ action: "fill", limit: 5 });
-      setFilled(data as unknown as { filled: string[]; failed: { id: string; reason: string }[] });
+      setFilled(data as unknown as Filled);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
@@ -188,6 +197,11 @@ function AdminPage() {
                 <p className="mt-3">
                   {filled.filled.length} filled
                   {filled.failed.length ? `, ${filled.failed.length} failed` : ""}
+                  {filled.filled.length
+                    ? ` — ${filled.files} file${filled.files === 1 ? "" : "s"} in ${filled.commits} commit${
+                        filled.commits === 1 ? "" : "s"
+                      }`
+                    : ""}
                   {filled.filled.length ? `: ${filled.filled.join(", ")}` : ""}
                 </p>
               ) : null}
