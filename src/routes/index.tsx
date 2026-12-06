@@ -308,6 +308,9 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
 
 const SUBMIT_EMAIL = "hi@bremlo.uk";
 
+/** Cards rendered before the next batch. A curated archive grows past what one paint should carry. */
+const PAGE_SIZE = 24;
+
 /** The hand-off to the owner's inbox. Kept as a value so the sent state can offer the
  *  same mailto again on a phone, where the first navigation out of Safari sometimes
  *  bounces back without anything opening. */
@@ -415,6 +418,7 @@ function Index() {
   const navigate = Route.useNavigate();
   const [submitOpen, setSubmitOpen] = useState(false);
   const [preview, setPreview] = useState<{ tweet: Tweet; x: number; y: number } | null>(null);
+  const [shown, setShown] = useState(PAGE_SIZE);
 
   // The panel is fixed to client coordinates, so any scroll or resize would leave it
   // floating beside a pointer that is no longer over the row it describes.
@@ -436,9 +440,11 @@ function Index() {
   const searchRef = useRef<HTMLInputElement>(null);
   const pushedQuery = useRef(urlQuery);
 
-  // A query or filter change re-orders the rows under a stationary pointer.
+  // A query or filter change re-orders the rows under a stationary pointer, and what was
+  // already read of the old result should not decide how far the new one is paged.
   useEffect(() => {
     setPreview(null);
+    setShown(PAGE_SIZE);
   }, [query, tag, cat, view]);
 
   // resetScroll stays off: changing a filter, the view or the query is not navigation,
@@ -509,8 +515,9 @@ function Index() {
         .map(({ t }) => t)
     : filtered;
 
+  const visible = list.slice(0, shown);
   const gridItems: React.ReactNode[] = [];
-  list.forEach((t, i) => {
+  visible.forEach((t, i) => {
     gridItems.push(
       <Card
         key={t.id}
@@ -639,8 +646,8 @@ function Index() {
                 />
               )
             ) : view === "list" ? (
-              <ul className="mt-8 pb-32">
-                {list.map((t) => {
+              <ul className="mt-8">
+                {visible.map((t) => {
                   const canPreview = !t.degraded && t.media !== null;
                   return (
                     <li key={t.id}>
@@ -666,17 +673,57 @@ function Index() {
                 })}
               </ul>
             ) : null}
+
+            {view === "list" && list.length > visible.length ? (
+              <More shown={visible.length} total={list.length} onMore={() => setShown((n) => n + PAGE_SIZE)} />
+            ) : null}
           </div>
         </main>
       </div>
 
       {data.connected && !data.error && list.length > 0 && view === "grid" && (
-        <div className="mx-auto mt-10 w-full max-w-[760px] columns-1 gap-4 px-4 pb-32 sm:columns-2">{gridItems}</div>
+        <div className="mx-auto mt-10 w-full max-w-[760px] columns-1 gap-4 px-4 sm:columns-2">{gridItems}</div>
       )}
+
+      {view === "grid" && list.length > visible.length ? (
+        <More shown={visible.length} total={list.length} onMore={() => setShown((n) => n + PAGE_SIZE)} />
+      ) : null}
 
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
 
       <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} returnFocusTo={submitTriggerRef} />
+    </div>
+  );
+}
+
+/**
+ * The rest of the archive. It loads as the reader approaches the end, and the button is
+ * the same action for anyone who would rather ask: no card count appears in the markup
+ * before it is reached.
+ */
+function More({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) onMore();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [onMore]);
+
+  return (
+    <div ref={ref} className="mx-auto mt-4 flex max-w-[760px] items-center justify-between gap-4 px-4 pb-32 text-xs">
+      <span className="tabular-nums">
+        {shown} of {total}
+      </span>
+      <button onClick={onMore} className={PILL}>
+        show {Math.min(PAGE_SIZE, total - shown)} more
+      </button>
     </div>
   );
 }
