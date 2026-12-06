@@ -463,7 +463,7 @@ const SHEET_SPONSOR = "max-h-[80dvh]";
 
 /** The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled down.
  *  The sheets with a title keep 48px below it; the note has no title, so it wants less air. */
-function Grabber({ className = "mb-8" }: { className?: string }) {
+function Grabber({ className = "mb-24" }: { className?: string }) {
   return (
     /* Sticky, because it is the handle the sheet is dragged by and the one thing that has to stay
      * reachable however far the reader scrolls. It bleeds to the sheet's own edges so text cannot
