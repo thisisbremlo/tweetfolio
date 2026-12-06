@@ -53,6 +53,25 @@ export async function readStoredArchive(): Promise<StoredArchive | null> {
   }
 }
 
+/**
+ * Drops the stored archive so the next request rebuilds it.
+ *
+ * Used after an entry is deleted: the copy is served for up to the freshness window, and a card
+ * that was just deleted coming back for five minutes is worse than one slow rebuild. A store that
+ * cannot delete has nothing to clear, and a failed clear only costs the old copy's TTL.
+ */
+export async function clearArchive(): Promise<boolean> {
+  const store = archiveStore();
+  if (!store?.delete) return false;
+  try {
+    await store.delete(ARCHIVE_KEY);
+    return true;
+  } catch (error) {
+    console.error("archive cache: could not clear the archive", error);
+    return false;
+  }
+}
+
 /** Writes the archive after the response; a failed write only costs the next cold start. */
 export function storeArchive(entry: StoredArchive): void {
   const store = archiveStore();

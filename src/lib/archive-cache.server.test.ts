@@ -4,6 +4,7 @@ import {
   ARCHIVE_KEY,
   ARCHIVE_STALE_MS,
   ARCHIVE_TTL_MS,
+  clearArchive,
   readStoredArchive,
   storeArchive,
   type StoredArchive,
@@ -25,6 +26,9 @@ function fakeKV() {
           ? { value }
           : { value, expirationTtl: options.expirationTtl },
       );
+    },
+    async delete(key: string) {
+      store.delete(key);
     },
   };
 }
@@ -106,6 +110,29 @@ describe("archive cache", () => {
     try {
       expect(await readStoredArchive()).toBeNull();
       storeArchive(entry(3));
+    } finally {
+      delete (globalThis as Record<string, unknown>)["__cloudflare_bindings__"];
+    }
+  });
+
+  it("drops the copy so a deleted entry leaves the wall at once", async () => {
+    const kv = fakeKV();
+    bind({ TRENDING_KV: kv });
+    try {
+      storeArchive(entry(4));
+      await Promise.resolve();
+      expect(await readStoredArchive()).not.toBeNull();
+      await expect(clearArchive()).resolves.toBe(true);
+      expect(await readStoredArchive()).toBeNull();
+    } finally {
+      delete (globalThis as Record<string, unknown>)["__cloudflare_bindings__"];
+    }
+  });
+
+  it("has nothing to clear without a store", async () => {
+    bind(null);
+    try {
+      await expect(clearArchive()).resolves.toBe(false);
     } finally {
       delete (globalThis as Record<string, unknown>)["__cloudflare_bindings__"];
     }

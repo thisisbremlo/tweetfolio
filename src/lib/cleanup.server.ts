@@ -1,3 +1,4 @@
+import { clearArchive } from "./archive-cache.server";
 import { filesUnder, removePaths } from "./github-commit.server";
 import { dataSourceId, NOTION, NOTION_VERSION } from "./notion-source.server";
 import { statusId, TWEET_URL_RE } from "./tweet-link";
@@ -268,6 +269,9 @@ async function trashPage(pageId: string): Promise<void> {
   }
 }
 
+/** A link that names no row and no media folder: a 404, not a server fault. */
+export class EntryNotFound extends Error {}
+
 export type EntryRemoval = EntryScan & { commits: number };
 
 /**
@@ -279,11 +283,15 @@ export type EntryRemoval = EntryScan & { commits: number };
  */
 export async function removeEntry(link: string): Promise<EntryRemoval> {
   const entry = await scanEntry(link);
-  if (!entry) throw new Error("That link matches no Notion entry and no media folder.");
+  if (!entry) throw new EntryNotFound("That link matches no Notion entry and no media folder.");
   const paths = entry.folder
     ? (await filesUnder(`${MEDIA_DIR}/`)).filter((path) => folderOf(path) === entry.folder)
     : [];
-  if (entry.pageId) await trashPage(entry.pageId);
+  if (entry.pageId) {
+    await trashPage(entry.pageId);
+    // The wall is a KV copy of Notion: without this the deleted card is served for five minutes.
+    await clearArchive();
+  }
   const commits = await deleteFiles(paths, `of ${entry.link}`);
   return { ...entry, files: paths.length, commits };
 }

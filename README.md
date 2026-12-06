@@ -251,7 +251,9 @@ Pasting a link into **Delete an entry** finds the row and the media folder first
 deletes only on the second click: the row is moved to Notion's trash (the API has no permanent
 delete), then its files are removed. The row goes first on purpose — if Notion refuses, no file is
 touched and the card keeps working; files a failed delete leaves behind are found by the leftovers
-scan. The entry leaves the wall at the next archive refresh (≤ 5 min).
+scan. As soon as the row is trashed the stored archive is dropped (`clearArchive` in
+`src/lib/archive-cache.server.ts`), so the next request rebuilds the wall without that card instead
+of serving it for another five minutes. A link that matches no row and no folder answers **404**.
 
 ---
 

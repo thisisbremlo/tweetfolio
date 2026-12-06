@@ -12,6 +12,8 @@
 export type KVLike = {
   get(key: string): Promise<string | null>;
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  /** A real namespace has it; a minimal test double may not, so callers check first. */
+  delete?(key: string): Promise<void>;
 };
 
 const ENV_KEY = "__cloudflare_bindings__";

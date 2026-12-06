@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { cookieValue, sessionCookie, verifySession } from "@/lib/admin-auth.server";
-import { removeEntry, removeLeftovers, scanEntry, scanLeftovers } from "@/lib/cleanup.server";
+import {
+  EntryNotFound,
+  removeEntry,
+  removeLeftovers,
+  scanEntry,
+  scanLeftovers,
+} from "@/lib/cleanup.server";
+import { statusId } from "@/lib/tweet-link";
 import { dataSource, publish } from "@/lib/publish.server";
 
 /**
@@ -97,20 +104,31 @@ export const Route = createFileRoute("/admin/api")({
 
           // One entry by its link, in the same two steps: what the scan finds, then what the
           // delete removes, re-read from Notion rather than trusted from the page.
-          if (body.action === "entry") {
+          if (body.action === "entry" || body.action === "delete-entry") {
             if (!body.link) return Response.json({ error: "Paste a post link." }, { status: 400 });
-            return Response.json(
-              { entry: await scanEntry(body.link) },
-              { headers: { "cache-control": "no-store" } },
-            );
-          }
-
-          if (body.action === "delete-entry") {
-            if (!body.link) return Response.json({ error: "Paste a post link." }, { status: 400 });
-            return Response.json(
-              { entry: await removeEntry(body.link) },
-              { headers: { "cache-control": "no-store" } },
-            );
+            if (!statusId(body.link)) {
+              return Response.json({ error: "Paste a post link or a post id." }, { status: 400 });
+            }
+            const headers = { "cache-control": "no-store" };
+            if (body.action === "entry") {
+              const entry = await scanEntry(body.link);
+              if (!entry) {
+                return Response.json(
+                  { error: "That link matches no Notion entry and no media folder." },
+                  { status: 404, headers },
+                );
+              }
+              return Response.json({ entry }, { headers });
+            }
+            try {
+              return Response.json({ entry: await removeEntry(body.link) }, { headers });
+            } catch (error) {
+              // A link that matched nothing is a missing resource, not a failed request.
+              if (error instanceof EntryNotFound) {
+                return Response.json({ error: error.message }, { status: 404, headers });
+              }
+              throw error;
+            }
           }
 
           if (body.action === "logout") {
