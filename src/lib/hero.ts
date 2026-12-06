@@ -30,6 +30,9 @@ export const FAN_TILES = [
 
 export const HERO_SLOTS = FAN_TILES.length;
 
+/** The tile the fan is built around: the biggest, on top, and the only one in focus. */
+export const CENTER_TILE = 2;
+
 /**
  * The order tiles are claimed in: middle first, then outward, left before right.
  * A pinned sponsor takes the middle, a second pin the near-left tile, and so on, and

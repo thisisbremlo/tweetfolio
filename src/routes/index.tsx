@@ -34,7 +34,7 @@ import signatureArt from "@/assets/signature.svg?raw";
  * changes, which restarts the signature's draw-in every time the note re-renders (and it
  * re-renders on every pointer move). */
 const SIGNATURE_HTML = { __html: signatureArt };
-import { FAN_TILES, type HeroItem } from "@/lib/hero";
+import { CENTER_TILE, FAN_TILES, type HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -75,56 +75,74 @@ const PLACEHOLDER = [
  * The fan of pictures at the top. buildHero hands over one entry per tile, left to
  * right, already chosen — a random draw of posts, the curator's featured picks, and any
  * sponsor pinned into the middle — and a hole in that list is drawn as a placeholder.
+ *
+ * The stage keeps the fan's proportions, not its pixels: every offset is a share of it, so a
+ * phone draws all five cards smaller instead of clipping the outer two away. The widths and
+ * heights in FAN_TILES are the design's own 612×146, and they stay the one source of the shape.
  */
+const STAGE_W = 612;
+const STAGE_H = 146;
+const share = (value: number, of: number) => `${(value / of) * 100}%`;
+
 function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
   return (
-    // Only the horizontal axis is clipped: the tilted cards must not widen the page, but a
-    // card that lifts on hover has to be allowed to leave the box at the top.
-    <div className="relative mx-auto h-[146px] w-full max-w-[640px] overflow-x-clip [perspective:800px]">
-      {FAN_TILES.map((s, i) => {
-        const item = items[i];
-        // The stacking order travels as a variable, not as an inline z-index: an inline
-        // value would outrank the hover rule that brings a lifted card to the front.
-        const style = {
-          width: s.w,
-          height: s.h,
-          "--fan-z": s.z,
-          transform: `translateX(calc(-50% + ${s.x}px)) translateY(${s.y}px) rotate(${s.r}deg)`,
-        } as React.CSSProperties;
-        const cls =
-          "fan-tile absolute left-1/2 top-0 overflow-hidden rounded-[6px] border-[5px] border-card bg-card shadow-[var(--shadow-card)] transition-transform duration-300";
-        const lift = " hover:-translate-y-3 focus-visible:-translate-y-3";
-        return item ? (
-          <a
-            key={i}
-            href={item.href}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={item.kind === "sponsor" ? `${item.label} — ${AD_LABEL}` : item.label}
-            onClick={
-              item.kind === "sponsor"
-                ? () => track("sponsor_click", { name: item.label, slot: "hero" })
-                : undefined
-            }
-            className={cls + lift}
-            style={style}
-          >
-            {/* A card fills the tile; a mark sits on the site's ground with room around it, so a
-                sponsor without a card reads as deliberate rather than as a cropped square. */}
-            <Img
-              src={item.image}
-              alt=""
-              className={
-                item.mark ? "h-full w-full bg-[#1b1b1b] object-contain p-8" : "h-full w-full object-cover"
+    // The clip sits a little outside the stage: the tilted cards must not widen the page, but
+    // their corners have to fit, and a card that lifts on hover has to leave the box at the top.
+    <div className="relative mx-auto w-full max-w-[628px] overflow-x-clip">
+      <div className="relative mx-auto aspect-[612/146] w-[calc(100%-16px)] max-w-[612px] [perspective:800px]">
+        {FAN_TILES.map((s, i) => {
+          const item = items[i];
+          // The stacking order travels as a variable, not as an inline z-index: an inline
+          // value would outrank the hover rule that brings a lifted card to the front.
+          const style = {
+            left: `calc(50% + ${share(s.x, STAGE_W)})`,
+            top: share(s.y, STAGE_H),
+            width: share(s.w, STAGE_W),
+            "--fan-z": s.z,
+            transform: `translateX(-50%) rotate(${s.r}deg)`,
+          } as React.CSSProperties;
+          const cls =
+            "fan-tile absolute aspect-[16/9] overflow-hidden rounded-[6px] border-[3px] border-card bg-card shadow-[var(--shadow-card)] transition-transform duration-300 sm:border-[5px]";
+          const lift = " hover:-translate-y-3 focus-visible:-translate-y-3";
+          // Everything but the middle card sits back a touch; the CSS blurs its picture.
+          const focus = i === CENTER_TILE ? { "data-center": "" } : {};
+          return item ? (
+            <a
+              key={i}
+              href={item.href}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={item.kind === "sponsor" ? `${item.label} — ${AD_LABEL}` : item.label}
+              onClick={
+                item.kind === "sponsor"
+                  ? () => track("sponsor_click", { name: item.label, slot: "hero" })
+                  : undefined
               }
-              fetchPriority="high"
-            />
-            {item.kind === "sponsor" ? <AdLabel onImage corner="right" /> : null}
-          </a>
-        ) : (
-          <div key={i} className={cls} style={style}><div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} /></div>
-        );
-      })}
+              className={cls + lift}
+              style={style}
+              {...focus}
+            >
+              {/* A card fills the tile; a mark sits on the site's ground with room around it, so a
+                  sponsor without a card reads as deliberate rather than as a cropped square. */}
+              <Img
+                src={item.image}
+                alt=""
+                className={
+                  item.mark
+                    ? "h-full w-full bg-[#1b1b1b] object-contain p-4 sm:p-8"
+                    : "h-full w-full object-cover"
+                }
+                fetchPriority="high"
+              />
+              {item.kind === "sponsor" ? <AdLabel onImage corner="right" /> : null}
+            </a>
+          ) : (
+            <div key={i} className={cls} style={style}>
+              <div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} />
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

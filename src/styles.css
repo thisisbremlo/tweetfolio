@@ -317,6 +317,28 @@ a[href]:is(:hover, :focus-visible) .link-ink {
 }
 
 /*
+ * The cards beside the middle one sit back: a soft blur that still leaves the picture readable as
+ * a picture. The middle card is the one being offered, and any card the pointer is on comes
+ * forward and sharpens, so a reader can look at what they are about to open.
+ */
+.fan-tile img {
+  filter: blur(1.5px);
+  transition: filter 300ms ease;
+}
+
+/* The cards are drawn smaller on a phone, so the same pixels of blur would read as much more. */
+@media (max-width: 639px) {
+  .fan-tile img {
+    filter: blur(1px);
+  }
+}
+
+.fan-tile[data-center] img,
+.fan-tile:is(:hover, :focus-visible) img {
+  filter: none;
+}
+
+/*
  * The one pill that asks for money carries the site's link colour and keeps it moving: a
  * gradient from the text colour through --link-hover (the teal a title takes on hover) and back,
  * as wide as three labels, drifting one full turn so the loop has no seam. It sits on a span
