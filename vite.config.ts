@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { defineConfig } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -6,7 +8,7 @@ import tsConfigPaths from "vite-tsconfig-paths";
 import { nitro } from "nitro/vite";
 
 // Dev is plain Vite; TanStack Start owns routing and SSR in both commands, and at build time
-// nitro packages the server for the host in Cloudflare's module format.
+// nitro packages the server for Cloudflare Pages.
 //
 // Never set ssr.external or resolve.external: the Worker has no runtime module resolution, so
 // the build fails. Never add compression (compressPublicAssets, vite-plugin-compression):
@@ -26,10 +28,14 @@ export default defineConfig(({ command }) => ({
     }),
     ...(command === "build"
       ? [
+          // Cloudflare Pages: the Worker lands in dist/_worker.js and the static files next
+          // to it, which is exactly what a Pages project uploads. The preset turns on
+          // nodejs_compat itself and writes _headers/_routes.json for the project.
           nitro({
-            preset: "cloudflare-module",
-            // The server reads env at runtime and answers from Workers, so it needs node compat.
-            cloudflare: { nodeCompat: true, deployConfig: true },
+            preset: "cloudflare-pages",
+            // Pages hands the bindings to the request; this plugin copies them where the
+            // click counter can read them.
+            plugins: [fileURLToPath(new URL("./server/plugins/cloudflare-bindings.ts", import.meta.url))],
           }),
         ]
       : []),

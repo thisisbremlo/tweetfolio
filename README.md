@@ -37,7 +37,25 @@ counts need a store that outlives a single server instance:
 
 With neither binding the counts live in the memory of one instance: they reset on
 every deploy and are not shared between instances, so the mark will rarely show.
-Bind one of them in `wrangler.json` (or the host's dashboard) to make it durable.
+Bind one of them in `wrangler.toml` (or the Pages dashboard) to make it durable.
+
+## Deploying to Cloudflare Pages
+
+`bun run build` produces a Pages-ready project in `dist`: the server as the Pages
+Worker in `dist/_worker.js` and the static files next to it. `wrangler.toml` names
+that directory, pins the compatibility date and flags (`nodejs_compat`), and is
+where the bindings above are declared.
+
+```sh
+bun run build
+bunx wrangler pages dev dist   # same Worker on the local runtime, http://localhost:8788
+bunx wrangler pages deploy     # uploads dist with wrangler.toml's project settings
+```
+
+Or connect the repository in the Pages dashboard instead: build command
+`bun run build`, output directory `dist`. Either way add `NOTION_API_KEY` (and
+`NOTION_DATA_SOURCE_ID` if you pinned one) under Settings → Variables and Secrets
+for the environment; local dev keeps them in an untracked `.env`.
 
 ## Development
 
@@ -48,5 +66,5 @@ bun install
 bun run dev      # http://localhost:8080
 ```
 
-Other scripts: `bun run build` (client + Cloudflare-ready server into `.output`),
+Other scripts: `bun run build` (client + Pages Worker into `dist`),
 `bunx vitest run` (tests), `bun run lint`.

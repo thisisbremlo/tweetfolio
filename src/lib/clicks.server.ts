@@ -70,9 +70,10 @@ const isD1 = (value: unknown): value is D1Like => {
 };
 
 /**
- * The bindings of the running Worker. The Cloudflare entry nitro generates parks them on
- * `globalThis.__env__` before any request reaches the app, so that is where they are read
- * from — no handler signature to depend on.
+ * The bindings of the running Worker. A Worker only receives them as an argument to its
+ * fetch handler, so they are picked up from `globalThis`: the entry nitro generates parks
+ * them there itself on Workers (`__env__`), and the plugin in `server/plugins` does the
+ * same for Pages, where nitro keeps them on the request instead.
  *
  * `attachBindings` is the explicit form: tests use it, and a host that hands its bindings
  * over some other way can too. Passing null means "this deployment has no store".
@@ -84,8 +85,16 @@ export function attachBindings(env: unknown): void {
   boundEnv = UNBOUND;
 }
 
+/** Written by `server/plugins/cloudflare-bindings.ts` on hosting that does not set `__env__`. */
+const ENV_KEY = "__cloudflare_bindings__";
+
+function platformEnv(): unknown {
+  const globals = globalThis as Record<string, unknown>;
+  return globals[ENV_KEY] ?? globals["__env__"];
+}
+
 function stores(): { db: D1Like | null; kv: KVLike | null } {
-  const env = explicit ? explicitEnv : (globalThis as { __env__?: unknown }).__env__;
+  const env = explicit ? explicitEnv : platformEnv();
   if (env !== boundEnv) {
     const bindings = (env ?? {}) as Record<string, unknown>;
     db = isD1(bindings["DB"]) ? bindings["DB"] : isD1(bindings["TRENDING_DB"]) ? bindings["TRENDING_DB"] : null;
