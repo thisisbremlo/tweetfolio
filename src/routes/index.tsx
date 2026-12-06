@@ -177,7 +177,7 @@ const DEFAULT_TAGS = ["Minimal", "Thoughtful", "Playful", "Creative", "Showcase"
 const DEFAULT_CATS = ["UI", "Motion", "3D", "Brand"];
 const SUBMIT_EMAIL = "hi@bremlo.uk";
 
-function SubmitOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -209,6 +209,12 @@ function SubmitOverlay({ open, onClose }: { open: boolean; onClose: () => void }
         overlayClassName="bg-background/70 backdrop-blur-sm"
         className="max-w-[400px] gap-0 rounded-xl border-0 bg-card p-5 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border"
         onOpenAutoFocus={(event) => { event.preventDefault(); inputRef.current?.focus(); }}
+        onCloseAutoFocus={(event) => {
+          const trigger = returnFocusTo.current;
+          if (!trigger) return;
+          event.preventDefault();
+          trigger.focus();
+        }}
       >
         {sent ? (
           <>
@@ -253,6 +259,7 @@ function Index() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [submitOpen, setSubmitOpen] = useState(false);
+  const submitTriggerRef = useRef<HTMLButtonElement>(null);
   const tag = search.tag ?? "All";
   const cat = search.cat ?? "All";
   const view: View = search.view ?? "grid";
@@ -348,7 +355,7 @@ function Index() {
             </h1>
             <p className="pt-4">
               <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw one that belongs here?{" "}
-              <button onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
+              <button ref={submitTriggerRef} onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
             </p>
             <div>
               <p className="flex items-center gap-2 text-sm">Sponsors <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">become one</a></p>
@@ -413,7 +420,7 @@ function Index() {
         <div className="mx-auto mt-10 max-w-[1100px] columns-1 gap-4 px-4 pb-32 sm:columns-2 lg:columns-3">{gridItems}</div>
       )}
 
-      <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} />
+      <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} returnFocusTo={submitTriggerRef} />
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 bg-linear-to-t from-background to-transparent" />
       {data.tweets.length > 0 && (
