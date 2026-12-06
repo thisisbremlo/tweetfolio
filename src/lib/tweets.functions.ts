@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { clientHandle } from "./client-id.server";
 import { recordClick, trendingToday } from "./clicks.server";
 import { buildHero } from "./hero";
 import { sponsors } from "./sponsors";
@@ -27,10 +28,17 @@ export const getTweets = createServerFn({ method: "GET" }).handler(async () => {
 
 const clickSchema = z.object({ id: z.string().regex(/^\d{1,25}$/) });
 
-/** One open of a post, counted for today's mark; never blocks the trip to X. */
+/**
+ * One open of a post, counted for today's mark; never blocks the trip to X.
+ *
+ * The id has to be one the archive shows, and each client has a daily allowance, so a script
+ * cannot put an arbitrary post on the mark.
+ */
 export const recordPostClick = createServerFn({ method: "POST" })
   .validator((input: unknown) => clickSchema.parse(input))
   .handler(async ({ data }) => {
-    await recordClick(data.id);
-    return { ok: true };
+    const archive = await fetchTweets();
+    if (!archive.tweets.some((post) => post.id === data.id)) return { ok: true, counted: false };
+    const result = await recordClick(data.id, new Date(), await clientHandle());
+    return { ok: true, counted: result === "counted" };
   });

@@ -27,17 +27,31 @@ entry instead of an empty page.
 
 ### Trending counts (optional bindings)
 
-A post that 50 readers open in a UTC day carries a small **Trending** mark. The
-counts need a store that outlives a single server instance:
+The three posts readers open most in a UTC day carry a small **Trending** mark; a
+post needs at least five opens to be considered at all, so a quiet day marks
+nothing. The counts need a store that outlives a single server instance:
 
 | Binding | Store | Notes |
 | --- | --- | --- |
-| `DB` (or `TRENDING_DB`) | D1 | Preferred. The `trending_clicks` table is created on first use. |
-| `TRENDING_KV` (or `KV`) | KV | Used when there is no D1 binding; keys expire after two days. |
+| `DB` (or `TRENDING_DB`) | D1 | Preferred. The `trending_clicks` and `click_guards` tables are created on first use. |
+| `TRENDING_KV` (or `KV`) | KV | Used when there is no D1 binding; the day's counts are one key that expires after two days. |
+
+An open only counts when it is a post the archive shows, and each client gets four
+counted opens per day — below the floor on purpose, so one script cannot carry a
+post onto the mark by itself. The client is the address Cloudflare saw, hashed
+with the day and cut to 64 bits, next to one integer; no address is stored.
 
 With neither binding the counts live in the memory of one instance: they reset on
 every deploy and are not shared between instances, so the mark will rarely show.
 Bind one of them in `wrangler.toml` (or the Pages dashboard) to make it durable.
+
+### Interaction counts (optional, D1 only)
+
+Filters, searches, post and sponsor opens are counted in D1, one row per day,
+event and label in `events` — a counter, not a log: no reader, no session, no free
+text. That is what tells you which sponsor slot earned its place and which filters
+people actually use, weeks later. Without a D1 binding the events go to the host's
+log as JSON lines instead, exactly like before.
 
 ### Archive cache (optional, same binding)
 

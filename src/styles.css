@@ -198,3 +198,18 @@ a[href]:is(:hover, :focus-visible) .link-ink {
     background-color 150ms ease,
     translate 150ms ease;
 }
+
+/*
+ * Reduced motion. The fan tilts, the cards lift and the pills fade; none of that is needed to
+ * read the archive, so a reader whose system asks for less motion gets the still version.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
