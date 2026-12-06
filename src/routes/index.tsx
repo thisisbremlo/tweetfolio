@@ -409,6 +409,7 @@ function Index() {
             {activeQuery && data.connected && !data.error ? (
               <p className="mt-4 text-xs">
                 <span className="text-foreground">{list.length}</span> of {data.tweets.length} posts match “{activeQuery}”
+                {filterSummary ? " in this view" : ""}
               </p>
             ) : null}
 
@@ -420,14 +421,17 @@ function Index() {
               activeQuery ? (
                 <Empty
                   title={`No posts match “${activeQuery}”`}
-                  body="Search checks post text, author names, @handles, tags and categories. Try fewer or different words."
-                  action={{ label: "Clear search", onClick: () => setQuery("") }}
+                  body={`Search checks post text, author names, @handles, tags and categories.${filterSummary ? ` Narrowed to ${filterSummary}.` : ""} Try fewer or different words.`}
+                  actions={[
+                    { label: "Clear search", onClick: () => setQuery("") },
+                    ...(filterSummary ? [{ label: "Clear filters", onClick: () => commit({ q: query }) }] : []),
+                  ]}
                 />
               ) : (
                 <Empty
                   title="No posts in this view"
                   body={`Nothing matches ${filterSummary || "these filters"} yet.`}
-                  action={{ label: "Clear filters", onClick: () => commit({ q: query }) }}
+                  actions={[{ label: "Clear filters", onClick: () => commit({ q: query }) }]}
                 />
               )
             ) : view === "list" ? (
@@ -467,23 +471,28 @@ function Index() {
 function Empty({
   title,
   body,
-  action,
+  actions,
 }: {
   title: string;
   body: string;
-  action?: { label: string; onClick: () => void };
+  actions?: { label: string; onClick: () => void }[];
 }) {
   return (
     <div className="mx-auto mt-16 max-w-[420px] pb-32 text-center">
       <p className="text-foreground">{title}</p>
       <p className="mt-2 text-sm">{body}</p>
-      {action ? (
-        <button
-          onClick={action.onClick}
-          className="mt-4 cursor-pointer rounded-md bg-muted px-3 py-1.5 text-xs text-foreground transition hover:opacity-90"
-        >
-          {action.label}
-        </button>
+      {actions?.length ? (
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {actions.map((action) => (
+            <button
+              key={action.label}
+              onClick={action.onClick}
+              className="cursor-pointer rounded-md bg-muted px-3 py-1.5 text-xs text-foreground transition hover:opacity-90"
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
       ) : null}
     </div>
   );
