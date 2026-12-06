@@ -1,16 +1,28 @@
 /**
- * The fan at the top of the page. Its pictures are ordinary archive posts drawn at
- * random, so every visit looks different, and a sponsor can be pinned into it later
- * without touching the layout: mark the sponsor `hero` in src/lib/sponsors.ts and it
- * takes the middle tile, with the remaining tiles still filled by random posts.
+ * The fan at the top of the page: its tiles, and what fills them.
  *
- * The returned array is indexed by tile, left to right, and may contain holes: an
- * archive with three pictures fills the middle and its two neighbours and leaves the
- * outer tiles empty, which the fan renders as placeholders.
+ * Pictures are archive posts drawn at random, so every visit looks different. Posts
+ * the curator marked featured in Notion always get a tile (their positions are still
+ * shuffled), and a sponsor marked `hero` in src/lib/sponsors.ts takes the middle tile,
+ * with the remaining tiles filled by the draw.
+ *
+ * FAN_TILES lives here so the fan's shape and the pin share one owner; the returned
+ * array is indexed by tile, left to right, and may contain holes: an archive with
+ * three pictures fills the middle and its two neighbours and leaves the outer tiles
+ * empty, which the fan renders as placeholders.
  */
 import type { Sponsor } from "./sponsors";
 
-export const HERO_SLOTS = 5;
+/** The fan's tiles, left to right: offset, tilt, size and stacking. */
+export const FAN_TILES = [
+  { x: -215, y: 18, r: -6, w: 92, h: 130, z: 1 },
+  { x: -125, y: 8, r: -3, w: 100, h: 134, z: 2 },
+  { x: 0, y: 0, r: 0, w: 210, h: 132, z: 5 },
+  { x: 125, y: 8, r: 3, w: 100, h: 134, z: 2 },
+  { x: 215, y: 18, r: 6, w: 92, h: 130, z: 1 },
+] as const;
+
+export const HERO_SLOTS = FAN_TILES.length;
 
 /**
  * The order tiles are claimed in: middle first, then outward, left before right.
@@ -25,6 +37,7 @@ export type HeroPost = {
   url: string;
   authorName: string;
   degraded: boolean;
+  featured?: boolean;
   media: { src: string; poster: string | null } | null;
 };
 
@@ -59,26 +72,41 @@ export function buildHero(input: {
       };
     });
 
-  // Degraded posts have no picture to show, so they never take a tile.
-  const pool = input.posts.filter((p) => p.media && !p.degraded).slice();
-  for (let i = pool.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    const here = pool[i];
-    const there = pool[j];
-    if (!here || !there) continue;
-    pool[i] = there;
-    pool[j] = here;
-  }
+  // Degraded posts have no picture to show, so they never take a tile. Featured posts
+  // come first so the curator's picks always appear; their order is still a draw.
+  const visual = input.posts.filter(
+    (p): p is HeroPost & { media: NonNullable<HeroPost["media"]> } =>
+      p.media !== null && !p.degraded,
+  );
+  const shuffle = <T>(items: T[]): T[] => {
+    const copy = items.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(random() * (i + 1));
+      const here = copy[i];
+      const there = copy[j];
+      if (here === undefined || there === undefined) continue;
+      copy[i] = there;
+      copy[j] = here;
+    }
+    return copy;
+  };
+  const pool = [
+    ...shuffle(visual.filter((p) => p.featured)),
+    ...shuffle(visual.filter((p) => !p.featured)),
+  ];
 
+  // A short archive fills the middle outward so the fan looks intentional; a full one
+  // scatters, so even the curator's picks change tile from visit to visit.
   const free = TILE_ORDER.filter((tile) => fan[tile] === undefined);
-  pool.slice(0, free.length).forEach((p, i) => {
-    const tile = free[i];
+  const targets = pool.length >= free.length ? shuffle(free) : free;
+  pool.slice(0, targets.length).forEach((p, i) => {
+    const tile = targets[i];
     if (tile === undefined) return;
     fan[tile] = {
       key: `post-${p.id}`,
       kind: "post",
       href: p.url,
-      image: p.media?.poster ?? p.media?.src ?? "",
+      image: p.media.poster ?? p.media.src,
       label: p.authorName,
     };
   });

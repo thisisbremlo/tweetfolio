@@ -17,7 +17,7 @@ import {
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
-import type { HeroItem } from "@/lib/hero";
+import { FAN_TILES, type HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -53,22 +53,14 @@ const PLACEHOLDER = [
 ];
 
 /**
- * The fan of pictures at the top. Its items arrive already chosen — a random draw of
- * posts, plus any sponsor pinned into the hero — and the first item takes the middle
- * slot, so a fixed entry sits under the title.
+ * The fan of pictures at the top. buildHero hands over one entry per tile, left to
+ * right, already chosen — a random draw of posts, the curator's featured picks, and any
+ * sponsor pinned into the middle — and a hole in that list is drawn as a placeholder.
  */
 function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
-  // left-to-right: far, near, center, near, far (center sits on top, landscape)
-  const slots = [
-    { x: -215, y: 18, r: -6, w: 92, h: 130, z: 1 },
-    { x: -125, y: 8, r: -3, w: 100, h: 134, z: 2 },
-    { x: 0, y: 0, r: 0, w: 210, h: 132, z: 5 },
-    { x: 125, y: 8, r: 3, w: 100, h: 134, z: 2 },
-    { x: 215, y: 18, r: 6, w: 92, h: 130, z: 1 },
-  ];
   return (
     <div className="relative mx-auto h-[170px] w-full max-w-[540px] overflow-hidden [perspective:800px]">
-      {slots.map((s, i) => {
+      {FAN_TILES.map((s, i) => {
         const item = items[i];
         const style = { width: s.w, height: s.h, zIndex: s.z, transform: `translateX(calc(-50% + ${s.x}px)) translateY(${s.y}px) rotate(${s.r}deg)` };
         const cls = "absolute left-1/2 top-0 overflow-hidden rounded-[6px] border-[5px] border-card bg-card shadow-[var(--shadow-card)] transition-transform duration-300 hover:-translate-y-3";
@@ -104,7 +96,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
             ) : null}
           </a>
         ) : (
-          <div key={i} className={cls} style={style}><div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} /></div>
+          <div key={i} className={cls.replace(" hover:-translate-y-3", "")} style={style}><div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} /></div>
         );
       })}
     </div>

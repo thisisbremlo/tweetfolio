@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildHero, HERO_SLOTS, type HeroPost } from "@/lib/hero";
+import { buildHero, FAN_TILES, HERO_SLOTS, type HeroPost } from "@/lib/hero";
 import type { Sponsor } from "@/lib/sponsors";
 
 function post(n: number, overrides: Partial<HeroPost> = {}): HeroPost {
@@ -9,6 +9,7 @@ function post(n: number, overrides: Partial<HeroPost> = {}): HeroPost {
     url: `https://x.com/studio/status/${n}`,
     authorName: `Studio ${n}`,
     degraded: false,
+    featured: false,
     media: { src: `https://img/${n}.jpg`, poster: null },
     ...overrides,
   };
@@ -46,6 +47,28 @@ describe("buildHero", () => {
     const fan = buildHero({ posts: mixed, sponsors: [] });
     expect(filled(fan)).toBe(1);
     expect(keys(fan)[2]).toBe("post-1");
+  });
+
+  it("always keeps the curator's featured posts in the fan", () => {
+    const archive = [
+      post(1, { featured: true }),
+      post(2),
+      post(3),
+      post(4),
+      post(5),
+      post(6),
+      post(7),
+    ];
+    for (const roll of [0.05, 0.5, 0.95]) {
+      const fan = buildHero({ posts: archive, sponsors: [], random: () => roll });
+      expect(keys(fan)).toContain("post-1");
+      expect(filled(fan)).toBe(HERO_SLOTS);
+    }
+  });
+
+  it("shows a tile for every slot", () => {
+    expect(FAN_TILES).toHaveLength(HERO_SLOTS);
+    expect(FAN_TILES[2]).toMatchObject({ w: 210, z: 5 });
   });
 
   it("fills a short archive from the middle outward", () => {
