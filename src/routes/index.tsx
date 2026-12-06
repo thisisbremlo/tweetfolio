@@ -17,6 +17,7 @@ import {
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
+import type { HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -51,13 +52,12 @@ const PLACEHOLDER = [
   "linear-gradient(135deg, oklch(0.25 0 0), oklch(0.5 0.08 230))",
 ];
 
-function Fan({ tweets }: { tweets: Tweet[] }) {
-  // Curated posts lead the fan; the remaining slots come from the newest media.
-  const withMedia = tweets.filter((t) => t.media && !t.degraded);
-  const media = [
-    ...withMedia.filter((t) => t.featured),
-    ...withMedia.filter((t) => !t.featured),
-  ].slice(0, 5);
+/**
+ * The fan of pictures at the top. Its items arrive already chosen — a random draw of
+ * posts, plus any sponsor pinned into the hero — and the first item takes the middle
+ * slot, so a fixed entry sits under the title.
+ */
+function Fan({ items }: { items: HeroItem[] }) {
   // left-to-right: far, near, center, near, far (center sits on top, landscape)
   const slots = [
     { x: -215, y: 18, r: -6, w: 92, h: 130, z: 1 },
@@ -70,13 +70,12 @@ function Fan({ tweets }: { tweets: Tweet[] }) {
   return (
     <div className="relative mx-auto h-[170px] w-full max-w-[540px] overflow-hidden [perspective:800px]">
       {slots.map((s, i) => {
-        const t = media[order[i] ?? 0];
-        const m = t?.media;
+        const item = items[order[i] ?? 0];
         const style = { width: s.w, height: s.h, zIndex: s.z, transform: `translateX(calc(-50% + ${s.x}px)) translateY(${s.y}px) rotate(${s.r}deg)` };
         const cls = "absolute left-1/2 top-0 overflow-hidden rounded-[6px] border-[5px] border-card bg-card shadow-[var(--shadow-card)] transition-transform duration-300 hover:-translate-y-3";
-        return t && m ? (
-          <a key={i} href={t.url} target="_blank" rel="noreferrer" className={cls} style={style}>
-            <img src={m.poster ?? m.src} alt="" className="h-full w-full object-cover" fetchPriority="high" />
+        return item ? (
+          <a key={i} href={item.href} target="_blank" rel="noreferrer" title={item.label} aria-label={item.kind === "sponsor" ? `${item.label} (sponsor)` : item.label} className={cls} style={style}>
+            <img src={item.image} alt="" className="h-full w-full object-cover" fetchPriority="high" />
           </a>
         ) : (
           <div key={i} className={cls} style={style}><div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} /></div>
@@ -472,7 +471,7 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-[15px] text-muted-foreground">
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-10 bg-linear-to-b from-background to-transparent" />
-      <div className="mx-auto mt-16 px-4"><Fan tweets={data.tweets} /></div>
+      <div className="mx-auto mt-16 px-4"><Fan items={data.hero} /></div>
 
       <div className="mx-auto mt-14 w-full max-w-[760px] px-4">
         <main>
