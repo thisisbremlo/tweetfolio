@@ -111,7 +111,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
             style={style}
           >
             <Img src={item.image} alt="" className="h-full w-full object-cover" fetchPriority="high" />
-            {item.kind === "sponsor" ? <AdLabel onImage /> : null}
+            {item.kind === "sponsor" ? <AdLabel onImage corner="right" /> : null}
           </a>
         ) : (
           <div key={i} className={cls} style={style}><div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} /></div>
@@ -470,13 +470,24 @@ const mailtoFor = (link: string) =>
  * row, grid card. */
 const AD_LABEL = "Ad";
 
-/** The label itself. On an image it needs its own ground; on a card the tint is enough. */
-function AdLabel({ onImage = false, className = "" }: { onImage?: boolean; className?: string }) {
+/** The label itself. On an image it needs its own ground; on a card the tint is enough. The
+ *  hero tile takes the right corner: an og:image usually carries the sponsor's wordmark on the
+ *  left, and the label should not be read as part of it. */
+function AdLabel({
+  onImage = false,
+  corner = "left",
+  className = "",
+}: {
+  onImage?: boolean;
+  corner?: "left" | "right";
+  className?: string;
+}) {
+  const ground = onImage
+    ? `absolute top-1.5 bg-background/90 backdrop-blur ${corner === "right" ? "right-1.5" : "left-1.5"}`
+    : "bg-foreground/12";
   return (
     <span
-      className={`shrink-0 rounded px-2 py-1 text-[10px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground ${
-        onImage ? "absolute top-1.5 left-1.5 bg-background/90 backdrop-blur" : "bg-foreground/12"
-      } ${className}`}
+      className={`shrink-0 rounded px-2 py-1 text-[10px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground ${ground} ${className}`}
     >
       {AD_LABEL}
     </span>
