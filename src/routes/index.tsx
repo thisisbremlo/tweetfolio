@@ -599,7 +599,6 @@ function Index() {
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
 
       <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} returnFocusTo={submitTriggerRef} />
-
     </div>
   );
 }
