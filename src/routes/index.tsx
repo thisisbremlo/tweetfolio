@@ -439,7 +439,7 @@ const PILL =
 
 /** A link inside running text, where the .link-ink rule (it needs a hovered parent) does not apply. */
 const INLINE_LINK =
-  "text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-[color:var(--link-hover)] focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+  "text-foreground underline decoration-foreground/40 decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-[color:var(--link-hover)] hover:decoration-current focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
 function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
   const [link, setLink] = useState("");
@@ -599,7 +599,7 @@ function AboutOverlay({
             down without spelling it out. */}
         <span aria-hidden="true" className="mx-auto mb-2 block h-0.5 w-[198px] rounded-full bg-foreground/45" />
         <DialogHeader className="space-y-1 text-left">
-          <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
+          <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">About</DialogTitle>
         </DialogHeader>
         <div className="mt-2 flex gap-4">
           {/* The face belongs beside the note, not beside a label: at 48px next to "About" it
@@ -624,7 +624,7 @@ function AboutOverlay({
                 Syndicate Design AG
               </a>{" "}
               while studying media design at{" "}
-              <a href="https://www.iu.de/campus/hamburg" target="_blank" rel="noreferrer" className={INLINE_LINK}>
+              <a href="https://www.iu.de/en/" target="_blank" rel="noreferrer" className={INLINE_LINK}>
                 IU Hamburg
               </a>
               . The rest is here: every post stopped my scroll, and I filed it by hand. No
