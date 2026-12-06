@@ -69,9 +69,11 @@ day. It is kept for 14 days and then dropped if nothing refreshes it.
 1. **Sign in with GitHub.** The OAuth callback is `<origin>/admin/auth`, and only the
    login `thisisbremlo` is accepted — anyone else is refused before a session exists.
 2. **Paste the post link.** The server resolves it once through the public preview
-   endpoint, downloads the picture or clip, commits it under `media/` and creates the
-   row in Notion with the jsDelivr URL inside the `Preview` column. The post text
-   becomes the row's title.
+   endpoint, downloads the picture or clip, commits it under
+   `media/<author>/<post>/` and creates the row in Notion with the jsDelivr URL inside
+   the `Preview` column. The post text becomes the row's title. One folder per author,
+   one per post, one file per role (`photo-…`, `video-…`, `poster-…` plus a hash), so
+   an author with forty posts keeps forty folders and no two posts can collide.
 3. **Wait for the refresh** (at most five minutes). From then on the card is drawn
    from the row, with no request to anyone else.
 

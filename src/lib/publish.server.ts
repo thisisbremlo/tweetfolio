@@ -5,7 +5,8 @@
  *
  *   1. the public preview endpoint says what the post holds (one request);
  *   2. its picture or clip is downloaded once, so the reader never asks X's CDN for it;
- *   3. the file is committed to the repository and served from jsDelivr — a URL that is ours, that
+ *   3. the file is committed under `media/<author>/<post>/` (src/lib/media-path.ts) and served
+ *      from jsDelivr — a URL that is ours, that
  *      survives the post being deleted on X, and that no third party can rate-limit;
  *   4. the row is created in Notion with that URL inside its `Preview` column.
  *
@@ -16,6 +17,7 @@
  * jsDelivr refuses files above 20 MB, and so does this: a clip that size is reported back to the
  * owner instead of being half-published.
  */
+import { mediaFile, mediaFolder } from "./media-path";
 import { previewFromTweet, serializePreview, type Preview } from "./preview-record";
 import { statusId } from "./tweet-link";
 
@@ -89,17 +91,21 @@ async function download(url: string): Promise<{ bytes: Uint8Array; extension: st
 }
 
 /**
- * Commits the file under `media/` and answers with the URL it is served at. The name carries a
- * hash of the source, so a re-download never overwrites a file another row points at, and a URL
- * that never existed cannot be stale in jsDelivr's cache.
+ * Commits the file under the post's own folder (src/lib/media-path.ts) and answers with the URL it
+ * is served at. The name carries a hash of the file, so a re-download never overwrites a picture
+ * another row points at, and a URL that never existed cannot be stale in jsDelivr's cache.
  */
-async function host(source: string, id: string, suffix = ""): Promise<{ url: string; path: string }> {
+async function host(
+  source: string,
+  folder: string,
+  role: "photo" | "video" | "poster",
+): Promise<{ url: string; path: string }> {
   const { bytes, extension } = await download(source);
   const fingerprint = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes.slice(0, 65536)))]
     .slice(0, 4)
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
-  const path = `media/${id}${suffix}-${fingerprint}.${extension}`;
+  const path = mediaFile(folder, role, fingerprint, extension);
   const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
     method: "PUT",
     headers: {
@@ -108,7 +114,7 @@ async function host(source: string, id: string, suffix = ""): Promise<{ url: str
       "content-type": "application/json",
       "user-agent": "tweetfolio",
     },
-    body: JSON.stringify({ message: `Add media for ${id}`, content: base64(bytes), branch: BRANCH }),
+    body: JSON.stringify({ message: `Add media for ${path}`, content: base64(bytes), branch: BRANCH }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) {
@@ -181,13 +187,16 @@ export async function resolvePreview(
   const preview = previewFromTweet(payload);
   if (!preview) throw new Error("That post has no picture or clip, so there is no card to draw.");
 
+  // One folder per author, one per post inside it: a designer with forty posts keeps forty
+  // folders instead of forty files in one directory, and nothing can land on someone else's.
+  const folder = mediaFolder(preview.authorHandle, id);
   if (preview.media.type === "video") {
-    const clip = await host(preview.media.src, id);
-    const poster = preview.media.poster ? await host(preview.media.poster, id, "-poster") : null;
+    const clip = await host(preview.media.src, folder, "video");
+    const poster = preview.media.poster ? await host(preview.media.poster, folder, "poster") : null;
     preview.media.src = clip.url;
     preview.media.poster = poster?.url ?? null;
   } else {
-    const photo = await host(preview.media.src, id);
+    const photo = await host(preview.media.src, folder, "photo");
     preview.media.src = photo.url;
   }
 
