@@ -558,19 +558,20 @@ function Index() {
                   /* 16px on phones for the same reason as the submit field: iOS zooms into a
                      smaller focused input and never zooms back out. */
                   className="w-full bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground sm:text-[15px]" />
-                <kbd className="rounded bg-card px-1.5 text-xs shadow-sm">/</kbd>
+                <kbd className="px-1.5 text-xs">/</kbd>
               </label>
               <div className="flex gap-0.5 rounded-lg bg-muted p-1">
                 {(["list", "grid"] as const).map((v) => (
-                  // Track and card are the same grey here, so an active chip in bg-card
-                  // vanished. The chosen view now lifts on foreground alpha and holds the
-                  // full-white icon, while the other waits in muted ink.
+                  // The button takes its height from the track, which is stretched to the
+                  // search field's 40px: a fixed 28px left 4px of dead space under the chip.
+                  // Track and card are the same grey here, so the chosen view is marked with
+                  // foreground alpha and the full-white icon; the other waits in muted ink.
                   <button
                     key={v}
                     aria-label={`${v} view`}
                     aria-pressed={view === v}
                     onClick={() => setView(v)}
-                    className={`grid h-7 w-8 place-items-center rounded-md transition ${
+                    className={`grid w-8 place-items-center rounded-md transition ${
                       view === v
                         ? "bg-foreground/15 text-foreground shadow-[var(--shadow-card)]"
                         : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
