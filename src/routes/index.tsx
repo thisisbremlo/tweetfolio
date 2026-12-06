@@ -432,6 +432,18 @@ function SaveButton({
 /** Cards rendered before the next batch. A curated archive grows past what one paint should carry. */
 const PAGE_SIZE = 24;
 
+/* The footer's jobs, in the order a reader might need them. Written as data so the footer
+ * itself is five anchors and nothing else. */
+const LEGAL_LINKS = [
+  { label: "Legal notice", href: "/legal" },
+  { label: "Privacy policy", href: "/privacy" },
+  { label: "Copyright", href: "/copyright" },
+  { label: "Takedown policy", href: "/takedown" },
+  { label: "Terms of use", href: "/terms" },
+] as const;
+
+const YEAR = new Date().getFullYear();
+
 /** The hand-off to the owner's inbox. Kept as a value so the sent state can offer the
  *  same mailto again on a phone, where the first navigation out of Safari sometimes
  *  bounces back without anything opening. */
@@ -638,7 +650,7 @@ function AboutOverlay({
       >
         {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
             down without spelling it out. */}
-        <span aria-hidden="true" className="mx-auto mb-2 block h-0.5 w-[198px] rounded-full bg-foreground/45" />
+        <span aria-hidden="true" className="mx-auto mb-2 block h-1.5 w-[198px] rounded-full bg-foreground/75" />
         {/* No visible title: the sheet only opens when someone asks for it, so a heading over
             the note would be label on a label. It stays in the markup, unrendered, because a
             dialog without an accessible name announces itself as just "dialog". */}
@@ -1235,6 +1247,24 @@ function Index() {
       {view === "grid" && list.length > visible.length ? (
         <More shown={visible.length} total={list.length} onMore={() => setShown((n) => n + PAGE_SIZE)} />
       ) : null}
+
+      {/* The end of the document, not the end of the screen: while there is archive left the
+          scroll loads more above it, so it never interrupts reading. It is also the one place
+          a crawler can always find the legal pages, whether or not anyone scrolls that far. */}
+      <footer className="mx-auto mt-16 w-full max-w-[760px] px-4 pb-16 text-xs text-muted-foreground">
+        <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
+          {LEGAL_LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="underline decoration-foreground/35 decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-current"
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <p className="mt-4">© {YEAR} tweetfolio. Every post belongs to the person who made it.</p>
+      </footer>
 
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
 
