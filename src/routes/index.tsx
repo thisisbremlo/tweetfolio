@@ -321,9 +321,9 @@ function Index() {
                 <button key={k} onClick={() => setCat(k)} className={`truncate rounded-md py-1.5 transition ${cat === k ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{k}</button>
               ))}
             </div>
-            <div className="mt-3 flex gap-2 overflow-x-auto md:hidden">
+            <div className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm md:hidden">
               {tags.map((t) => (
-                <button key={t} onClick={() => setTag(t)} className={`shrink-0 rounded-full px-3 py-1 text-sm ${tag === t ? "bg-foreground text-background" : "bg-muted"}`}>{t}</button>
+                <button key={t} onClick={() => setTag(t)} className={`shrink-0 rounded-md px-3 py-1.5 transition ${tag === t ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{t}</button>
               ))}
             </div>
 
