@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
-import { ArrowUpRightIcon, BookmarkIcon, GlobeIcon, GridIcon, ListIcon, SearchIcon, SortIcon } from "@/components/icons";
+import { ArrowUpRightIcon, GlobeIcon, GridIcon, HeartIcon, ListIcon, SearchIcon, SortIcon } from "@/components/icons";
 import { sampleTweet } from "@/lib/sample";
 import { recordPostClick } from "@/lib/tweets.functions";
 import { tweetsQuery } from "@/lib/tweets.queries";
@@ -415,7 +415,7 @@ function SaveButton({
         saved ? "text-foreground" : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
       } ${className}`}
     >
-      <BookmarkIcon size={18} filled={saved} />
+      <HeartIcon size={18} filled={saved} />
     </button>
   );
 }
@@ -524,11 +524,58 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
   );
 }
 
+/**
+ * The note behind the archive. It lives in a modal so the page itself stays one line long:
+ * a named person with a short text and a signature, nothing else. 40% of the viewport keeps it
+ * a glance rather than a page, and it scrolls on its own if a long text ever needs it.
+ */
+function AboutOverlay({
+  open,
+  onClose,
+  returnFocusTo,
+}: {
+  open: boolean;
+  onClose: () => void;
+  returnFocusTo: React.RefObject<HTMLButtonElement | null>;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent
+        overlayClassName="bg-background/70 backdrop-blur-sm"
+        className="h-[40vh] w-[calc(100%-1.5rem)] max-w-[440px] gap-0 overflow-y-auto rounded-xl border-0 bg-card p-5 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border max-sm:top-[calc(0.75rem+env(safe-area-inset-top))] max-sm:translate-y-0 sm:w-full"
+        onCloseAutoFocus={(event) => {
+          const trigger = returnFocusTo.current;
+          if (!trigger) return;
+          event.preventDefault();
+          trigger.focus();
+        }}
+      >
+        <DialogHeader className="space-y-1 pr-6 text-left">
+          <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
+        </DialogHeader>
+        <DialogDescription className="mt-3 space-y-3 text-sm leading-relaxed">
+          <span className="block">
+            I'm bremlo, a designer. I keep this archive by hand: whenever design work stops me
+            mid-scroll on X, it ends up here, usually the same day.
+          </span>
+          <span className="block">
+            It is one person's taste, not a feed — it grows as slowly as my scrolling does. If
+            something belongs here, the submit button is right on the page.
+          </span>
+        </DialogDescription>
+        {/* A signature, not a headline: the name is the last thing in the note. */}
+        <p className="mt-8 text-right text-2xl leading-none font-light italic tracking-tight text-foreground">bremlo</p>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function Index() {
   const { data } = useSuspenseQuery(tweetsQuery);
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [preview, setPreview] = useState<{ tweet: Tweet; x: number; y: number } | null>(null);
   const [shown, setShown] = useState(PAGE_SIZE);
 
@@ -544,6 +591,7 @@ function Index() {
     };
   }, []);
   const submitTriggerRef = useRef<HTMLButtonElement>(null);
+  const aboutTriggerRef = useRef<HTMLButtonElement>(null);
   const tag = search.tag ?? "All";
   const cat = search.cat ?? "All";
   const view: View = search.view ?? "grid";
@@ -752,21 +800,21 @@ function Index() {
       <div className="mx-auto mt-14 w-full max-w-[760px] px-4">
         <main>
           <div className="space-y-6 px-2">
-            <p>Hey,</p>
             <div className="space-y-3">
               <h1 className="leading-relaxed">
                 This is <span className="font-medium text-foreground">Tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
               </h1>
-              <p className="flex items-center gap-1.5 text-sm">
+              <p className="flex flex-wrap items-center gap-2 text-sm">
                 Made by{" "}
                 <a href="https://bremlo.uk" target="_blank" rel="noreferrer" className={PILL}>
                   <GlobeIcon size={13} />
                   bremlo.uk
                 </a>
-              </p>
-              <p className="text-sm">
-                Every entry is picked by hand by <span className="font-medium text-foreground">bremlo</span>, one designer reading X —
-                {" "}no algorithm and no queue to get into. If a post is here, it earned the spot.
+                {/* The personal note lives behind this pill: the page stays as short as the
+                    archive deserves, and the voice is one click away. */}
+                <button ref={aboutTriggerRef} onClick={() => setAboutOpen(true)} className={PILL}>
+                  about
+                </button>
               </p>
             </div>
             <p className="pt-4">
@@ -786,12 +834,58 @@ function Index() {
 
           <div className="mt-10 border-t border-border pt-12">
             <div className="flex gap-2">
-              <label className="flex flex-1 items-center gap-2 rounded-lg bg-muted px-3 py-2">
+              <label className="flex flex-1 items-center gap-2 rounded-lg bg-muted py-2 pl-3 pr-2">
                 <SearchIcon />
                 <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" aria-label="Search posts"
                   /* 16px on phones for the same reason as the submit field: iOS zooms into a
                      smaller focused input and never zooms back out. */
                   className="w-full bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground sm:text-[15px]" />
+                {/* The order control belongs to the list the field filters, so it sits in the
+                    field itself — no chip, no second toolbar. */}
+                <div className="relative shrink-0" data-sort-menu>
+                  <button
+                    type="button"
+                    aria-label={`Order: ${SORT_OPTIONS.find((option) => option.value === (sort ?? "curated"))?.label}`}
+                    aria-haspopup="menu"
+                    aria-expanded={sortOpen}
+                    onClick={() => setSortOpen((open) => !open)}
+                    className={`grid h-6 w-6 place-items-center rounded-md transition ${
+                      sort ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <SortIcon size={15} />
+                  </button>
+                  {sortOpen ? (
+                    <div
+                      role="menu"
+                      aria-label="Order"
+                      className="absolute right-0 top-7 z-30 w-40 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]"
+                    >
+                      {SORT_OPTIONS.map((option) => {
+                        const chosen = (sort ?? "curated") === option.value;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={chosen}
+                            onClick={() => {
+                              setSortOpen(false);
+                              setSort(option.value === "curated" ? undefined : option.value);
+                            }}
+                            className={`block w-full truncate rounded-md px-2 py-1.5 text-left transition ${
+                              chosen
+                                ? "bg-foreground/12 text-foreground"
+                                : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
                 <kbd className="px-1.5 text-xs">/</kbd>
               </label>
               <div className="flex gap-0.5 rounded-lg bg-muted p-1">
@@ -815,54 +909,6 @@ function Index() {
                   </button>
                 ))}
               </div>
-              {/* The order control. It floats a menu instead of a native select so the three
-                  options can say what they mean and the active one is visible. */}
-              <div className="relative" data-sort-menu>
-                <button
-                  type="button"
-                  aria-label={`Order: ${SORT_OPTIONS.find((option) => option.value === (sort ?? "curated"))?.label}`}
-                  aria-haspopup="menu"
-                  aria-expanded={sortOpen}
-                  onClick={() => setSortOpen((open) => !open)}
-                  className={`grid w-9 place-items-center rounded-lg transition ${
-                    sort
-                      ? "bg-foreground/15 text-foreground"
-                      : "bg-muted text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-                  }`}
-                >
-                  <SortIcon size={16} />
-                </button>
-                {sortOpen ? (
-                  <div
-                    role="menu"
-                    aria-label="Order"
-                    className="absolute right-0 z-30 mt-1 w-40 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]"
-                  >
-                    {SORT_OPTIONS.map((option) => {
-                      const chosen = (sort ?? "curated") === option.value;
-                      return (
-                        <button
-                          key={option.value}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={chosen}
-                          onClick={() => {
-                            setSortOpen(false);
-                            setSort(option.value === "curated" ? undefined : option.value);
-                          }}
-                          className={`block w-full truncate rounded-md px-2 py-1.5 text-left transition ${
-                            chosen
-                              ? "bg-foreground/12 text-foreground"
-                              : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-                          }`}
-                        >
-                          {option.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </div>
               <button
                 aria-label={`Your shelf, ${saved.length} saved`}
                 aria-pressed={shelfOn}
@@ -872,7 +918,7 @@ function Index() {
                   shelfOn ? "bg-foreground/15 text-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
                 } disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground/60`}
               >
-                <BookmarkIcon size={16} filled={shelfOn} />
+                <HeartIcon size={16} filled={shelfOn} />
                 {saved.length > 0 ? (
                   <span className="absolute right-1.5 top-1.5 rounded-full bg-foreground px-1 text-[9px] leading-4 text-background tabular-nums">
                     {saved.length}
@@ -966,44 +1012,58 @@ function Index() {
                 {visible.map((t) => {
                   const canPreview = !t.degraded && t.media !== null;
                   return (
-                    <li key={t.id} className="flex items-center gap-2 rounded-lg px-3 py-3.5 transition hover:bg-card/60">
-                      {/* The name is a filter of its own, so it cannot sit inside the row's
-                          link: one click shows the rest of this person's posts. */}
-                      {t.degraded || !t.authorName ? (
-                        <span className="w-[38%] shrink-0 truncate text-[17px] text-foreground">Preview unavailable</span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setAuthor(t.authorHandle)}
-                          title={`Only posts by ${t.authorName}`}
-                          className="w-[38%] shrink-0 truncate text-left text-[17px] text-foreground link-ink"
-                        >
-                          {t.authorName}
-                        </button>
-                      )}
+                    <li
+                      key={t.id}
+                      className="relative rounded-lg transition hover:bg-card/60"
+                      onMouseEnter={canPreview ? (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY }) : undefined}
+                      onMouseMove={canPreview ? (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)) : undefined}
+                      onMouseLeave={canPreview ? () => setPreview(null) : undefined}
+                    >
+                      {/* The whole row is one link again. Nothing may sit inside that link, so
+                          the author (a filter of its own) and the shelf button are lifted above
+                          it and catch their own clicks; the date, the gaps and a degraded row
+                          all open the post. */}
                       <a
                         href={t.url}
                         target="_blank"
                         rel="noreferrer"
                         onClick={() => noteClick(t, "list")}
-                        onMouseEnter={canPreview ? (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY }) : undefined}
-                        onMouseMove={canPreview ? (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)) : undefined}
-                        onMouseLeave={canPreview ? () => setPreview(null) : undefined}
-                        onFocus={() => setPreview(null)}
-                        className="min-w-0 flex-1 truncate text-[17px] text-muted-foreground"
-                      >
-                        {t.degraded ? "" : t.text}
-                      </a>
-                      <span className="flex shrink-0 items-baseline gap-2 pl-2 text-xs tabular-nums text-muted-foreground">
-                        {trending.has(t.id) ? <TrendingTag /> : null}
-                        {fmt(t.date)}
-                      </span>
-                      <SaveButton
-                        saved={savedSet.has(t.id)}
-                        label={`${savedSet.has(t.id) ? "Remove" : "Add"} ${t.authorName || "this post"} ${savedSet.has(t.id) ? "from" : "to"} your shelf`}
-                        onSave={() => savePost(t.id)}
-                        className="mr-1"
+                        aria-label={
+                          t.degraded || !t.authorName ? "Open this post on X" : `Open ${t.authorName}'s post on X`
+                        }
+                        className="absolute inset-0 rounded-lg focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
                       />
+                      <div className="pointer-events-none relative flex items-center gap-2 px-3 py-3.5">
+                        {t.degraded || !t.authorName ? (
+                          <span className="max-w-[45%] shrink-0 truncate text-[17px] text-foreground">
+                            Preview unavailable
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setAuthor(t.authorHandle)}
+                            title={`Only posts by ${t.authorName}`}
+                            className="pointer-events-auto max-w-[45%] shrink-0 truncate text-left text-[17px] text-foreground link-ink"
+                          >
+                            {t.authorName}
+                          </button>
+                        )}
+                        <span className="min-w-0 flex-1 truncate text-[17px] text-muted-foreground">
+                          {t.degraded ? "" : t.text}
+                        </span>
+                        {trending.has(t.id) ? <TrendingTag /> : null}
+                        {/* Rendered only when there is a date: an empty box would add a gap of
+                            its own and the row would stop reading as one evenly spaced line. */}
+                        {t.date ? (
+                          <span className="shrink-0 text-xs tabular-nums">{fmt(t.date)}</span>
+                        ) : null}
+                        <SaveButton
+                          saved={savedSet.has(t.id)}
+                          label={`${savedSet.has(t.id) ? "Remove" : "Add"} ${t.authorName || "this post"} ${savedSet.has(t.id) ? "from" : "to"} your shelf`}
+                          onSave={() => savePost(t.id)}
+                          className="pointer-events-auto"
+                        />
+                      </div>
                     </li>
                   );
                 })}
@@ -1028,6 +1088,7 @@ function Index() {
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
 
       <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} returnFocusTo={submitTriggerRef} />
+      <AboutOverlay open={aboutOpen} onClose={() => setAboutOpen(false)} returnFocusTo={aboutTriggerRef} />
     </div>
   );
 }

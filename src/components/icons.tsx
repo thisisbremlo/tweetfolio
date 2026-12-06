@@ -106,12 +106,12 @@ export function SortIcon({ size = 18, className }: IconProps) {
   );
 }
 
-// The shelf's two states come from the same set: the outline glyph waits, the solid
-// one is what a reader has kept. Two-tone would leave both of them too faint at 13px.
-export function BookmarkIcon({ size = 18, className, filled = false }: IconProps & { filled?: boolean }) {
+// The shelf's two states come from the same set: the outline glyph waits, the solid one is
+// what a reader has kept. Two-tone would leave both of them too faint at 13px.
+export function HeartIcon({ size = 18, className, filled = false }: IconProps & { filled?: boolean }) {
   return filled ? (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={merge(className)}>
-      <path d="M9 2H15Q16.66 2 17.83 3.17Q19 4.34 19 6V18.86Q19 19.44 18.69 19.93Q18.38 20.42 17.85 20.67Q17.32 20.92 16.75 20.85Q16.17 20.77 15.72 20.4L12.32 17.57Q12.18 17.45 12 17.45Q11.82 17.45 11.68 17.57L8.28 20.4Q7.83 20.77 7.25 20.85Q6.68 20.92 6.15 20.67Q5.62 20.42 5.31 19.93Q5 19.44 5 18.86V6Q5 4.34 6.17 3.17Q7.34 2 9 2Z" />
+      <path d="M12.91 3.65Q13.85 3.14 14.92 3.03Q15.99 2.92 17.02 3.21Q18.09 3.52 18.96 4.22Q19.83 4.93 20.35 5.91Q20.86 6.85 20.97 7.92Q21.08 8.99 20.79 10.02Q20.48 11.09 19.78 11.96L14.16 18.92Q13.17 20.15 12 20.15Q10.83 20.15 9.84 18.92L4.22 11.96Q3.52 11.09 3.21 10.02Q2.92 8.99 3.03 7.92Q3.14 6.85 3.65 5.91Q4.17 4.93 5.04 4.22Q5.91 3.52 6.98 3.21Q8.01 2.92 9.08 3.03Q10.15 3.14 11.15 3.65Q11.48 3.85 11.82 4.11Q11.9 4.17 12 4.17Q12.1 4.17 12.18 4.11Q12.52 3.85 12.91 3.65Z" />
     </svg>
   ) : (
     <svg
@@ -126,7 +126,7 @@ export function BookmarkIcon({ size = 18, className, filled = false }: IconProps
       aria-hidden="true"
       className={merge(className)}
     >
-      <path d="M9 3H15A3 3 0 0 1 18 6V18.86A1 1 0 0 1 16.36 19.63L12.96 16.8A1.5 1.5 0 0 0 11.04 16.8L7.64 19.63A1 1 0 0 1 6 18.86V6A3 3 0 0 1 9 3Z" />
+      <path d="M12 5.67A4.5 4.5 0 1 0 5 11.33L10.62 18.29Q12 20 13.38 18.29L19 11.33A4.5 4.5 0 1 0 12 5.67Z" />
     </svg>
   );
 }
