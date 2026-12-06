@@ -6,7 +6,31 @@ import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 
 
+type View = "grid" | "list";
+type Search = { tag?: string; cat?: string; q?: string; view?: View };
+
+function readString(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Drops empty and default values so a filtered view keeps a short, shareable URL. */
+function cleanSearch(search: Search): Search {
+  const out: Search = {};
+  if (search.tag && search.tag !== "All") out.tag = search.tag;
+  if (search.cat && search.cat !== "All") out.cat = search.cat;
+  if (search.q) out.q = search.q;
+  if (search.view === "list") out.view = "list";
+  return out;
+}
+
 export const Route = createFileRoute("/")({
+  validateSearch: (raw: Record<string, unknown>): Search =>
+    cleanSearch({
+      tag: readString(raw["tag"]),
+      cat: readString(raw["cat"]),
+      q: readString(raw["q"]).slice(0, 120),
+      view: raw["view"] === "list" ? "list" : "grid",
+    }),
   head: () => ({
     meta: [
       { title: "Tweetfolio — a hand-picked archive of beautiful design posts" },
@@ -231,18 +255,47 @@ function SubmitOverlay({ open, onClose }: { open: boolean; onClose: () => void }
 
 function Index() {
   const { data } = useSuspenseQuery(tweetsQuery);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   const [submitOpen, setSubmitOpen] = useState(false);
-  const [q, setQ] = useState("");
-  const [tag, setTag] = useState("All");
-  const [cat, setCat] = useState("All");
-  const [view, setView] = useState<"list" | "grid">("grid");
+  const tag = search.tag ?? "All";
+  const cat = search.cat ?? "All";
+  const view: View = search.view ?? "grid";
+  const urlQuery = search.q ?? "";
+  const [query, setQuery] = useState(urlQuery);
   const searchRef = useRef<HTMLInputElement>(null);
+  const pushedQuery = useRef(urlQuery);
+
+  const commit = (next: Search) => {
+    void navigate({ to: "/", replace: true, search: cleanSearch(next) });
+  };
+
+  // Back/forward or a pasted link changes the URL; mirror it in the input.
+  useEffect(() => {
+    if (urlQuery === pushedQuery.current) return;
+    pushedQuery.current = urlQuery;
+    setQuery(urlQuery);
+  }, [urlQuery]);
+
+  // Typing stays local until it pauses, then lands in the URL as ?q=.
+  useEffect(() => {
+    if (query === pushedQuery.current) return;
+    const timer = setTimeout(() => {
+      pushedQuery.current = query;
+      commit({ ...search, q: query });
+    }, 300);
+    return () => clearTimeout(timer);
+  });
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === "/" && document.activeElement !== searchRef.current) { e.preventDefault(); searchRef.current?.focus(); } };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
+
+  const setTag = (value: string) => commit({ ...search, tag: value, q: query });
+  const setCat = (value: string) => commit({ ...search, cat: value, q: query });
+  const setView = (value: View) => commit({ ...search, view: value, q: query });
 
   const found = (xs: string[]) => Array.from(new Set(xs));
   const tagList = found(data.tweets.flatMap((t) => t.tags));
@@ -252,7 +305,7 @@ function Index() {
 
   const list = data.tweets.filter((t) =>
     (tag === "All" || t.tags.includes(tag)) && (cat === "All" || t.category === cat) &&
-    (q === "" || `${t.text} ${t.authorName} ${t.authorHandle}`.toLowerCase().includes(q.toLowerCase())));
+    (query === "" || `${t.text} ${t.authorName} ${t.authorHandle}`.toLowerCase().includes(query.toLowerCase())));
 
   const surprise = () => {
     const t = data.tweets[Math.floor(Math.random() * data.tweets.length)];
@@ -302,7 +355,7 @@ function Index() {
             <div className="flex gap-2">
               <label className="flex flex-1 items-center gap-2 rounded-lg bg-muted px-3 py-2">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search posts" aria-label="Search posts"
+                <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" aria-label="Search posts"
                   className="w-full bg-transparent text-foreground outline-hidden placeholder:text-muted-foreground" />
                 <kbd className="rounded bg-card px-1.5 text-xs shadow-sm">/</kbd>
               </label>
