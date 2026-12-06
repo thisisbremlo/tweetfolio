@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanSearch, highlightSnippet, isPostLink, matchSnippet, matchesPost, parseSearch } from "@/lib/filters";
+import {
+  cleanSearch,
+  highlightSnippet,
+  isPostLink,
+  matchSnippet,
+  matchesPost,
+  nearWord,
+  parseSearch,
+  queryTokens,
+  scorePost,
+} from "@/lib/filters";
 
 describe("filter search params", () => {
   it("drops values that do not change what is shown", () => {
@@ -202,5 +212,83 @@ describe("highlightSnippet", () => {
     const parts = highlightSnippet(text, "seven", 20);
     expect(parts.map((part) => part.text).join("")).toBe(matchSnippet(text, "seven", 20));
     expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual(["seven"]);
+  });
+});
+
+describe("queryTokens", () => {
+  it("strips the punctuation people paste with a handle", () => {
+    expect(queryTokens("@figma,")).toEqual(["figma"]);
+    expect(queryTokens("(linear)")).toEqual(["linear"]);
+    expect(queryTokens("#Minimal!")).toEqual(["Minimal".toLowerCase()]);
+  });
+});
+
+describe("nearWord", () => {
+  it("treats a swapped pair, a dropped letter and a wrong letter as one edit", () => {
+    expect(nearWord("figam", "figma")).toBe(true);
+    expect(nearWord("figm", "figma")).toBe(true);
+    expect(nearWord("fegma", "figma")).toBe(true);
+  });
+
+  it("refuses a word that is further away", () => {
+    expect(nearWord("garden", "figma")).toBe(false);
+    expect(nearWord("figmxx", "figma")).toBe(false);
+  });
+});
+
+describe("scorePost", () => {
+  const figma = {
+    text: "A config panel for design teams",
+    authorName: "Figma",
+    authorHandle: "figmadesign",
+    tags: ["UI", "Minimal"],
+    category: "Product",
+  };
+  const garden = {
+    text: "A fig grows in the garden",
+    authorName: "Garden",
+    authorHandle: "gardener",
+    tags: ["Nature"],
+    category: "Life",
+  };
+
+  it("scores nothing for an empty query", () => {
+    expect(scorePost("", figma)).toBe(0);
+    expect(scorePost("   ", figma)).toBe(0);
+  });
+
+  it("puts the author name above a word that only sits inside the text", () => {
+    expect(scorePost("fig", figma)).toBeGreaterThan(scorePost("fig", garden));
+  });
+
+  it("puts a starting word above a mid-word hit", () => {
+    const midWord = { ...figma, authorName: "Acme", authorHandle: "acme", text: "A reconfiguration for teams" };
+    const startWord = { ...figma, authorName: "Acme", authorHandle: "acme", text: "Configure the panel" };
+    expect(scorePost("config", startWord)).toBeGreaterThan(scorePost("config", midWord));
+  });
+
+  it("ranks a tag and a category", () => {
+    expect(scorePost("minimal", figma)).toBeGreaterThan(0);
+    expect(scorePost("product", figma)).toBeGreaterThan(0);
+  });
+
+  it("still requires every word", () => {
+    expect(scorePost("figma garden", figma)).toBe(0);
+  });
+
+  it("finds a name typed with one letter out of place", () => {
+    expect(nearWord("figam", "figma")).toBe(true);
+    expect(scorePost("figam", figma)).toBeGreaterThan(0);
+  });
+
+  it("gives a multi-word phrase a bonus over the words apart", () => {
+    const apart = { ...figma, text: "a panel that is all config" };
+    expect(scorePost("config panel", figma)).toBeGreaterThan(scorePost("config panel", apart));
+  });
+
+  it("keeps matchesPost in step with the score", () => {
+    expect(matchesPost("figma", figma)).toBe(true);
+    expect(matchesPost("brutalist", figma)).toBe(false);
+    expect(matchesPost("", figma)).toBe(true);
   });
 });

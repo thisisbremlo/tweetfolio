@@ -55,11 +55,14 @@ function normalize(value: string): string {
   return value.toLowerCase().normalize("NFD").replace(COMBINING_MARKS, "");
 }
 
-/** Words of a query, ignoring case, accents and a leading @ or #. */
+/**
+ * Words of a query, ignoring case, accents, a leading @ or # and the punctuation people
+ * paste along with a handle ("@figma," should be "@figma").
+ */
 export function queryTokens(query: string): string[] {
   return normalize(query)
     .split(/\s+/)
-    .map((token) => token.replace(/^[@#]+/, ""))
+    .map((token) => token.replace(/^[@#]+/, "").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""))
     .filter(Boolean);
 }
 
@@ -70,12 +73,72 @@ export function postHaystack(post: SearchablePost): string {
   );
 }
 
-/** True when every word of the query appears somewhere in the post. */
-export function matchesPost(query: string, post: SearchablePost): boolean {
+/** True when `token` starts a word in `haystack`, not just sits inside one. */
+function startsWord(haystack: string, token: string): boolean {
+  return haystack.startsWith(token) || haystack.includes(` ${token}`);
+}
+
+/**
+ * One edit apart: a dropped, doubled, swapped or mistyped letter. Transpositions count as
+ * one, because that is how people actually typo a name.
+ */
+export function nearWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  let i = 0;
+  while (i < short.length && short[i] === long[i]) i += 1;
+  if (i === short.length) return long.length - short.length <= 1;
+  if (short.slice(i + 1) === long.slice(i + 1)) return true;
+  if (short.slice(i) === long.slice(i + 1)) return true;
+  return short[i] === long[i + 1] && short[i + 1] === long[i] && short.slice(i + 2) === long.slice(i + 2);
+}
+
+/** Cheapest possible test first; the word-by-word comparison only runs on a miss. */
+function containsWord(haystack: string, token: string): boolean {
+  if (haystack.includes(token)) return true;
+  if (token.length < 5) return false;
+  for (const word of haystack.split(/[^\p{L}\p{N}]+/u)) {
+    if (word.length >= 4 && nearWord(token, word)) return true;
+  }
+  return false;
+}
+
+/**
+ * How well a post answers a query, 0 when it does not answer it at all. A word in the
+ * author name or handle counts for more than one buried in the post text, and starting a
+ * word counts for more than appearing mid-word, so "fig" puts Figma above a post that
+ * happens to contain "config".
+ */
+export function scorePost(query: string, post: SearchablePost): number {
   const tokens = queryTokens(query);
-  if (tokens.length === 0) return true;
-  const haystack = postHaystack(post);
-  return tokens.every((token) => haystack.includes(token));
+  if (tokens.length === 0) return 0;
+  const text = normalize(post.text);
+  const name = normalize(post.authorName);
+  const handle = normalize(post.authorHandle);
+  const tags = normalize(post.tags.join(" "));
+  const category = normalize(post.category ?? "");
+
+  let score = 0;
+  for (const token of tokens) {
+    let best = 0;
+    if (startsWord(name, token)) best = 6;
+    else if (handle.includes(token)) best = 5;
+    else if (startsWord(tags, token) || startsWord(category, token)) best = 4;
+    else if (startsWord(text, token)) best = 3;
+    else if (text.includes(token)) best = 2;
+    else if (containsWord(text, token) || containsWord(name, token) || containsWord(handle, token)) best = 1;
+    if (best === 0) return 0;
+    score += best;
+  }
+  if (tokens.length > 1 && text.includes(tokens.join(" "))) score += 2;
+  return score;
+}
+
+/** True when the post answers every word of the query. */
+export function matchesPost(query: string, post: SearchablePost): boolean {
+  if (queryTokens(query).length === 0) return true;
+  return scorePost(query, post) > 0;
 }
 
 /**

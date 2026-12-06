@@ -10,8 +10,8 @@ import {
   cleanSearch,
   highlightSnippet,
   isPostLink,
-  matchesPost,
   parseSearch,
+  scorePost,
   type Search,
   type SnippetPart,
   type View,
@@ -496,9 +496,18 @@ function Index() {
     cat !== "All" ? `the ${cat} category` : "",
   ].filter(Boolean).join(" and ");
 
-  const list = data.tweets.filter((t) =>
-    (tag === "All" || t.tags.includes(tag)) && (cat === "All" || t.category === cat) &&
-    matchesPost(activeQuery, t));
+  // Filters narrow the archive; the query then ranks what is left, so the post that best
+  // answers it comes first instead of whichever one Notion happened to list first.
+  const filtered = data.tweets.filter(
+    (t) => (tag === "All" || t.tags.includes(tag)) && (cat === "All" || t.category === cat),
+  );
+  const list = activeQuery
+    ? filtered
+        .map((t) => ({ t, score: scorePost(activeQuery, t) }))
+        .filter(({ score }) => score > 0)
+        .sort((a, b) => b.score - a.score || (b.t.date ?? "").localeCompare(a.t.date ?? ""))
+        .map(({ t }) => t)
+    : filtered;
 
   const gridItems: React.ReactNode[] = [];
   list.forEach((t, i) => {
@@ -616,7 +625,7 @@ function Index() {
               activeQuery ? (
                 <Empty
                   title={`No posts match “${activeQuery}”`}
-                  body={`Search checks post text, author names, @handles, tags and categories.${filterSummary ? ` Narrowed to ${filterSummary}.` : ""} Try fewer or different words.`}
+                  body={`Search checks post text, author names, @handles, tags and categories, and forgives a single typo.${filterSummary ? ` Narrowed to ${filterSummary}.` : ""} Try fewer or different words.`}
                   actions={[
                     { label: "Clear search", onClick: () => setQuery("") },
                     ...(filterSummary ? [{ label: "Clear filters", onClick: () => commit({ q: query }) }] : []),
