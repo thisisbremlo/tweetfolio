@@ -39,7 +39,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Tweetfolio" },
       { property: "og:description", content: "A hand-picked archive of the coolest design posts on X." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(tweetsQuery),
