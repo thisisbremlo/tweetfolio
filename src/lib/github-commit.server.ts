@@ -42,8 +42,10 @@ type GithubAnswer = {
   tree?: { sha?: string };
 };
 
+// The REST API addresses everything under the repository: without `/repos/{owner}/{repo}` GitHub
+// answers 404 for a path like `/git/ref/heads/main`, which reads like a missing branch.
 async function github(path: string, init: RequestInit = {}): Promise<GithubAnswer> {
-  const response = await fetch(`${API}${path}`, {
+  const response = await fetch(`${API}/repos/${REPO}${path}`, {
     ...init,
     headers: {
       authorization: `Bearer ${token()}`,

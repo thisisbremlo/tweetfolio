@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { packages } from "@/lib/github-commit.server";
+import { commitMedia, packages } from "@/lib/github-commit.server";
 
 const file = (name: string, size: number) => ({ path: name, bytes: new Uint8Array(size) });
 
@@ -37,5 +37,45 @@ describe("packages", () => {
 
   it("has nothing to commit when there are no files", () => {
     expect(packages([])).toEqual([]);
+  });
+});
+
+describe("commitMedia", () => {
+  const original = process.env;
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    process.env = original;
+  });
+
+  it("addresses every call under the repository, or GitHub answers 404", async () => {
+    process.env = { ...original, GITHUB_TOKEN: "token" };
+    const answers: Record<string, unknown> = {
+      "/git/ref/heads/main": { object: { sha: "parent" } },
+      "/git/commits/parent": { tree: { sha: "base" } },
+      "/git/blobs": { sha: "blob" },
+      "/git/trees": { sha: "tree" },
+      "/git/commits": { sha: "commit" },
+      "/git/refs/heads/main": {},
+    };
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        asked.push(url);
+        const path = url.replace("https://api.github.com/repos/thisisbremlo/tweetfolio", "");
+        if (!(path in answers)) throw new Error(`unexpected GitHub request: ${url}`);
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify(answers[path]),
+        } as unknown as Response;
+      }),
+    );
+
+    await expect(commitMedia([file("1-photo.jpg", 10)], "Add media")).resolves.toBe(1);
+    expect(
+      asked.every((url) => url.startsWith("https://api.github.com/repos/thisisbremlo/tweetfolio/")),
+    ).toBe(true);
   });
 });
