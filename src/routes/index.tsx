@@ -306,6 +306,12 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
 
 const SUBMIT_EMAIL = "hi@bremlo.uk";
 
+/** The hand-off to the owner's inbox. Kept as a value so the sent state can offer the
+ *  same mailto again on a phone, where the first navigation out of Safari sometimes
+ *  bounces back without anything opening. */
+const mailtoFor = (link: string) =>
+  `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("Tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
+
 /** The small pills in the intro — credit, sponsor, submit — share one weight of white and
  *  one hover: a hair of lift and the chip catching a little more light. They carry .pill so
  *  the site's pink link ink, which is for text, leaves their labels alone; card and muted
@@ -336,14 +342,14 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
     setError("");
     setSent(true);
     track("submit_send", { host: new URL(link.trim()).hostname });
-    window.location.href = `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("Tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
+    window.location.href = mailtoFor(link);
   };
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent
         overlayClassName="bg-background/70 backdrop-blur-sm"
-        className="max-w-[400px] gap-0 rounded-xl border-0 bg-card p-5 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border"
+        className="w-[calc(100%-1.5rem)] max-w-[400px] gap-0 rounded-xl border-0 bg-card p-5 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border max-sm:top-[calc(0.75rem+env(safe-area-inset-top))] max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:translate-y-0 max-sm:overflow-y-auto sm:w-full"
         onOpenAutoFocus={(event) => { event.preventDefault(); inputRef.current?.focus(); }}
         onCloseAutoFocus={(event) => {
           const trigger = returnFocusTo.current;
@@ -356,14 +362,18 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
           <>
             <DialogTitle className="text-[15px] font-normal text-foreground">Thanks — your link is ready to send.</DialogTitle>
             <DialogDescription className="mt-2 text-sm text-muted-foreground">
-              Your mail app should have opened with it. If not, email it to {SUBMIT_EMAIL}.
+              Your mail app should have opened with it. If nothing happened,{" "}
+              <a href={mailtoFor(link)} className="text-foreground underline underline-offset-2">
+                open it again
+              </a>{" "}
+              or email it to {SUBMIT_EMAIL}.
             </DialogDescription>
             <div className="mt-5 flex justify-end">
-              <button onClick={onClose} className="rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background transition hover:opacity-90">Close</button>
+              <button onClick={onClose} className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 sm:text-xs">Close</button>
             </div>
           </>
         ) : (
-          <form onSubmit={send} className="space-y-3">
+          <form onSubmit={send} noValidate className="space-y-3">
             <DialogHeader className="space-y-1 pr-6 text-left">
               <DialogTitle className="text-[15px] font-normal text-foreground">Submit a post</DialogTitle>
               <DialogDescription className="text-sm text-muted-foreground">Paste an X post that belongs in the archive.</DialogDescription>
@@ -372,16 +382,23 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
               ref={inputRef}
               value={link}
               onChange={(e) => { setLink(e.target.value); setError(""); }}
+              type="url"
+              inputMode="url"
+              enterKeyHint="send"
               placeholder="https://x.com/name/status/…"
               aria-label="Post link"
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
               spellCheck={false}
-              className="w-full rounded-lg bg-muted px-3 py-2 text-[13px] text-foreground outline-hidden placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
+              /* 16px on phones: iOS Safari zooms into any focused field smaller than that,
+                 and once it is zoomed the centred dialog sits off-screen. */
+              className="w-full rounded-lg bg-muted px-3 py-2 text-base text-foreground outline-hidden placeholder:text-muted-foreground focus:ring-1 focus:ring-ring sm:text-[13px]"
             />
             {error && <p className="text-xs text-destructive">{error}</p>}
             <div className="flex items-center justify-between gap-2 pt-1">
               <span className="text-[11px]">Reviewed by hand</span>
-              <button type="submit" className="rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background transition hover:opacity-90">Send link</button>
+              <button type="submit" className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 sm:text-xs">Send link</button>
             </div>
           </form>
         )}
