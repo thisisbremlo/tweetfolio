@@ -454,11 +454,6 @@ function Index() {
     (tag === "All" || t.tags.includes(tag)) && (cat === "All" || t.category === cat) &&
     matchesPost(activeQuery, t));
 
-  const surprise = () => {
-    const t = data.tweets[Math.floor(Math.random() * data.tweets.length)];
-    if (t) window.open(t.url, "_blank");
-  };
-
   const gridItems: React.ReactNode[] = [];
   list.forEach((t, i) => {
     gridItems.push(
@@ -605,12 +600,6 @@ function Index() {
 
       <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} returnFocusTo={submitTriggerRef} />
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-24 bg-linear-to-t from-background to-transparent" />
-      {data.tweets.length > 0 && (
-        <button onClick={surprise} className="fixed bottom-6 left-1/2 z-30 -translate-x-1/2 rounded-full bg-card px-4 py-2 text-sm text-foreground shadow-[var(--shadow-card)] ring-1 ring-border transition hover:scale-105">
-          Surprise me
-        </button>
-      )}
     </div>
   );
 }
