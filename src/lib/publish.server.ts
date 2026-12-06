@@ -25,13 +25,11 @@
 import { encodeImage, fetchEncodedImage, imagesBinding } from "./compress.server";
 import { commitMedia, type MediaBlob } from "./github-commit.server";
 import { mediaFile, mediaFolder } from "./media-path";
+import { dataSourceId, NOTION, NOTION_VERSION } from "./notion-source.server";
 import { previewFromTweet, serializePreview, type Preview } from "./preview-record";
 import { statusId } from "./tweet-link";
 
 const FX = "https://api.fxtwitter.com/status/";
-const NOTION = "https://api.notion.com/v1";
-// 2025-09-03 moved rows and schema onto the data source; the database is only the container.
-const NOTION_VERSION = "2025-09-03";
 const REPO = "thisisbremlo/tweetfolio";
 const BRANCH = "main";
 const CDN = "https://cdn.jsdelivr.net/gh";
@@ -130,15 +128,8 @@ export type DataSource = {
 
 /** The data source plus the three columns the pipeline writes into, found by type. */
 export async function dataSource(): Promise<DataSource> {
-  let id = process.env["NOTION_DATA_SOURCE_ID"];
-  if (!id) {
-    const search = await notion("/search", {
-      method: "POST",
-      body: JSON.stringify({ filter: { property: "object", value: "data_source" }, page_size: 20 }),
-    });
-    id = search.results?.[0]?.id;
-    if (!id) throw new Error("No data source is shared with the integration.");
-  }
+  // The configured id may be the database a Notion URL carries; only its data source can be read.
+  const id = await dataSourceId();
   const schema = await notion(`/data_sources/${id}`);
   const properties = (schema.properties ?? {}) as Record<string, { type?: string }>;
   const ofType = (type: string) => Object.entries(properties).find(([, value]) => value.type === type)?.[0];

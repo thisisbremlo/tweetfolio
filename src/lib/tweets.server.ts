@@ -6,6 +6,7 @@ import {
   type StoredArchive,
 } from "./archive-cache.server";
 import { waitUntil } from "./bindings.server";
+import { dataSourceId, NOTION, NOTION_VERSION } from "./notion-source.server";
 import { parsePreview, type Preview, type PreviewMedia } from "./preview-record";
 import { TWEET_URL_RE } from "./tweet-link";
 
@@ -46,11 +47,6 @@ export type TweetsResult = {
 export function isVisualPost(post: { media: unknown; degraded: boolean }): boolean {
   return post.media != null || post.degraded;
 }
-
-const NOTION = "https://api.notion.com/v1";
-// 2025-09-03 introduced data sources: rows and their schema live on the data source, and the
-// database is only the container. Queries go to /data_sources/{id}/query.
-const NOTION_VERSION = "2025-09-03";
 
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
@@ -133,14 +129,8 @@ async function notionRows(): Promise<Row[]> {
   const token = process.env["NOTION_API_KEY"];
   if (!token) throw new Error("NOT_CONNECTED");
   const headers = { Authorization: `Bearer ${token}`, "Notion-Version": NOTION_VERSION, "Content-Type": "application/json" };
-  let dsId = process.env["NOTION_DATA_SOURCE_ID"];
-  if (!dsId) {
-    const s = await fetch(`${NOTION}/search`, { method: "POST", headers, body: JSON.stringify({ filter: { property: "object", value: "data_source" }, page_size: 20 }) });
-    if (!s.ok) throw new Error(`Notion search failed [${s.status}]: ${await s.text()}`);
-    const sj = (await s.json()) as { results: { id: string }[] };
-    dsId = sj.results[0]?.id;
-    if (!dsId) throw new Error("NO_DATABASE");
-  }
+  // A configured id may name the data source or the database holding it, as a Notion URL does.
+  const dsId = await dataSourceId();
   const rows: Row[] = [];
   let cursor: string | undefined;
   for (let i = 0; i < MAX_PAGES; i++) {

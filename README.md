@@ -28,12 +28,16 @@ Use these names and types. Each type is read once, so one field per type: a seco
 | `Category` | Select | no | The category tabs above the wall. |
 | `Added date` | Date | no | When the post sits on the timeline: the row's date wins over the date in the X post, and an empty field falls back to the post's own date. |
 
+The database must be shared with the integration (**···** → **Connections** on the database page,
+or **Add connections** on the integration's page). Until it is, Notion answers `404
+object_not_found` for every id, and the site says it cannot load posts.
+
 ### Environment
 
 | Variable | Needed | Meaning |
 | --- | --- | --- |
 | `NOTION_API_KEY` | yes | Secret of a Notion internal integration. The database must be shared with that integration. |
-| `NOTION_DATA_SOURCE_ID` | no | Pins one data source. Without it the first data source the integration can see is used. |
+| `NOTION_DATA_SOURCE_ID` | no | The data source to read. The database id from the Notion URL works too: it is resolved to the first data source that database holds. Without it the first data source the integration can see is used. |
 | `GITHUB_TOKEN` | for /admin | Repository token with `contents:write`; commits the downloaded media. |
 | `GITHUB_CLIENT_ID` | for /admin | GitHub OAuth app id; signs the owner in. |
 | `GITHUB_CLIENT_SECRET` | for /admin | The same app's secret; also signs the admin session cookie. |
