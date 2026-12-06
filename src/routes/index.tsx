@@ -452,9 +452,15 @@ const SOCIAL_PILL = `${PILL_BASE} gap-1.5 px-3 py-1.5`;
 
 /** A link inside running text, where the .link-ink rule (it needs a hovered parent) does not apply. */
 /* One sheet, three uses (about, submit, sponsors). Same edges, same padding, same rhythm, so
- * a reader who has opened one already knows how the next one behaves. */
+ * a reader who has opened one already knows how the next one behaves.
+ *
+ * On a phone it is a bottom sheet: full width, pinned to the bottom edge, only the top corners
+ * rounded, because that is where a thumb can reach. From `sm` it is the size of what is in it —
+ * the 34rem column every sheet is written in, plus its own padding — floating a little above the
+ * bottom edge with the same rounded corners the page's buttons and fields have. A panel stretched
+ * across a desktop only ever framed a column of text with empty space either side. */
 const SHEET =
-  "sheet inset-x-0 bottom-0 top-auto grid-cols-[minmax(0,1fr)] h-auto w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-x-hidden overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:px-10";
+  "sheet inset-x-0 bottom-0 top-auto grid grid-cols-[minmax(0,1fr)] h-auto w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-x-hidden overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:inset-x-auto sm:bottom-6 sm:left-1/2 sm:h-auto sm:w-auto sm:min-w-[22rem] sm:max-w-[calc(34rem+5rem)] sm:-translate-x-1/2 sm:rounded-lg sm:px-10 sm:pb-8";
 
 /* Every sheet stops short of the top of the screen, so the page stays visible behind it. The
  * sponsor sheet stops earlier: it is the one that has something to trade for that height. */
