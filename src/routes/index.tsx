@@ -482,7 +482,7 @@ const SHEET =
 /** The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled down. */
 function Grabber() {
   return (
-    <span aria-hidden="true" className="mx-auto mb-6 block h-1 w-[198px] rounded-full bg-foreground/75" />
+    <span aria-hidden="true" className="mx-auto mb-12 block h-1 w-[198px] rounded-full bg-foreground/75" />
   );
 }
 
@@ -837,7 +837,7 @@ function AboutOverlay({
         {/* The note is a column, not a banner: pinned to a comfortable measure so the lines
             never run the width of a laptop, with the pointer's photo tracking anywhere over it. */}
         <div
-          className="mx-auto mt-4 w-full max-w-[34rem]"
+          className="mx-auto mt-8 w-full max-w-[34rem]"
           onMouseEnter={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
           onMouseMove={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
           onMouseLeave={() => setPhoto(null)}
