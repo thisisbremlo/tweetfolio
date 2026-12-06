@@ -1426,22 +1426,23 @@ function Index() {
               </div>
               <div className="flex gap-0.5 rounded-lg bg-muted p-1">
                 {(["list", "grid"] as const).map((v) => (
-                  // The button takes its height from the track, which is stretched to the
-                  // search field's 40px: a fixed 28px left 4px of dead space under the chip.
+                  // Explicitly square, and centred rather than stretched: the track is as tall as
+                  // the search field, and a chip stretched over it carried padding on one axis
+                  // and not the other. 32px with a 4px track is the 40px row exactly.
                   // Track and card are the same grey here, so the chosen view is marked with
-                  // foreground alpha and the full-white icon; the other waits in muted ink.
+                  // foreground alpha and a glyph drawn in one weight; the other waits in muted ink.
                   <button
                     key={v}
                     aria-label={`${v} view`}
                     aria-pressed={view === v}
                     onClick={() => setView(v)}
-                    className={`grid w-8 place-items-center rounded-md transition ${
+                    className={`grid size-8 shrink-0 place-items-center self-center rounded-md transition ${
                       view === v
                         ? "bg-foreground/15 text-foreground shadow-[var(--shadow-card)]"
                         : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
                     }`}
                   >
-                    {v === "list" ? <ListIcon size={16} /> : <GridIcon size={16} />}
+                    {v === "list" ? <ListIcon size={18} solid={view === v} /> : <GridIcon size={18} solid={view === v} />}
                   </button>
                 ))}
               </div>
