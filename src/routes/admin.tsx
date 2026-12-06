@@ -26,7 +26,7 @@ export const Route = createFileRoute("/admin")({
 
 type Status = "checking" | "in" | "out";
 
-type Published = { id: string; link: string; items: number; files: string[] };
+type Published = { id: string; link: string; items: number; files: string[]; commits: number };
 
 /**
  * The owner's one screen: paste a link, and the post is resolved, its media hosted and its row
@@ -167,7 +167,8 @@ function AdminPage() {
                     ? `Carousel of ${published.items} items`
                     : "One picture or clip"}
                   {", "}
-                  {published.files.length} file{published.files.length === 1 ? "" : "s"} hosted in one commit
+                  {published.files.length} file{published.files.length === 1 ? "" : "s"} hosted in{" "}
+                  {published.commits} commit{published.commits === 1 ? "" : "s"}
                 </p>
                 <p className="mt-2">In Notion, and on the site after the next archive refresh (≤ 5 min).</p>
               </div>

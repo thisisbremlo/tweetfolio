@@ -7,8 +7,8 @@
  *   2. each picture or clip is downloaded once, so the reader never asks X's CDN for it;
  *   3. the files are committed under `media/<author>/<post>/` (src/lib/media-path.ts) and served
  *      from jsDelivr — a URL that is ours, that survives the post being deleted on X, and that no
- *      third party can rate-limit. A carousel's files land in one commit, split into packages only
- *      when they are too big for one (src/lib/github-commit.server.ts);
+ *      third party can rate-limit. A carousel's files land in one commit, or in as many packages as
+ *      the size budget needs (src/lib/github-commit.server.ts);
  *   4. the row is created in Notion with those URLs inside its `Preview` column.
  *
  * From then on the site draws the card from the row and makes no request to anyone. That is what
@@ -45,6 +45,8 @@ export type Published = {
   /** How many pictures or clips the card holds; more than one is a carousel. */
   items: number;
   files: string[];
+  /** How many commits the files took: more than one when the post had to be split into packages. */
+  commits: number;
   pageId: string;
 };
 
@@ -179,7 +181,7 @@ async function picture(source: string, reencode: boolean): Promise<{ bytes: Uint
 
 /**
  * Resolves a link into a card whose files are hosted, without writing to Notion yet. The files come
- * back so the caller can land them in one commit; the preview's sources are already the CDN's.
+ * back so the caller can land them in one commit, or a few; the preview's sources are already the CDN's.
  */
 export async function resolvePreview(
   link: string,
@@ -267,7 +269,7 @@ export async function publish(link: string): Promise<Published> {
   const resolved = await resolvePreview(link);
   // Before the files go up: a record that cannot be stored must not leave media behind.
   const record = previewContent(resolved.preview);
-  await commitMedia(resolved.files, `Add media for ${resolved.link}`);
+  const commits = await commitMedia(resolved.files, `Add media for ${resolved.link}`);
   const page = await notion("/pages", {
     method: "POST",
     body: JSON.stringify({
@@ -286,6 +288,7 @@ export async function publish(link: string): Promise<Published> {
     link: resolved.link,
     items: resolved.preview.items.length,
     files: resolved.files.map((file) => file.path),
+    commits,
     pageId: page.id,
   };
 }

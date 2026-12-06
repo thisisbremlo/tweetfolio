@@ -104,13 +104,19 @@ async function commitPackage(files: MediaBlob[], message: string): Promise<void>
   });
 }
 
-/** Writes every file, one commit per package, and answers with the paths that landed. */
-export async function commitMedia(files: MediaBlob[], message: string): Promise<string[]> {
-  if (files.length === 0) return [];
+/**
+ * Writes every file, one commit per package, and answers how many commits that took. The number is
+ * what the caller reports: a post over the size budget really does land in more than one commit, and
+ * saying "one" there would be a small lie about what happened in the repository.
+ */
+export async function commitMedia(files: MediaBlob[], message: string): Promise<number> {
+  if (files.length === 0) return 0;
   const parts = packages(files);
+  let written = 0;
   for (const [index, part] of parts.entries()) {
     const suffix = parts.length > 1 ? ` (${index + 1}/${parts.length})` : "";
     await commitPackage(part, `${message}${suffix}`);
+    written += 1;
   }
-  return files.map((file) => file.path);
+  return written;
 }
