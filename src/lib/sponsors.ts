@@ -9,8 +9,9 @@ export type Sponsor = {
    */
   hero?: boolean;
   /**
-   * A 16:9 screenshot of the sponsor's own hero section, used for the fan slot. Without it the
-   * tile falls back to `icon`, centred on the card's ground instead of filling it.
+   * The card the fan slot draws. It is normally read from the sponsor's own site — their
+   * og:image, the picture they already publish for link previews — and set by src/lib/og.server.ts;
+   * a value here overrides that. Without a card the tile falls back to `icon`, centred on it.
    */
   heroImage?: string;
 };
@@ -39,8 +40,8 @@ export function sponsorHref(sponsor: Sponsor, slot: SponsorSlot): string {
   }
 }
 
-// One sponsor for now. The icon is their favicon and the hero image a screenshot of their
-// own first screen, both copied into public/sponsors.
+// One sponsor for now. The icon is their favicon, copied into public/sponsors; the fan shows
+// their site's own og:image, which needs no artwork from us.
 export const sponsors: Sponsor[] = [
   {
     name: "Lunicons",
@@ -48,6 +49,5 @@ export const sponsors: Sponsor[] = [
     url: "https://lunicons.app/",
     icon: "/sponsors/lunicons.png",
     hero: true,
-    heroImage: "/sponsors/lunicons-hero.jpg",
   },
 ];

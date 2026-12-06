@@ -4,7 +4,8 @@ import { z } from "zod";
 import { clientHandle } from "./client-id.server";
 import { recordClick, trendingToday } from "./clicks.server";
 import { buildHero } from "./hero";
-import { sponsors } from "./sponsors";
+import { ogImageFor } from "./og.server";
+import { sponsors, type Sponsor } from "./sponsors";
 import { sampleTweet } from "./sample";
 import { fetchTweets } from "./tweets.server";
 
@@ -13,6 +14,21 @@ import { fetchTweets } from "./tweets.server";
  * request, so reloading the page brings a new set of pictures. Today's trending posts are
  * read fresh for the same reason: they change faster than the archive does.
  */
+/**
+ * The pinned sponsors with the card the fan draws: their site's own og:image, read on the
+ * server (and remembered, so it is one request a week per sponsor). A sponsor that has no
+ * card, or a site that cannot be read, keeps its icon instead.
+ */
+async function withCards(list: Sponsor[]): Promise<Sponsor[]> {
+  return Promise.all(
+    list.map(async (sponsor) => {
+      if (!sponsor.hero || sponsor.heroImage) return sponsor;
+      const card = await ogImageFor(sponsor.url);
+      return card ? { ...sponsor, heroImage: card } : sponsor;
+    }),
+  );
+}
+
 export const getTweets = createServerFn({ method: "GET" }).handler(async () => {
   const archive = await fetchTweets();
   // The fan draws from what the page shows, so an archive with nothing in it gets a tile
@@ -23,7 +39,11 @@ export const getTweets = createServerFn({ method: "GET" }).handler(async () => {
     : archive.error
       ? []
       : [sampleTweet];
-  return { ...archive, hero: buildHero({ posts, sponsors }), trending: await trendingToday() };
+  return {
+    ...archive,
+    hero: buildHero({ posts, sponsors: await withCards(sponsors) }),
+    trending: await trendingToday(),
+  };
 });
 
 const clickSchema = z.object({ id: z.string().regex(/^\d{1,25}$/) });

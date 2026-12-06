@@ -116,10 +116,19 @@ describe("buildHero", () => {
 
   it("steps further pins outward from the middle", () => {
     const sponsors = ["A", "B"].map((name) => ({ ...sponsor, name, hero: true }));
-    const fan = buildHero({ posts, sponsors });
-    expect(keys(fan)[2]).toBe("sponsor-A");
-    expect(keys(fan)[1]).toBe("sponsor-B");
+    const fan = buildHero({ posts, sponsors, random: () => 0 });
+    expect([keys(fan)[2], keys(fan)[1]]).toEqual(["sponsor-B", "sponsor-A"]);
     expect(filled(fan)).toBe(HERO_SLOTS);
+  });
+
+  it("gives the top slot to another sponsor on the next visit", () => {
+    const sponsors = ["A", "B"].map((name) => ({ ...sponsor, name, hero: true }));
+    const first = buildHero({ posts, sponsors, random: sequence([0.1, 0.9, 0.4]) });
+    const second = buildHero({ posts, sponsors, random: sequence([0.9, 0.1, 0.6]) });
+    expect(keys(first)[2]).not.toBe(keys(second)[2]);
+    // Both stay in the fan; only the order they are placed in changes.
+    const pinned = (fan: (unknown | undefined)[]) => new Set(keys(fan).filter((key) => key?.startsWith("sponsor-")));
+    expect(pinned(first)).toEqual(pinned(second));
   });
 
   it("uses a sponsor's own artwork when it has one", () => {
@@ -147,7 +156,8 @@ describe("buildHero", () => {
     const fan = buildHero({ posts, sponsors });
     expect(fan).toHaveLength(HERO_SLOTS);
     expect(fan.every((item) => item?.kind === "sponsor")).toBe(true);
-    expect(keys(fan)[2]).toBe("sponsor-S0");
+    // Five different sponsors, drawn from the seven that were pinned.
+    expect(new Set(keys(fan)).size).toBe(HERO_SLOTS);
   });
 
   it("uses a video's poster frame when it has one", () => {

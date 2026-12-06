@@ -839,7 +839,7 @@ function SponsorOverlay({
             <SponsorSlot
               n="01"
               title="The fan"
-              copy="The five tilted pictures at the top are the whole first screen. Your own hero section takes the middle tile — the one the eye lands on before it reads a word."
+              copy="The five tilted pictures at the top are the whole first screen, and the middle one is the top spot. We fill it with your og:image — the card your site already publishes for link previews — so there is nothing to send us. The spot is drawn fresh on every visit, so when several sponsors sit in the fan they take turns in the middle."
             >
               <DemoFan />
             </SponsorSlot>
@@ -860,8 +860,9 @@ function SponsorOverlay({
           </ul>
 
           <p className="mt-10 max-w-[52ch] text-[14px] leading-[1.7]">
-            One sponsor at a time in each place. No network, no rotation, no tracking pixels —
-            your product, one spot, until we agree on something else.
+            One sponsor in the intro row, one in the grid. The fan holds up to five, and its
+            middle tile — the top spot — is drawn fresh on every visit, so nobody keeps it. No
+            ad network, no tracking pixels, and nothing to send us but a link.
           </p>
 
           {/* The address sits there to be read and selected; the two buttons below it do the

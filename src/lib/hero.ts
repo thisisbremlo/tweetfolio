@@ -65,30 +65,6 @@ export function buildHero(input: {
   const random = input.random ?? Math.random;
   const fan: (HeroItem | undefined)[] = new Array(HERO_SLOTS).fill(undefined);
 
-  input.sponsors
-    .filter((s) => s.hero)
-    .slice(0, HERO_SLOTS)
-    .forEach((s, i) => {
-      const tile = TILE_ORDER[i];
-      if (tile === undefined) return;
-      fan[tile] = {
-        key: `sponsor-${s.name}`,
-        kind: "sponsor",
-        href: sponsorHref(s, "hero"),
-        image: s.heroImage ?? s.icon,
-        label: s.name,
-        // A screenshot is a picture of a screen and fills the card; a bare icon has to sit
-        // on the card's own ground instead of being cropped into it.
-        fit: s.heroImage ? "cover" : "contain",
-      };
-    });
-
-  // Degraded posts have no picture to show, so they never take a tile. Featured posts
-  // come first so the curator's picks always appear; their order is still a draw.
-  const visual = input.posts.filter(
-    (p): p is HeroPost & { media: NonNullable<HeroPost["media"]> } =>
-      p.media !== null && !p.degraded,
-  );
   const shuffle = <T>(items: T[]): T[] => {
     const copy = items.slice();
     for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -101,6 +77,32 @@ export function buildHero(input: {
     }
     return copy;
   };
+
+  // The middle tile is the top slot, and it is not sold for good: the pinned sponsors are
+  // drawn in a different order on every visit, so with more than one they take turns in it.
+  shuffle(input.sponsors.filter((s) => s.hero))
+    .slice(0, HERO_SLOTS)
+    .forEach((s, i) => {
+      const tile = TILE_ORDER[i];
+      if (tile === undefined) return;
+      fan[tile] = {
+        key: `sponsor-${s.name}`,
+        kind: "sponsor",
+        href: sponsorHref(s, "hero"),
+        image: s.heroImage ?? s.icon,
+        label: s.name,
+        // The site's og:image is a picture of a screen and fills the card; a bare icon has to
+        // sit on the card's own ground instead of being cropped into it.
+        fit: s.heroImage ? "cover" : "contain",
+      };
+    });
+
+  // Degraded posts have no picture to show, so they never take a tile. Featured posts
+  // come first so the curator's picks always appear; their order is still a draw.
+  const visual = input.posts.filter(
+    (p): p is HeroPost & { media: NonNullable<HeroPost["media"]> } =>
+      p.media !== null && !p.degraded,
+  );
   const pool = [
     ...shuffle(visual.filter((p) => p.featured)),
     ...shuffle(visual.filter((p) => !p.featured)),
