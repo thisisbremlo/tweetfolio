@@ -436,6 +436,10 @@ const mailtoFor = (link: string) =>
 const PILL =
   "pill inline-flex cursor-pointer items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground hover:-translate-y-0.5 hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
+/** A link inside running text, where the .link-ink rule (it needs a hovered parent) does not apply. */
+const INLINE_LINK =
+  "text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-[color:var(--link-hover)] focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+
 function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
@@ -541,6 +545,7 @@ function AboutOverlay({
   /* The drag keeps the element it started on, so the three handlers need one guard, not
      two. A drag only starts at the top of the content, so a note that scrolls still scrolls. */
   const drag = useRef<{ el: HTMLDivElement; startY: number; dy: number } | null>(null);
+  const [hasSignature, setHasSignature] = useState(true);
 
   const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.scrollTop > 0) return;
@@ -592,39 +597,56 @@ function AboutOverlay({
       >
         {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
             down without spelling it out. */}
-        <span aria-hidden="true" className="mx-auto mb-4 block h-0.5 w-[132px] rounded-full bg-foreground/45" />
-        <div className="flex items-start justify-between gap-4">
-          <DialogHeader className="space-y-1 text-left">
-            <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
-          </DialogHeader>
-          {/* A face, not an avatar: the photo is the man writing this, and it is the only
-              picture of a person on the site. */}
+        <span aria-hidden="true" className="mx-auto mb-4 block h-0.5 w-[198px] rounded-full bg-foreground/45" />
+        <DialogHeader className="space-y-1 text-left">
+          <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
+        </DialogHeader>
+        <div className="mt-3 flex gap-4">
+          {/* The face belongs beside the note, not beside a label: at 48px next to "About" it
+              read as a smudge, at 64px beside the text it reads as a person. */}
           <img
             src="/profile.jpg"
             alt="Benjamin, standing on a stone staircase"
-            width={48}
-            height={48}
+            width={64}
+            height={64}
             draggable={false}
-            className="h-12 w-12 shrink-0 select-none rounded-full object-cover ring-1 ring-border"
+            className="h-16 w-16 shrink-0 select-none rounded-full object-cover ring-1 ring-border"
           />
+          <DialogDescription className="space-y-3 text-sm leading-relaxed">
+            <span className="block">
+              I'm Benjamin, and design has been my thing since I was a teenager: first sketching,
+              then screens, now whole products. What still gets me is the small stuff, a label that
+              finally says the right thing, a flow that stops making people think.
+            </span>
+            <span className="block">
+              I do product design at{" "}
+              <a href="https://syndicate.de/" target="_blank" rel="noreferrer" className={INLINE_LINK}>
+                Syndicate Design AG
+              </a>{" "}
+              while studying media design at{" "}
+              <a href="https://www.iu.de/campus/hamburg" target="_blank" rel="noreferrer" className={INLINE_LINK}>
+                IU Hamburg
+              </a>
+              . The rest goes in here: every post in this archive stopped my scroll at some point,
+              and I filed it by hand. No algorithm, no queue. Send me what belongs.
+            </span>
+          </DialogDescription>
         </div>
-        <DialogDescription className="mt-3 space-y-3 text-sm leading-relaxed">
-          <span className="block">
-            I'm Benjamin, and design has been my thing since I was a teenager: first sketching,
-            then screens, now whole products. What still gets me is the small stuff, a label that
-            finally says the right thing, a flow that stops making people think.
-          </span>
-          <span className="block">
-            I do product design at Syndicate Design AG while studying media design at IU Hamburg.
-            The rest goes in here: every post in this archive stopped my scroll at some point, and
-            I filed it by hand. No algorithm, no queue. Send me what belongs.
-          </span>
-        </DialogDescription>
-        {/* A signature, not a headline. Inline so the wipe runs over the word rather than
-            across the empty half of a right-aligned block. */}
-        <p className="mt-6 text-right">
-          <span className="signature inline-block text-4xl leading-none">Benjamin</span>
-        </p>
+        {/* The signature is the handwriting GIF; the word shows while the file is missing. */}
+        <div className="mt-5 flex justify-end">
+          {hasSignature ? (
+            <img
+              src="/signature.gif"
+              alt="Benjamin's signature"
+              height={64}
+              draggable={false}
+              onError={() => setHasSignature(false)}
+              className="signature-gif h-16 w-auto select-none"
+            />
+          ) : (
+            <span className="signature text-2xl leading-none tracking-wide">Benjamin</span>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

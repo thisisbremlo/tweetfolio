@@ -23,20 +23,6 @@
   font-display: swap;
 }
 
-/* Monsieur La Doulaise, the one script face on the site: it signs the about note and
- * nothing else. Declared from its @fontsource package for the same reason as Allo — the
- * build resolves the file, and no stylesheet is fetched from another server. */
-@font-face {
-  font-family: "Monsieur La Doulaise";
-  src: url("@fontsource/monsieur-la-doulaise/files/monsieur-la-doulaise-latin-400-normal.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  /* Block, not swap: this face only appears in the About sheet, and the fallback cursive it
-   * would swap in there is worse than a moment without a signature. The file is preloaded in
-   * the head, so the moment is normally no moment at all. */
-  font-display: block;
-}
-
 /* Kept for the shadcn primitives that still carry dark: utilities. The token
  * values below are dark already, so the variant changes nothing on its own. */
 @custom-variant dark (&:is(.dark *));
@@ -212,17 +198,16 @@ a[href]:is(:hover, :focus-visible) .link-ink {
   transition: color 150ms ease;
 }
 
-/* The signature under the about note: the script face in the link hover colour, which is
- * the only accent this site has. Unlayered, so it beats any text-* utility on the same
- * element rather than starting a colour fight with one. */
+/* The note closes with the signature: an animated GIF of the handwriting, so the drawing is
+ * the file's own and the site only fades it in a beat after the sheet lands. The word is what
+ * shows if the file is missing, and it borrows the same accent. */
+.signature,
+.signature-gif {
+  animation: signature-fade 450ms ease-out 260ms both;
+}
+
 .signature {
-  font-family: "Monsieur La Doulaise", cursive;
-  font-weight: 400;
-  font-style: normal;
   color: var(--link-hover);
-  /* Written when the sheet opens, not printed: a wipe from the first stroke to the last. The
-   * sheet mounts fresh on every open, so the animation runs each time instead of once. */
-  animation: signature-write 1700ms cubic-bezier(0.35, 0.7, 0.3, 1) 300ms both;
 }
 
 /*
@@ -252,15 +237,11 @@ a[href]:is(:hover, :focus-visible) .link-ink {
   animation: sheet-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 
-/* The insets are negative on the top and bottom: a script face hangs its ascenders and
- * descenders outside the line box, and a clip at the box edge would saw them off. */
-@keyframes signature-write {
+@keyframes signature-fade {
   from {
-    clip-path: inset(-60% 100% -60% 0);
-    opacity: 0.35;
+    opacity: 0;
   }
   to {
-    clip-path: inset(-60% 0 -60% 0);
     opacity: 1;
   }
 }
