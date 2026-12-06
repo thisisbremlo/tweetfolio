@@ -143,12 +143,3 @@ export function highlightSnippet(text: string, query: string, maxLength = 140): 
   if (cursor < snippet.length) parts.push({ text: snippet.slice(cursor), match: false });
   return parts;
 }
-
-/**
- * The archive only shows visual posts: a curated link has to resolve to a photo or
- * a video. A degraded post is kept, because a failed preview draw does not mean the
- * post is text-only — it renders as "Preview unavailable" instead.
- */
-export function isVisualPost(post: { media: unknown; degraded: boolean }): boolean {
-  return post.media != null || post.degraded;
-}

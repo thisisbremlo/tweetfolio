@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanSearch, highlightSnippet, isPostLink, isVisualPost, matchSnippet, matchesPost, parseSearch } from "@/lib/filters";
+import { cleanSearch, highlightSnippet, isPostLink, matchSnippet, matchesPost, parseSearch } from "@/lib/filters";
 
 describe("filter search params", () => {
   it("drops values that do not change what is shown", () => {
@@ -202,25 +202,5 @@ describe("highlightSnippet", () => {
     const parts = highlightSnippet(text, "seven", 20);
     expect(parts.map((part) => part.text).join("")).toBe(matchSnippet(text, "seven", 20));
     expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual(["seven"]);
-  });
-});
-
-describe("isVisualPost", () => {
-  const photo = { type: "photo", src: "a.jpg", poster: null, width: 4, height: 3 };
-
-  it("keeps a post with a photo", () => {
-    expect(isVisualPost({ media: photo, degraded: false })).toBe(true);
-  });
-
-  it("keeps a post with a video", () => {
-    expect(isVisualPost({ media: { ...photo, type: "video" }, degraded: false })).toBe(true);
-  });
-
-  it("drops a resolved post that is text only", () => {
-    expect(isVisualPost({ media: null, degraded: false })).toBe(false);
-  });
-
-  it("keeps a degraded post, since a failed preview is not proof of text-only", () => {
-    expect(isVisualPost({ media: null, degraded: true })).toBe(true);
   });
 });

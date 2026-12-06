@@ -1,5 +1,3 @@
-import { isVisualPost } from "./filters";
-
 export type Tweet = {
   id: string;
   url: string;
@@ -17,6 +15,15 @@ export type Tweet = {
 };
 
 export type TweetsResult = { tweets: Tweet[]; error: string | null; connected: boolean };
+
+/**
+ * The archive only shows visual posts: a curated link has to resolve to a photo or a
+ * video. A degraded post is kept, because a failed preview draw does not mean the post
+ * is text-only — it renders as "Preview unavailable" instead.
+ */
+export function isVisualPost(post: { media: unknown; degraded: boolean }): boolean {
+  return post.media != null || post.degraded;
+}
 
 const GATEWAY = "https://connector-gateway.lovable.dev/notion/v1";
 const TWEET_RE = /https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]+)\/status(?:es)?\/(\d+)/;
