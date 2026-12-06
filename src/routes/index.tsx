@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import { ArrowUpRightIcon, BookmarkIcon, GlobeIcon, GridIcon, ListIcon, SearchIcon } from "@/components/icons";
+import { sampleTweet } from "@/lib/sample";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
@@ -599,9 +600,15 @@ function Index() {
     commit({ ...search, view: value, q: query });
   };
 
+  // An archive with nothing in it looks broken rather than early, so one labelled sample
+  // entry stands in and says so. A real error keeps its own message: a picture that is not
+  // from the archive should not cover it.
+  const showSample = !data.error && data.tweets.length === 0;
+  const archive = showSample ? [sampleTweet] : data.tweets;
+
   const found = (xs: string[]) => Array.from(new Set(xs));
-  const tagList = found(data.tweets.flatMap((t) => t.tags));
-  const catList = found(data.tweets.flatMap((t) => (t.category ? [t.category] : [])));
+  const tagList = found(archive.flatMap((t) => t.tags));
+  const catList = found(archive.flatMap((t) => (t.category ? [t.category] : [])));
   const tags = ["All", ...tagList];
   const cats = ["All", ...catList];
 
@@ -614,7 +621,7 @@ function Index() {
 
   // Filters narrow the archive; the query then ranks what is left, so the post that best
   // answers it comes first instead of whichever one Notion happened to list first.
-  const filtered = data.tweets.filter(
+  const filtered = archive.filter(
     (t) =>
       (tag === "All" || t.tags.includes(tag)) &&
       (cat === "All" || t.category === cat) &&
@@ -762,6 +769,15 @@ function Index() {
               </p>
             ) : null}
 
+            {showSample ? (
+              <p className="mt-4 text-xs">
+                A sample entry —{" "}
+                {data.connected
+                  ? "the archive has no posts in it yet."
+                  : "connect your Notion database to replace it with yours."}
+              </p>
+            ) : null}
+
             {activeQuery && data.connected ? (
               <p className="mt-4 text-xs">
                 <span className="text-foreground">{list.length}</span> of {data.tweets.length} posts match “{activeQuery}”
@@ -769,7 +785,7 @@ function Index() {
               </p>
             ) : null}
 
-            {!data.connected ? (
+            {!data.connected && !showSample ? (
               <Empty title="Connect your Notion database" body="Link Notion and share a database with a column of X / Twitter post links — they'll show up here." />
             ) : data.error ? (
               <Empty title="Nothing to show yet" body={data.error} />
@@ -832,7 +848,7 @@ function Index() {
         </main>
       </div>
 
-      {data.connected && !data.error && list.length > 0 && view === "grid" && (
+      {!data.error && list.length > 0 && view === "grid" && (
         <div className="mx-auto mt-10 w-full max-w-[760px] columns-1 gap-4 px-4 sm:columns-2">{gridItems}</div>
       )}
 
