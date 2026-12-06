@@ -5,7 +5,7 @@ import { sponsors, type Sponsor } from "@/lib/sponsors";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
-import { cleanSearch, isPostLink, parseSearch, type Search, type View } from "@/lib/filters";
+import { cleanSearch, isPostLink, matchesPost, parseSearch, type Search, type View } from "@/lib/filters";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -315,9 +315,11 @@ function Index() {
   const tags = ["All", ...(tagList.length ? tagList : DEFAULT_TAGS)];
   const cats = ["All", ...(catList.length ? catList : DEFAULT_CATS)];
 
+  const activeQuery = query.trim();
+
   const list = data.tweets.filter((t) =>
     (tag === "All" || t.tags.includes(tag)) && (cat === "All" || t.category === cat) &&
-    (query === "" || `${t.text} ${t.authorName} ${t.authorHandle}`.toLowerCase().includes(query.toLowerCase())));
+    matchesPost(activeQuery, t));
 
   const surprise = () => {
     const t = data.tweets[Math.floor(Math.random() * data.tweets.length)];

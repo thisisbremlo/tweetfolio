@@ -40,3 +40,40 @@ export function isPostLink(value: string): boolean {
     return false;
   }
 }
+
+export type SearchablePost = {
+  text: string;
+  authorName: string;
+  authorHandle: string;
+  tags: string[];
+  category: string | null;
+};
+
+const COMBINING_MARKS = /\p{Diacritic}/gu;
+
+function normalize(value: string): string {
+  return value.toLowerCase().normalize("NFD").replace(COMBINING_MARKS, "");
+}
+
+/** Words of a query, ignoring case, accents and a leading @ or #. */
+export function queryTokens(query: string): string[] {
+  return normalize(query)
+    .split(/\s+/)
+    .map((token) => token.replace(/^[@#]+/, ""))
+    .filter(Boolean);
+}
+
+/** Everything a card does not print: full post text, both name forms, tags and category. */
+export function postHaystack(post: SearchablePost): string {
+  return normalize(
+    [post.text, post.authorName, post.authorHandle, post.tags.join(" "), post.category ?? ""].join(" "),
+  );
+}
+
+/** True when every word of the query appears somewhere in the post. */
+export function matchesPost(query: string, post: SearchablePost): boolean {
+  const tokens = queryTokens(query);
+  if (tokens.length === 0) return true;
+  const haystack = postHaystack(post);
+  return tokens.every((token) => haystack.includes(token));
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanSearch, isPostLink, parseSearch } from "@/lib/filters";
+import { cleanSearch, isPostLink, matchesPost, parseSearch } from "@/lib/filters";
 
 describe("filter search params", () => {
   it("drops values that do not change what is shown", () => {
@@ -70,5 +70,51 @@ describe("isPostLink", () => {
 
   it("ignores surrounding whitespace", () => {
     expect(isPostLink("  https://x.com/a/status/9  ")).toBe(true);
+  });
+});
+
+describe("matchesPost", () => {
+  const post = {
+    text: "The onboarding flow in Linear is quick",
+    authorName: "Figma",
+    authorHandle: "figmadesign",
+    tags: ["Minimal", "Thoughtful"],
+    category: "Motion",
+  };
+
+  it("matches an empty query", () => {
+    expect(matchesPost("", post)).toBe(true);
+    expect(matchesPost("   ", post)).toBe(true);
+  });
+
+  it("matches words in the post text", () => {
+    expect(matchesPost("onboarding", post)).toBe(true);
+  });
+
+  it("requires every word, wherever it appears", () => {
+    expect(matchesPost("figma linear", post)).toBe(true);
+    expect(matchesPost("figma gradients", post)).toBe(false);
+  });
+
+  it("matches the author name and the handle", () => {
+    expect(matchesPost("figmadesign", post)).toBe(true);
+    expect(matchesPost("@figmadesign", post)).toBe(true);
+    expect(matchesPost("@figma", post)).toBe(true);
+  });
+
+  it("matches tags and the category", () => {
+    expect(matchesPost("minimal", post)).toBe(true);
+    expect(matchesPost("#thoughtful", post)).toBe(true);
+    expect(matchesPost("motion", post)).toBe(true);
+  });
+
+  it("ignores case, accents and repeated spaces", () => {
+    const accented = { ...post, text: "A café menu design" };
+    expect(matchesPost("CAFE", accented)).toBe(true);
+    expect(matchesPost("  cafe   menu ", accented)).toBe(true);
+  });
+
+  it("does not match a word that is absent", () => {
+    expect(matchesPost("brutalist", post)).toBe(false);
   });
 });
