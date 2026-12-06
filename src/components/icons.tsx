@@ -86,10 +86,27 @@ export function ArrowUpRightIcon({ size = 18, className }: IconProps) {
   );
 }
 
-export function BookmarkIcon({ size = 18, className }: IconProps) {
-  return (
+// The shelf's two states come from the same set: the outline glyph waits, the solid
+// one is what a reader has kept. Two-tone would leave both of them too faint at 13px.
+export function BookmarkIcon({ size = 18, className, filled = false }: IconProps & { filled?: boolean }) {
+  return filled ? (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={merge(className)}>
       <path d="M9 2H15Q16.66 2 17.83 3.17Q19 4.34 19 6V18.86Q19 19.44 18.69 19.93Q18.38 20.42 17.85 20.67Q17.32 20.92 16.75 20.85Q16.17 20.77 15.72 20.4L12.32 17.57Q12.18 17.45 12 17.45Q11.82 17.45 11.68 17.57L8.28 20.4Q7.83 20.77 7.25 20.85Q6.68 20.92 6.15 20.67Q5.62 20.42 5.31 19.93Q5 19.44 5 18.86V6Q5 4.34 6.17 3.17Q7.34 2 9 2Z" />
+    </svg>
+  ) : (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={merge(className)}
+    >
+      <path d="M9 3H15A3 3 0 0 1 18 6V18.86A1 1 0 0 1 16.36 19.63L12.96 16.8A1.5 1.5 0 0 0 11.04 16.8L7.64 19.63A1 1 0 0 1 6 18.86V6A3 3 0 0 1 9 3Z" />
     </svg>
   );
 }

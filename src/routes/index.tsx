@@ -177,13 +177,13 @@ function Card({
   saved: boolean;
   onSave: () => void;
 }) {
+  // The shelf button sits on the card's own line of text, beside the author, so it never
+  // covers the picture a reader came for.
   const save = (
     <SaveButton
       saved={saved}
       label={`${saved ? "Remove" : "Add"} ${t.authorName || "this post"} ${saved ? "from" : "to"} your shelf`}
       onSave={onSave}
-      floating
-      className="absolute left-2 top-2"
     />
   );
   const ref = useRef<HTMLVideoElement>(null);
@@ -217,9 +217,17 @@ function Card({
               <span className="flex items-center gap-1 text-[13px] text-foreground link-ink">Open on X<ArrowUpRightIcon /></span>
             </div>
           </div>
-          {t.authorName ? <h3 className="mt-3 truncate px-1 text-lg text-foreground link-ink">{t.authorName}</h3> : null}
         </a>
-        {save}
+        <div className="mt-3 flex items-start gap-2 px-1">
+          {t.authorName ? (
+            <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="min-w-0 flex-1">
+              <h3 className="truncate text-lg text-foreground link-ink">{t.authorName}</h3>
+            </a>
+          ) : (
+            <span className="min-w-0 flex-1" />
+          )}
+          {save}
+        </div>
       </div>
     );
   }
@@ -243,22 +251,26 @@ function Card({
         ) : null}
         </div>
       </div>
-      <h3 className="mt-3 truncate px-1 text-lg text-foreground link-ink">{t.authorName}</h3>
-      {snippet?.length ? (
-        <p className="mt-1 line-clamp-2 px-1 text-[12px] leading-snug">
-          {snippet.map((part, index) =>
-            part.match ? (
-              <strong key={index} className="font-semibold text-foreground link-ink">
-                {part.text}
-              </strong>
-            ) : (
-              part.text
-            ),
-          )}
-        </p>
-      ) : null}
       </a>
-      {save}
+      <div className="mt-3 flex items-start gap-2 px-1">
+        <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="block min-w-0 flex-1">
+          <h3 className="truncate text-lg text-foreground link-ink">{t.authorName}</h3>
+          {snippet?.length ? (
+            <p className="mt-1 line-clamp-2 text-[12px] leading-snug">
+              {snippet.map((part, index) =>
+                part.match ? (
+                  <strong key={index} className="font-semibold text-foreground link-ink">
+                    {part.text}
+                  </strong>
+                ) : (
+                  part.text
+                ),
+              )}
+            </p>
+          ) : null}
+        </a>
+        {save}
+      </div>
     </div>
   );
 }
@@ -341,14 +353,11 @@ function SaveButton({
   saved,
   label,
   onSave,
-  floating = false,
   className = "",
 }: {
   saved: boolean;
   label: string;
   onSave: () => void;
-  /** Drawn over a picture, so it needs its own backdrop. */
-  floating?: boolean;
   className?: string;
 }) {
   return (
@@ -362,16 +371,10 @@ function SaveButton({
         onSave();
       }}
       className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition ${
-        floating
-          ? saved
-            ? "bg-foreground text-background"
-            : "bg-background/70 text-foreground backdrop-blur hover:bg-background"
-          : saved
-            ? "text-foreground"
-            : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
+        saved ? "text-foreground" : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
       } ${className}`}
     >
-      <BookmarkIcon size={13} />
+      <BookmarkIcon size={14} filled={saved} />
     </button>
   );
 }
@@ -718,7 +721,7 @@ function Index() {
                   shelfOn ? "bg-foreground/15 text-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
                 } disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground/60`}
               >
-                <BookmarkIcon size={16} />
+                <BookmarkIcon size={16} filled={shelfOn} />
                 {saved.length > 0 ? (
                   <span className="absolute right-1.5 top-1.5 rounded-full bg-foreground px-1 text-[9px] leading-4 text-background tabular-nums">
                     {saved.length}
