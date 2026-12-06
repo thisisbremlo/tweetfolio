@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { sponsors, type Sponsor } from "@/lib/sponsors";
+import { GridIcon, ListIcon, SearchIcon } from "@/components/icons";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
@@ -443,7 +444,7 @@ function Index() {
           <div className="mt-10 border-t border-border pt-12">
             <div className="flex gap-2">
               <label className="flex flex-1 items-center gap-2 rounded-lg bg-muted px-3 py-2">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <SearchIcon />
                 <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" aria-label="Search posts"
                   className="w-full bg-transparent text-foreground outline-hidden placeholder:text-muted-foreground" />
                 <kbd className="rounded bg-card px-1.5 text-xs shadow-sm">/</kbd>
@@ -452,8 +453,8 @@ function Index() {
                 {(["list", "grid"] as const).map((v) => (
                   <button key={v} aria-label={`${v} view`} onClick={() => setView(v)} className={`grid w-8 place-items-center rounded-md ${view === v ? "bg-card text-foreground shadow-sm" : ""}`}>
                     {v === "list"
-                      ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-                      : <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>}
+                      ? <ListIcon />
+                      : <GridIcon />}
                   </button>
                 ))}
               </div>
