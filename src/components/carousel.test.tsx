@@ -59,6 +59,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   Reflect.deleteProperty(globalThis, "IntersectionObserver");
 });
 
@@ -104,6 +105,27 @@ describe("Carousel", () => {
     act(() => latest().report(false));
     act(() => vi.advanceTimersByTime(CAROUSEL_MS * 3));
     expect(showing(container)).toBe(four[1]?.src);
+  });
+
+  it("neither turns nor fills a line when the reader asked for less motion", () => {
+    vi.spyOn(window, "matchMedia").mockReturnValue({
+      matches: true,
+      media: "(prefers-reduced-motion: reduce)",
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    } as MediaQueryList);
+
+    const { container } = render(<Carousel items={four} alt="" />);
+    act(() => latest().report(true));
+    act(() => vi.advanceTimersByTime(CAROUSEL_MS * 3));
+
+    // The picture stays where it was, and nothing claims a turn that is not happening.
+    expect(showing(container)).toBe(four[0]?.src);
+    expect(container.innerHTML).not.toContain("animation");
   });
 
   it("draws one progress line per picture", () => {

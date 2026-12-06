@@ -87,10 +87,21 @@ export function Carousel({ items, alt, ms = CAROUSEL_MS }: { items: PreviewMedia
     return () => observer.disconnect();
   }, [signature]);
 
-  const running = inView && count > 1;
+  /* Reduced motion belongs to the whole carousel, not just to the timer: a still picture whose bar
+   * keeps filling claims a turn that is not happening. "Running" therefore covers both, and the
+   * lines read the same flag the timer does. */
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(query.matches);
+    sync();
+    query.addEventListener?.("change", sync);
+    return () => query.removeEventListener?.("change", sync);
+  }, []);
+
+  const running = inView && count > 1 && !reduced;
   useEffect(() => {
     if (!running) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), ms);
     return () => window.clearInterval(timer);
   }, [running, count, ms]);
