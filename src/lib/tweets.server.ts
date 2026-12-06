@@ -7,6 +7,7 @@ export type Tweet = {
   avatar: string | null;
   date: string | null;
   tags: string[];
+  category: string | null;
   media: { type: "photo" | "video"; src: string; poster: string | null; width: number; height: number } | null;
 };
 
@@ -15,7 +16,7 @@ export type TweetsResult = { tweets: Tweet[]; error: string | null; connected: b
 const GATEWAY = "https://connector-gateway.lovable.dev/notion/v1";
 const TWEET_RE = /https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]+)\/status(?:es)?\/(\d+)/;
 
-type Row = { url: string; id: string; tags: string[] };
+type Row = { url: string; id: string; tags: string[]; category: string | null };
 
 function richToText(arr: unknown): string {
   if (!Array.isArray(arr)) return "";
@@ -26,6 +27,7 @@ function rowFromPage(page: { properties?: Record<string, Record<string, unknown>
   const props = page.properties ?? {};
   let url = "";
   const tags: string[] = [];
+  let category: string | null = null;
   for (const p of Object.values(props)) {
     const t = p["type"];
     let v = "";
@@ -33,12 +35,12 @@ function rowFromPage(page: { properties?: Record<string, Record<string, unknown>
     else if (t === "title") v = richToText(p["title"]);
     else if (t === "rich_text") v = richToText(p["rich_text"]);
     else if (t === "multi_select") for (const o of (p["multi_select"] as { name: string }[]) ?? []) tags.push(o.name);
-    else if (t === "select") { const s = p["select"] as { name: string } | null; if (s) tags.push(s.name); }
+    else if (t === "select") { const s = p["select"] as { name: string } | null; if (s) category = s.name; }
     if (!url && TWEET_RE.test(v)) url = v;
   }
   const m = url.match(TWEET_RE);
   if (!m || !m[2]) return null;
-  return { url: m[0], id: m[2], tags };
+  return { url: m[0], id: m[2], tags, category };
 }
 
 async function notionRows(): Promise<Row[]> {
@@ -84,7 +86,7 @@ async function loadTweet(row: Row): Promise<Tweet | null> {
         ? { type: "photo", src: ph.url, poster: null, width: ph.width ?? 4, height: ph.height ?? 3 }
         : null;
     return {
-      id: row.id, url: row.url, tags: row.tags, media,
+      id: row.id, url: row.url, tags: row.tags, category: row.category, media,
       text: t["text"] ?? "",
       authorName: t["author"]?.name ?? "",
       authorHandle: t["author"]?.screen_name ?? "",
