@@ -28,23 +28,6 @@ function fmt(d: string | null) {
   return new Date(d).toLocaleDateString("en-US", { month: "short", day: "2-digit" });
 }
 
-function ThemeToggle() {
-  const [dark, setDark] = useState(false);
-  useEffect(() => { setDark(document.documentElement.classList.contains("dark")); }, []);
-  const set = (d: boolean) => { setDark(d); document.documentElement.classList.toggle("dark", d); };
-  const btn = (on: boolean) => `grid h-8 w-8 place-items-center rounded-full transition ${on ? "bg-card shadow-sm text-foreground" : "text-muted-foreground"}`;
-  return (
-    <div className="flex gap-0.5 rounded-full bg-muted p-1">
-      <button aria-label="Light mode" className={btn(!dark)} onClick={() => set(false)}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      </button>
-      <button aria-label="Dark mode" className={btn(dark)} onClick={() => set(true)}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-      </button>
-    </div>
-  );
-}
-
 const PLACEHOLDER = [
   "linear-gradient(135deg, oklch(0.45 0.2 260), oklch(0.3 0.15 265))",
   "linear-gradient(135deg, oklch(0.3 0 0), oklch(0.15 0 0))",
@@ -195,8 +178,6 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-[15px] text-muted-foreground">
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-10 bg-linear-to-b from-background to-transparent" />
-      <header className="flex justify-center pt-8"><ThemeToggle /></header>
-
       <div className="mx-auto mt-16 px-4"><Fan tweets={data.tweets} /></div>
 
       <div className="mx-auto mt-14 grid max-w-[1100px] px-4 md:grid-cols-[180px_minmax(0,520px)] md:justify-center md:gap-10 lg:grid-cols-[180px_minmax(0,520px)_180px]">
