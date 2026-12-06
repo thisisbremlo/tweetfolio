@@ -597,7 +597,11 @@ function Index() {
             </ScrollRow>
             )}
 
-            {activeQuery && data.connected && !data.error ? (
+            {data.stale ? (
+              <p className="mt-4 text-xs">Showing the last saved copy — Notion isn’t answering right now.</p>
+            ) : null}
+
+            {activeQuery && data.connected ? (
               <p className="mt-4 text-xs">
                 <span className="text-foreground">{list.length}</span> of {data.tweets.length} posts match “{activeQuery}”
                 {filterSummary ? " in this view" : ""}

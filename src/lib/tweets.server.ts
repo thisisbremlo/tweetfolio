@@ -14,7 +14,15 @@ export type Tweet = {
   media: { type: "photo" | "video"; src: string; poster: string | null; width: number; height: number } | null;
 };
 
-export type TweetsResult = { tweets: Tweet[]; error: string | null; connected: boolean };
+export type TweetsResult = {
+  tweets: Tweet[];
+  error: string | null;
+  connected: boolean;
+  /** True when this is the last good copy because a refresh failed. */
+  stale?: boolean;
+  /** ISO time the served archive was fetched, for the stale notice. */
+  asOf?: string;
+};
 
 /**
  * The archive only shows visual posts: a curated link has to resolve to a photo or a
@@ -183,5 +191,18 @@ export async function fetchTweets(): Promise<TweetsResult> {
     void refresh().catch((e) => console.error(e));
     return cached.result;
   }
-  return refresh();
+  const fresh = await refresh();
+  // A refresh never overwrites a good copy, so a cold start that fails can still fall
+  // back to it: an archive one refresh old beats an empty page. peekArchive re-reads the
+  // module copy rather than the narrowed local, which is null after the cold start.
+  const fallback = peekArchive();
+  if (fresh.error && fallback) {
+    return { ...fallback.result, stale: true, asOf: new Date(fallback.at).toISOString() };
+  }
+  return fresh;
+}
+
+/** Cached copy for tests and diagnostics; a stale read says how old it is. */
+export function peekArchive(): { at: number; result: TweetsResult } | null {
+  return cached ? { at: cached.at, result: cached.result } : null;
 }
