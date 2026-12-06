@@ -861,18 +861,23 @@ function SponsorOverlay({
           <div className="mt-10 border-t border-border pt-8">
             <p className="text-[13px] text-muted-foreground">Write to</p>
             <p className="mt-3 text-[17px] leading-tight font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
-            <div className="mt-5 flex flex-wrap justify-end gap-2">
+            {/* Full width and stacked on a phone: a right-hugging pair left a hand's width of
+                empty sheet beside it and broke onto two ragged lines on the narrowest screens.
+                From sm up it sits inline and right-aligned, where the submit sheet puts its own
+                button. The copy button holds one width in both states, so "Copied" does not
+                slide the primary under the reader's finger. */}
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
               <button
                 type="button"
                 onClick={copy}
-                className="rounded-md bg-muted px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
+                className="w-full rounded-md bg-muted px-3 py-2 text-sm font-medium text-foreground ring-1 ring-border transition hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:min-w-[7.5rem] sm:w-auto sm:py-1.5"
               >
                 {copied ? "Copied" : "Copy address"}
               </button>
               <a
                 href={mailto}
                 onClick={() => track("sponsor_mail", { name: "become one" })}
-                className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
+                className="w-full rounded-md bg-foreground px-3 py-2 text-center text-sm font-medium text-background transition hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden sm:w-auto sm:py-1.5"
               >
                 Open email app
               </a>
