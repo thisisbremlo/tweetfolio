@@ -459,6 +459,58 @@ const PILL =
   "pill inline-flex cursor-pointer items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground hover:-translate-y-0.5 hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
 /** A link inside running text, where the .link-ink rule (it needs a hovered parent) does not apply. */
+/* One sheet, three uses (about, submit, sponsors). Same edges, same padding, same rhythm, so
+ * a reader who has opened one already knows how the next one behaves. */
+const SHEET =
+  "sheet inset-x-0 bottom-0 top-auto h-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:px-10";
+
+/** The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled down. */
+function Grabber() {
+  return (
+    <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-[198px] rounded-full bg-foreground/75" />
+  );
+}
+
+/**
+ * Swiping a sheet down closes it, and a short tug springs back from where the finger left it.
+ * The handlers keep the element they started on, which is why one guard covers all three,
+ * and a drag only starts at the top of the content, so a sheet that scrolls still scrolls.
+ */
+function useSheetDrag(onClose: () => void) {
+  const drag = useRef<{ el: HTMLDivElement; startY: number; dy: number } | null>(null);
+
+  const end = () => {
+    const current = drag.current;
+    if (!current) return;
+    drag.current = null;
+    current.el.style.transform = "";
+    if (current.dy > 96) {
+      onClose();
+      return;
+    }
+    current.el.animate(
+      [{ transform: `translateY(${current.dy}px)` }, { transform: "translateY(0px)" }],
+      { duration: 180, easing: "ease-out" },
+    );
+  };
+
+  return {
+    onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.currentTarget.scrollTop > 0) return;
+      drag.current = { el: event.currentTarget, startY: event.clientY, dy: 0 };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
+      const current = drag.current;
+      if (!current) return;
+      current.dy = Math.max(0, event.clientY - current.startY);
+      current.el.style.transform = `translateY(${current.dy}px)`;
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+  };
+}
+
 const INLINE_LINK =
   "text-foreground underline decoration-foreground decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-[color:var(--link-hover)] hover:decoration-current focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
@@ -467,6 +519,7 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const sheetDrag = useSheetDrag(onClose);
 
   useEffect(() => {
     if (!open) {
@@ -491,8 +544,10 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent
+        hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
-        className="w-[calc(100%-1.5rem)] max-w-[400px] gap-0 rounded-xl border-0 bg-card p-5 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border max-sm:top-[calc(0.75rem+env(safe-area-inset-top))] max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:translate-y-0 max-sm:overflow-y-auto sm:w-full"
+        className={SHEET}
+        {...sheetDrag}
         onOpenAutoFocus={(event) => { event.preventDefault(); inputRef.current?.focus(); }}
         onCloseAutoFocus={(event) => {
           const trigger = returnFocusTo.current;
@@ -501,10 +556,12 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
           trigger.focus();
         }}
       >
+        <Grabber />
+        <div className="mx-auto w-full max-w-[34rem]">
         {sent ? (
           <>
-            <DialogTitle className="text-[15px] font-normal text-foreground">Thanks — your link is ready to send.</DialogTitle>
-            <DialogDescription className="mt-2 text-sm text-muted-foreground">
+            <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">Thanks — your link is ready to send.</DialogTitle>
+                          <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
               Your mail app should have opened with it. If nothing happened,{" "}
               <a href={mailtoFor(link)} className="text-foreground underline underline-offset-2">
                 open it again
@@ -512,14 +569,14 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
               or email it to {SUBMIT_EMAIL}.
             </DialogDescription>
             <div className="mt-5 flex justify-end">
-              <button onClick={onClose} className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 sm:text-xs">Close</button>
+              <button onClick={onClose} className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90">Close</button>
             </div>
           </>
         ) : (
-          <form onSubmit={send} noValidate className="space-y-3">
-            <DialogHeader className="space-y-1 pr-6 text-left">
-              <DialogTitle className="text-[15px] font-normal text-foreground">Submit a post</DialogTitle>
-              <DialogDescription className="text-sm text-muted-foreground">Paste an X post that belongs in the archive.</DialogDescription>
+          <form onSubmit={send} noValidate className="space-y-4">
+            <DialogHeader className="space-y-1 text-left">
+              <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">Submit a post</DialogTitle>
+              <DialogDescription className="text-sm leading-relaxed text-muted-foreground">Paste an X post that belongs in the archive.</DialogDescription>
             </DialogHeader>
             <input
               ref={inputRef}
@@ -536,15 +593,101 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
               spellCheck={false}
               /* 16px on phones: iOS Safari zooms into any focused field smaller than that,
                  and once it is zoomed the centred dialog sits off-screen. */
-              className="w-full rounded-lg bg-muted px-3 py-2 text-base text-foreground outline-hidden placeholder:text-muted-foreground focus:ring-1 focus:ring-ring sm:text-[13px]"
+              className="w-full rounded-lg bg-muted px-3 py-2 text-base text-foreground outline-hidden placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
             />
             {error && <p className="text-xs text-destructive">{error}</p>}
-            <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-[11px]">Reviewed by hand</span>
-              <button type="submit" className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 sm:text-xs">Send link</button>
+              <button type="submit" className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90">Send link</button>
             </div>
           </form>
         )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Sponsors, in the same sheet as everything else: the address is written out, and the two
+ * halves underneath are the two things someone can do with it. The copy button exists
+ * because a mailto: link does nothing at all on a desktop with no mail client configured,
+ * and then the reader has no address to fall back on.
+ */
+function SponsorOverlay({
+  open,
+  onClose,
+  returnFocusTo,
+}: {
+  open: boolean;
+  onClose: () => void;
+  returnFocusTo: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const sheetDrag = useSheetDrag(onClose);
+  const [copied, setCopied] = useState(false);
+  const mailto = `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("Sponsoring tweetfolio")}`;
+
+  useEffect(() => {
+    if (!open) setCopied(false);
+  }, [open]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(SUBMIT_EMAIL);
+      setCopied(true);
+      track("sponsor_copy", { name: "become one" });
+    } catch {
+      // Clipboard access can be refused outright; the address is on screen and selectable.
+      setCopied(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent
+        hideClose
+        overlayClassName="bg-background/70 backdrop-blur-sm"
+        className={SHEET}
+        {...sheetDrag}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          const trigger = returnFocusTo.current;
+          if (!trigger) return;
+          event.preventDefault();
+          trigger.focus();
+        }}
+      >
+        <Grabber />
+        <div className="mx-auto w-full max-w-[34rem]">
+          <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">
+            Sponsor tweetfolio
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-sm leading-relaxed">
+            Say what you make and where it should sit. One address, one person reading it.
+          </DialogDescription>
+          <p className="mt-4 font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
+          <div className="mt-4 flex gap-2">
+            <a
+              href={mailto}
+              onClick={() => track("sponsor_mail", { name: "become one" })}
+              className="flex-1 rounded-lg bg-foreground px-3 py-2 text-center text-sm font-medium text-background transition hover:opacity-90"
+            >
+              Open email app
+            </a>
+            <button
+              type="button"
+              onClick={copy}
+              className="flex-1 rounded-lg bg-muted px-3 py-2 text-sm font-medium text-foreground ring-1 ring-border transition hover:bg-foreground/10"
+            >
+              {copied ? "Copied" : "Copy address"}
+            </button>
+          </div>
+          <p aria-live="polite" className="mt-3 text-xs text-muted-foreground">
+            {copied
+              ? `${SUBMIT_EMAIL} is on your clipboard.`
+              : "If your mail app does not open, copy the address and send it from anywhere."}
+          </p>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -591,41 +734,10 @@ function AboutOverlay({
   onClose: () => void;
   returnFocusTo: React.RefObject<HTMLButtonElement | null>;
 }) {
-  /* The drag keeps the element it started on, so the three handlers need one guard, not
-     two. A drag only starts at the top of the content, so a note that scrolls still scrolls. */
-  const drag = useRef<{ el: HTMLDivElement; startY: number; dy: number } | null>(null);
+  const sheetDrag = useSheetDrag(onClose);
   /* The portrait rides the pointer, so its position lives here the way the list view's
      preview does; null means nothing is hovering and nothing is drawn. */
   const [photo, setPhoto] = useState<{ x: number; y: number } | null>(null);
-
-  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.currentTarget.scrollTop > 0) return;
-    drag.current = { el: event.currentTarget, startY: event.clientY, dy: 0 };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    const current = drag.current;
-    if (!current) return;
-    current.dy = Math.max(0, event.clientY - current.startY);
-    current.el.style.transform = `translateY(${current.dy}px)`;
-  };
-
-  const endDrag = () => {
-    const current = drag.current;
-    if (!current) return;
-    drag.current = null;
-    current.el.style.transform = "";
-    if (current.dy > 96) {
-      onClose();
-      return;
-    }
-    // A short tug springs back from where the finger left it; nothing inline is left behind.
-    current.el.animate(
-      [{ transform: `translateY(${current.dy}px)` }, { transform: "translateY(0px)" }],
-      { duration: 180, easing: "ease-out" },
-    );
-  };
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
@@ -634,11 +746,8 @@ function AboutOverlay({
         overlayClassName="bg-background/70 backdrop-blur-sm"
         /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
            the overlay and a downward swipe are the ways out. */
-        className="sheet inset-x-0 bottom-0 top-auto h-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-10 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
-        onPointerDown={startDrag}
-        onPointerMove={moveDrag}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
+        className={SHEET}
+        {...sheetDrag}
         /* Nothing in the note needs focus on open; leaving it alone keeps the portrait closed
            and the keyboard ring off until someone actually tabs in. */
         onOpenAutoFocus={(event) => event.preventDefault()}
@@ -649,9 +758,7 @@ function AboutOverlay({
           trigger.focus();
         }}
       >
-        {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
-            down without spelling it out. */}
-        <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-[198px] rounded-full bg-foreground/75" />
+        <Grabber />
         {/* No visible title: the sheet only opens when someone asks for it, so a heading over
             the note would be label on a label. It stays in the markup, unrendered, because a
             dialog without an accessible name announces itself as just "dialog". */}
@@ -732,6 +839,7 @@ function Index() {
   const navigate = Route.useNavigate();
   const [submitOpen, setSubmitOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [sponsorOpen, setSponsorOpen] = useState(false);
   const [preview, setPreview] = useState<{ tweet: Tweet; x: number; y: number } | null>(null);
   const [shown, setShown] = useState(PAGE_SIZE);
 
@@ -748,6 +856,7 @@ function Index() {
   }, []);
   const submitTriggerRef = useRef<HTMLButtonElement>(null);
   const aboutTriggerRef = useRef<HTMLButtonElement>(null);
+  const sponsorTriggerRef = useRef<HTMLButtonElement>(null);
   const tag = search.tag ?? "All";
   const cat = search.cat ?? "All";
   const view: View = search.view ?? "grid";
@@ -980,9 +1089,18 @@ function Index() {
             <div>
               <p className="flex items-center gap-2 text-sm">
                 Sponsors{" "}
-                <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className={PILL}>
+                {/* The address inside the sheet, not in the link: a mailto: that opens nothing
+                    leaves the reader with no way to reach anyone. */}
+                <button
+                  ref={sponsorTriggerRef}
+                  onClick={() => {
+                    track("sponsor_open", { source: "intro" });
+                    setSponsorOpen(true);
+                  }}
+                  className={PILL}
+                >
                   become one
-                </a>
+                </button>
               </p>
               <div className="mt-2">{sponsors.map((s) => <SponsorRow key={s.name} s={s} />)}</div>
             </div>
@@ -1270,6 +1388,7 @@ function Index() {
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
 
       <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} returnFocusTo={submitTriggerRef} />
+      <SponsorOverlay open={sponsorOpen} onClose={() => setSponsorOpen(false)} returnFocusTo={sponsorTriggerRef} />
       <AboutOverlay open={aboutOpen} onClose={() => setAboutOpen(false)} returnFocusTo={aboutTriggerRef} />
     </div>
   );

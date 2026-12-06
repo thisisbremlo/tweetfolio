@@ -4,7 +4,19 @@ import { z } from "zod";
 import { recordEvent } from "./events.server";
 
 const eventSchema = z.object({
-  event: z.enum(["filter", "search", "post_click", "sponsor_click", "submit_open", "submit_send"]),
+  event: z.enum([
+    "filter",
+    "search",
+    "post_click",
+    "sponsor_click",
+    /* The sponsor sheet: opened, mail client asked for, address copied. The last two are the
+       pair the sheet exists for, so they are worth counting separately. */
+    "sponsor_open",
+    "sponsor_mail",
+    "sponsor_copy",
+    "submit_open",
+    "submit_send",
+  ]),
   props: z.record(z.string(), z.string().max(80)).default({}),
 });
 
