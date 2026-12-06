@@ -97,3 +97,49 @@ export function matchSnippet(text: string, query: string, maxLength = 140): stri
   const end = start + maxLength;
   return `${start > 0 ? "…" : ""}${clean.slice(start, end).trim()}${end < clean.length ? "…" : ""}`;
 }
+
+export type SnippetPart = { text: string; match: boolean };
+
+/**
+ * The snippet split into runs, with the words the query matched flagged so the card
+ * can bold them. Matching here is case-insensitive only: an accent-insensitive match
+ * still renders, just without the highlight.
+ */
+export function highlightSnippet(text: string, query: string, maxLength = 140): SnippetPart[] {
+  const snippet = matchSnippet(text, query, maxLength);
+  if (!snippet) return [];
+
+  const tokens = queryTokens(query);
+  if (tokens.length === 0) return [{ text: snippet, match: false }];
+
+  const haystack = snippet.toLowerCase();
+  const ranges: { start: number; end: number }[] = [];
+  for (const token of tokens) {
+    let from = 0;
+    for (;;) {
+      const index = haystack.indexOf(token, from);
+      if (index === -1) break;
+      ranges.push({ start: index, end: index + token.length });
+      from = index + token.length;
+    }
+  }
+  if (ranges.length === 0) return [{ text: snippet, match: false }];
+
+  ranges.sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged: { start: number; end: number }[] = [];
+  for (const range of ranges) {
+    const last = merged.at(-1);
+    if (last && range.start <= last.end) last.end = Math.max(last.end, range.end);
+    else merged.push({ ...range });
+  }
+
+  const parts: SnippetPart[] = [];
+  let cursor = 0;
+  for (const { start, end } of merged) {
+    if (start > cursor) parts.push({ text: snippet.slice(cursor, start), match: false });
+    parts.push({ text: snippet.slice(start, end), match: true });
+    cursor = end;
+  }
+  if (cursor < snippet.length) parts.push({ text: snippet.slice(cursor), match: false });
+  return parts;
+}

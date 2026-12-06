@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanSearch, isPostLink, matchSnippet, matchesPost, parseSearch } from "@/lib/filters";
+import { cleanSearch, highlightSnippet, isPostLink, matchSnippet, matchesPost, parseSearch } from "@/lib/filters";
 
 describe("filter search params", () => {
   it("drops values that do not change what is shown", () => {
@@ -154,5 +154,53 @@ describe("matchSnippet", () => {
     expect(snippet).toContain("gamma");
     expect(snippet.endsWith("…")).toBe(false);
     expect(snippet.startsWith("…")).toBe(true);
+  });
+});
+
+describe("highlightSnippet", () => {
+  it("returns nothing for empty text", () => {
+    expect(highlightSnippet("", "anything")).toEqual([]);
+  });
+
+  it("returns the whole snippet unflagged for an empty query", () => {
+    expect(highlightSnippet("hello world", "")).toEqual([{ text: "hello world", match: false }]);
+  });
+
+  it("flags the matched word and nothing else", () => {
+    expect(highlightSnippet("The onboarding flow in Linear is quick", "linear")).toEqual([
+      { text: "The onboarding flow in ", match: false },
+      { text: "Linear", match: true },
+      { text: " is quick", match: false },
+    ]);
+  });
+
+  it("ignores case when flagging", () => {
+    const parts = highlightSnippet("The onboarding flow in Linear is quick", "LINEAR");
+    expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual(["Linear"]);
+  });
+
+  it("flags every word of a multi-word query", () => {
+    const parts = highlightSnippet("The onboarding flow in Linear is quick", "onboarding linear");
+    expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual(["onboarding", "Linear"]);
+  });
+
+  it("flags each repeated occurrence", () => {
+    const parts = highlightSnippet("figma and figma", "figma");
+    expect(parts.filter((part) => part.match)).toHaveLength(2);
+  });
+
+  it("merges overlapping occurrences into one run", () => {
+    expect(highlightSnippet("aaaa", "aa")).toEqual([{ text: "aaaa", match: true }]);
+  });
+
+  it("leaves the snippet unflagged when no word matches", () => {
+    expect(highlightSnippet("hello world", "zzz")).toEqual([{ text: "hello world", match: false }]);
+  });
+
+  it("always joins back to the snippet it renders", () => {
+    const text = "one two three four five six seven eight nine ten";
+    const parts = highlightSnippet(text, "seven", 20);
+    expect(parts.map((part) => part.text).join("")).toBe(matchSnippet(text, "seven", 20));
+    expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual(["seven"]);
   });
 });

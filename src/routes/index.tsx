@@ -5,7 +5,16 @@ import { sponsors, type Sponsor } from "@/lib/sponsors";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
-import { cleanSearch, isPostLink, matchSnippet, matchesPost, parseSearch, type Search, type View } from "@/lib/filters";
+import {
+  cleanSearch,
+  highlightSnippet,
+  isPostLink,
+  matchesPost,
+  parseSearch,
+  type Search,
+  type SnippetPart,
+  type View,
+} from "@/lib/filters";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -115,7 +124,7 @@ function SponsorCard({ s }: { s: Sponsor }) {
   );
 }
 
-function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?: string }) {
+function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?: SnippetPart[] }) {
   const ref = useRef<HTMLVideoElement>(null);
   const m = t.media;
 
@@ -169,7 +178,19 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
         <span className="min-w-0 truncate text-foreground">{t.authorName}</span>
         <span className="ml-auto shrink-0 font-mono text-[11px]">{fmt(t.date)}</span>
       </div>
-      {snippet ? <p className="mt-1 line-clamp-2 px-0.5 text-[12px] leading-snug">{snippet}</p> : null}
+      {snippet?.length ? (
+        <p className="mt-1 line-clamp-2 px-0.5 text-[12px] leading-snug">
+          {snippet.map((part, index) =>
+            part.match ? (
+              <strong key={index} className="font-semibold text-foreground">
+                {part.text}
+              </strong>
+            ) : (
+              part.text
+            ),
+          )}
+        </p>
+      ) : null}
     </a>
   );
 }
@@ -337,7 +358,7 @@ function Index() {
       <Card
         key={t.id}
         t={t}
-        snippet={activeQuery && t.media ? matchSnippet(t.text, activeQuery) : ""}
+        snippet={activeQuery && t.media ? highlightSnippet(t.text, activeQuery) : []}
         onOpen={() => track("post_click", { id: t.id, tag, cat })}
       />,
     );
