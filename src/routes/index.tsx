@@ -137,7 +137,7 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
         style={{ height: mediaHeight }}
       />
       <p className="mt-2 flex items-center justify-between gap-2 px-1 pb-0.5 text-[11px]">
-        <span className="truncate text-foreground">{tweet.authorName}</span>
+        <span className="min-w-0 truncate text-foreground">{tweet.authorName}</span>
         <span className="shrink-0 font-mono">{fmt(tweet.date)}</span>
       </p>
     </div>
@@ -175,7 +175,7 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
             <span className="flex items-center gap-1 text-[13px] text-foreground">Open on X<ArrowUpRightIcon /></span>
           </div>
         </div>
-        <h3 className="mt-3 truncate px-1 text-lg text-foreground">{t.authorName}</h3>
+        {t.authorName ? <h3 className="mt-3 truncate px-1 text-lg text-foreground">{t.authorName}</h3> : null}
       </a>
     );
   }
@@ -392,6 +392,11 @@ function Index() {
   const searchRef = useRef<HTMLInputElement>(null);
   const pushedQuery = useRef(urlQuery);
 
+  // A query or filter change re-orders the rows under a stationary pointer.
+  useEffect(() => {
+    setPreview(null);
+  }, [query, tag, cat, view]);
+
   const commit = (next: Search) => {
     void navigate({ to: "/", replace: true, search: cleanSearch(next) });
   };
@@ -554,27 +559,30 @@ function Index() {
               )
             ) : view === "list" ? (
               <ul className="mt-8 pb-32">
-                {list.map((t) => (
-                  <li key={t.id}>
-                    <a
-                      href={t.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => track("post_click", { id: t.id, tag, cat, view: "list" })}
-                      onMouseEnter={t.degraded || !t.media ? undefined : (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY })}
-                      onMouseMove={t.degraded || !t.media ? undefined : (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev))}
-                      onMouseLeave={t.degraded || !t.media ? undefined : () => setPreview(null)}
-                      onFocus={() => setPreview(null)}
-                      className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
-                    >
-                      <span className="min-w-0 truncate text-[17px]">
-                        <span className="text-foreground">{t.degraded ? "Preview unavailable" : t.authorName}</span>
-                        {t.degraded ? null : <span className="text-muted-foreground">{"  "}{t.text}</span>}
-                      </span>
-                      <span className="shrink-0 font-mono text-xs">{fmt(t.date)}</span>
-                    </a>
-                  </li>
-                ))}
+                {list.map((t) => {
+                  const canPreview = !t.degraded && t.media !== null;
+                  return (
+                    <li key={t.id}>
+                      <a
+                        href={t.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => track("post_click", { id: t.id, tag, cat, view: "list" })}
+                        onMouseEnter={canPreview ? (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY }) : undefined}
+                        onMouseMove={canPreview ? (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)) : undefined}
+                        onMouseLeave={canPreview ? () => setPreview(null) : undefined}
+                        onFocus={() => setPreview(null)}
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
+                      >
+                        <span className="min-w-0 truncate text-[17px]">
+                          <span className="text-foreground">{t.degraded ? "Preview unavailable" : t.authorName}</span>
+                          {t.degraded ? null : <span className="text-muted-foreground">{"  "}{t.text}</span>}
+                        </span>
+                        <span className="shrink-0 font-mono text-xs">{fmt(t.date)}</span>
+                      </a>
+                    </li>
+                  );
+                })}
               </ul>
             ) : null}
           </div>

@@ -15,7 +15,7 @@ export type Placement = {
 };
 
 /** The panel box itself. */
-export const PREVIEW_WIDTH = 300;
+const PREVIEW_WIDTH = 300;
 /** Caption row plus the panel's p-2 padding, measured in the browser at 43–44px. */
 export const PREVIEW_CHROME = 44;
 
@@ -45,11 +45,12 @@ export function placePreview(input: {
   if (availableWidth < MIN_WIDTH) return hidden;
 
   const width = Math.min(PREVIEW_WIDTH, availableWidth);
-  const left = toRight ? x + GAP : Math.max(PAD, x - GAP - width);
+  const left = toRight ? x + GAP : x - GAP - width;
 
   // Then vertically: natural media height, capped, and shrunk to the taller gap so a
   // portrait clip on a phone still leaves the pointer uncovered.
-  const natural = media.width > 0 ? Math.round((width - IMAGE_INSET) * (media.height / media.width)) : MIN_MEDIA;
+  const natural =
+    media.width > 0 ? Math.round((width - IMAGE_INSET) * (media.height / media.width)) : MIN_MEDIA;
   let mediaHeight = Math.min(MAX_MEDIA, Math.max(MIN_MEDIA, natural));
   const spaceBelow = vh - PAD - (y + GAP);
   const spaceAbove = y - GAP - PAD;
@@ -60,19 +61,9 @@ export function placePreview(input: {
   }
   const height = mediaHeight + PREVIEW_CHROME;
 
-  const top = height <= spaceBelow
-    ? y + GAP
-    : height <= spaceAbove
-      ? y - GAP - height
-      : spaceBelow >= spaceAbove
-        ? Math.min(y + GAP, Math.max(PAD, vh - PAD - height))
-        : Math.max(PAD, y - GAP - height);
+  // The shrink above guarantees the panel fits on the taller side, so one comparison
+  // decides it: below the pointer, or above it.
+  const top = height <= spaceBelow ? y + GAP : y - GAP - height;
 
-  return {
-    left,
-    top: Math.max(PAD, Math.min(top, vh - PAD - height)),
-    width,
-    mediaHeight,
-    visible: true,
-  };
+  return { left, top, width, mediaHeight, visible: true };
 }
