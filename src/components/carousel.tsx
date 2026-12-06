@@ -1,0 +1,122 @@
+import { useEffect, useRef, useState } from "react";
+
+import { Img } from "@/components/media";
+import type { PreviewMedia } from "@/lib/preview-record";
+
+/**
+ * A post that carries several pictures, turned on its own.
+ *
+ * Two rules live here rather than in the card that draws it, because both are easy to get wrong and
+ * hard to notice:
+ *
+ * 1. The index belongs to the pictures in hand. React reuses a card component for whatever post
+ *    lands in the same slot, so a carousel that was on its fourth picture would otherwise keep
+ *    index 3 on a post with two, and the frame would draw nothing at all. The index is therefore
+ *    clamped while rendering, and reset whenever the picture list changes.
+ * 2. It only turns while it is on screen. A wall of a hundred cards must not run a hundred
+ *    intervals into a viewport none of them are in; the observer switches the turn on and off.
+ *
+ * Reduced motion means no turning at all: the first picture stays and the lines sit still.
+ */
+export const CAROUSEL_MS = 5200;
+
+/** Where the carousel may point: always one of the pictures this post actually has. */
+export function activeIndex(index: number, count: number): number {
+  if (count <= 0) return 0;
+  return Math.min(Math.max(index, 0), count - 1);
+}
+
+/**
+ * The carousel's progress: one line per picture, side by side, the active one filling over its
+ * turn and the ones behind it full. A line, not a counter, because the reader should see at a
+ * glance how much is left to look at.
+ */
+function CarouselLines({ count, active, running }: { count: number; active: number; running: boolean }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-2 top-2 flex gap-1 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+      {Array.from({ length: count }, (_, index) => (
+        <span key={index} className="h-[3px] flex-1 overflow-hidden rounded-full bg-foreground/30">
+          {/* The key carries whether the carousel is running: when it starts, the active line is
+              mounted fresh, so it restarts from zero together with the timer instead of finishing
+              early while the card was off screen. */}
+          <span
+            key={`${index}-${index === active ? (running ? "run" : "idle") : "still"}`}
+            className="block h-full origin-left rounded-full bg-foreground"
+            style={
+              index < active
+                ? { width: "100%" }
+                : index === active && running
+                  ? { animation: `carousel-line ${CAROUSEL_MS}ms linear forwards` }
+                  : { width: "0%" }
+            }
+          />
+        </span>
+      ))}
+      <span className="sr-only">
+        {active + 1} of {count}
+      </span>
+    </div>
+  );
+}
+
+export function Carousel({ items, alt, ms = CAROUSEL_MS }: { items: PreviewMedia[]; alt: string; ms?: number }) {
+  const [index, setIndex] = useState(0);
+  const [inView, setInView] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const count = items.length;
+  const active = activeIndex(index, count);
+  // The pictures themselves, not the post's id: this is a different set of pictures, start over.
+  const signature = items.map((item) => item.src).join("\n");
+
+  useEffect(() => {
+    setIndex(0);
+  }, [signature]);
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      // No observer (an old browser, or a test that did not provide one): showing every picture in
+      // turn is still better than a frame that never moves.
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => setInView(entries.some((entry) => entry.isIntersecting)), {
+      threshold: 0.25,
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [signature]);
+
+  const running = inView && count > 1;
+  useEffect(() => {
+    if (!running) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), ms);
+    return () => window.clearInterval(timer);
+  }, [running, count, ms]);
+
+  const frame = items[0];
+  return (
+    /* The frame is sized by the first picture and later ones fill it, so the wall keeps its rhythm
+     * instead of every slide changing the card's height. */
+    <div
+      ref={frameRef}
+      className="relative"
+      style={frame ? { aspectRatio: `${frame.width} / ${frame.height}` } : undefined}
+    >
+      {items.map((item, position) => (
+        <Img
+          key={item.src}
+          src={item.src}
+          alt={position === 0 ? alt : ""}
+          loading={position === 0 ? "eager" : "lazy"}
+          data-active={position === active || undefined}
+          className={`block h-full w-full object-cover transition-opacity duration-500 ${
+            position === active ? "opacity-100" : "absolute inset-0 opacity-0"
+          }`}
+        />
+      ))}
+      <CarouselLines count={count} active={active} running={running} />
+    </div>
+  );
+}

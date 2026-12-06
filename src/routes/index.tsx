@@ -36,6 +36,7 @@ import signatureArt from "@/assets/signature.svg?raw";
  * changes, which restarts the signature's draw-in every time the note re-renders (and it
  * re-renders on every pointer move). */
 const SIGNATURE_HTML = { __html: signatureArt };
+import { Carousel } from "@/components/carousel";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -129,42 +130,6 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
   );
 }
 
-/** How long one picture of a carousel is shown before the next takes its place. */
-const CAROUSEL_MS = 5200;
-
-/**
- * The carousel's progress: one line per picture, side by side, the active one filling over its
- * turn and the ones behind it full. A line, not a counter, because the reader should see at a
- * glance how much is left to look at.
- */
-function CarouselLines({ count, active, running }: { count: number; active: number; running: boolean }) {
-  return (
-    <div className="pointer-events-none absolute inset-x-2 top-2 flex gap-1 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
-      {Array.from({ length: count }, (_, index) => (
-        <span key={index} className="h-[3px] flex-1 overflow-hidden rounded-full bg-foreground/30">
-          {/* The key carries whether the carousel is running: when it starts, the active line is
-              mounted fresh, so it restarts from zero together with the timer instead of finishing
-              early while the card was off screen. */}
-          <span
-            key={`${index}-${index === active ? (running ? "run" : "idle") : "still"}`}
-            className="block h-full origin-left rounded-full bg-foreground"
-            style={
-              index < active
-                ? { width: "100%" }
-                : index === active && running
-                  ? { animation: `carousel-line ${CAROUSEL_MS}ms linear forwards` }
-                  : { width: "0%" }
-            }
-          />
-        </span>
-      ))}
-      <span className="sr-only">
-        {active + 1} of {count}
-      </span>
-    </div>
-  );
-}
-
 function Card({
   t,
   onOpen,
@@ -194,46 +159,6 @@ function Card({
   );
   const ref = useRef<HTMLVideoElement>(null);
   const m = t.media;
-
-  /* A carousel turns on its own, one picture per CAROUSEL_MS, and starts again after the last.
-   *
-   * Two things keep it honest. The index is clamped to the post in hand, because React reuses this
-   * component for whatever card is next in the same slot: an index of 3 arriving at a post with two
-   * pictures would leave the frame empty. And it only turns while the card is on screen — a wall of
-   * a hundred cards must not run a hundred timers into a hidden viewport. Reduced motion means no
-   * turning at all: the first picture stays and the lines sit still. */
-  const [index, setIndex] = useState(0);
-  const [inView, setInView] = useState(false);
-  const frameRef = useRef<HTMLDivElement>(null);
-  const count = t.items.length;
-  const active = count > 0 ? Math.min(index, count - 1) : 0;
-
-  // A reused card may be handed a different post: its carousel starts at the first picture.
-  useEffect(() => {
-    setIndex(0);
-  }, [t.id]);
-
-  useEffect(() => {
-    const el = frameRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setInView(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
-      { threshold: 0.25 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [t.id]);
-
-  const running = inView && count > 1;
-  useEffect(() => {
-    if (!running) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), CAROUSEL_MS);
-    return () => window.clearInterval(timer);
-  }, [running, count]);
 
   // Muted autoplay while a clip is on screen: touch devices have no hover to start it.
   useEffect(() => {
@@ -300,20 +225,7 @@ function Card({
           ) : t.items.length > 1 ? (
             /* The frame is sized by the first picture and later ones fill it, so the wall keeps
              * its rhythm instead of every slide changing the card's height. */
-            <div ref={frameRef} className="relative" style={{ aspectRatio: `${m.width} / ${m.height}` }}>
-              {t.items.map((item, position) => (
-                <Img
-                  key={item.src}
-                  src={item.src}
-                  alt={position === 0 ? t.text.slice(0, 80) : ""}
-                  loading={position === 0 ? "eager" : "lazy"}
-                  className={`block h-full w-full object-cover transition-opacity duration-500 ${
-                    position === active ? "opacity-100" : "absolute inset-0 opacity-0"
-                  }`}
-                />
-              ))}
-              <CarouselLines count={count} active={active} running={running} />
-            </div>
+            <Carousel items={t.items} alt={t.text.slice(0, 80)} />
           ) : (
             <Img src={m.src} alt={t.text.slice(0, 80)} loading="lazy" className="block w-full" style={{ aspectRatio: `${m.width} / ${m.height}` }} />
           )

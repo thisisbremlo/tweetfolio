@@ -1,0 +1,114 @@
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { CAROUSEL_MS, Carousel, activeIndex } from "@/components/carousel";
+import type { PreviewMedia } from "@/lib/preview-record";
+
+const photo = (name: string): PreviewMedia => ({
+  type: "photo",
+  src: `https://cdn.example/${name}.jpg`,
+  poster: null,
+  width: 4,
+  height: 3,
+});
+
+const four = [photo("a"), photo("b"), photo("c"), photo("d")];
+
+/**
+ * jsdom has no IntersectionObserver. This stands in for it and lets a test say whether the frame is
+ * on screen, which is the only thing the carousel asks it.
+ */
+class FakeIntersectionObserver {
+  static instances: FakeIntersectionObserver[] = [];
+  private callback: IntersectionObserverCallback;
+
+  constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback;
+    FakeIntersectionObserver.instances.push(this);
+  }
+
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+
+  report(isIntersecting: boolean) {
+    this.callback([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+  }
+}
+
+const latest = () => {
+  const observer = FakeIntersectionObserver.instances.at(-1);
+  if (!observer) throw new Error("the carousel never observed its frame");
+  return observer;
+};
+
+/** The picture currently on show, by its source. */
+const showing = (container: HTMLElement) =>
+  container.querySelector("img[data-active]")?.getAttribute("src") ?? null;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  FakeIntersectionObserver.instances = [];
+  Object.defineProperty(globalThis, "IntersectionObserver", {
+    writable: true,
+    configurable: true,
+    value: FakeIntersectionObserver,
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  Reflect.deleteProperty(globalThis, "IntersectionObserver");
+});
+
+describe("activeIndex", () => {
+  it("never points past the pictures in hand", () => {
+    expect(activeIndex(3, 2)).toBe(1);
+    expect(activeIndex(2, 4)).toBe(2);
+    expect(activeIndex(-1, 4)).toBe(0);
+    expect(activeIndex(0, 0)).toBe(0);
+  });
+});
+
+describe("Carousel", () => {
+  it("clamps and resets when the card is handed a post with fewer pictures", () => {
+    const { container, rerender } = render(<Carousel items={four} alt="" />);
+    act(() => latest().report(true));
+    act(() => vi.advanceTimersByTime(CAROUSEL_MS * 3));
+    expect(showing(container)).toBe(four[3]?.src);
+
+    // The same component, a different post: two pictures instead of four.
+    rerender(<Carousel items={[photo("x"), photo("y")]} alt="" />);
+    expect(showing(container)).toBe("https://cdn.example/x.jpg");
+  });
+
+  it("does not turn while the card is off screen, and starts when it arrives", () => {
+    const { container } = render(<Carousel items={four} alt="" />);
+    act(() => latest().report(false));
+
+    act(() => vi.advanceTimersByTime(CAROUSEL_MS * 4));
+    expect(showing(container)).toBe(four[0]?.src);
+
+    act(() => latest().report(true));
+    act(() => vi.advanceTimersByTime(CAROUSEL_MS));
+    expect(showing(container)).toBe(four[1]?.src);
+  });
+
+  it("stops turning when it leaves the screen again", () => {
+    const { container } = render(<Carousel items={four} alt="" />);
+    act(() => latest().report(true));
+    act(() => vi.advanceTimersByTime(CAROUSEL_MS));
+    expect(showing(container)).toBe(four[1]?.src);
+
+    act(() => latest().report(false));
+    act(() => vi.advanceTimersByTime(CAROUSEL_MS * 3));
+    expect(showing(container)).toBe(four[1]?.src);
+  });
+
+  it("draws one progress line per picture", () => {
+    const { container } = render(<Carousel items={four} alt="" />);
+    act(() => latest().report(true));
+    expect(container.querySelectorAll(".rounded-full.h-\\[3px\\]").length).toBe(4);
+  });
+});
