@@ -1371,9 +1371,9 @@ function Index() {
   ].filter(Boolean).join(" and ");
 
   const trending = new Set(data.trending);
-  // Filters narrow the archive; the query then ranks what is left, so the post that best
-  // answers it comes first. Without a query the reader's order decides, and the default is
-  // still the curator's own order.
+  // Filters narrow the archive and a query keeps only what it matches. Relevance ranks those
+  // hits unless the reader has picked an order. Without a query the order decides, and the
+  // default is still the curator's own.
   const filtered = archive.filter(
     (t) =>
       (tag === "All" || t.tags.includes(tag)) &&
@@ -1381,12 +1381,23 @@ function Index() {
       (!shelfOn || shelfSet.has(t.id)) &&
       matchesAuthor(t, author),
   );
-  const list = activeQuery
+  // A chosen order wins over relevance: the menu says which order the list is in, and it should
+  // not say that while the list is in another one. Relevance is what a query falls back to.
+  const hits = activeQuery
     ? filtered
         .map((t) => ({ t, score: scorePost(activeQuery, t) }))
         .filter(({ score }) => score > 0)
-        .sort((a, b) => b.score - a.score || (b.t.date ?? "").localeCompare(a.t.date ?? ""))
-        .map(({ t }) => t)
+    : null;
+  const list = hits
+    ? sort
+      ? orderPosts(
+          hits.map(({ t }) => t),
+          sort,
+          trending,
+        )
+      : hits
+          .sort((a, b) => b.score - a.score || (b.t.date ?? "").localeCompare(a.t.date ?? ""))
+          .map(({ t }) => t)
     : orderPosts(filtered, sort, trending);
 
   const visible = list.slice(0, shown);
@@ -1497,7 +1508,7 @@ function Index() {
                       <div
                         role="menu"
                         aria-label="Order"
-                        className="absolute right-0 top-8 z-30 w-40 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]"
+                        className="absolute right-0 top-8 z-30 w-44 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]"
                       >
                         {SORT_OPTIONS.map((option) => {
                           const chosen = (sort ?? "curated") === option.value;

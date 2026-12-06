@@ -1,5 +1,10 @@
 export type View = "grid" | "list";
-export type Sort = "newest" | "trending";
+export type Sort = "newest" | "oldest" | "author-az" | "author-za" | "featured" | "trending";
+
+/** Every order a URL may carry. The curator's own order is the absence of one, not a value. */
+const SORTS: readonly string[] = ["newest", "oldest", "author-az", "author-za", "featured", "trending"];
+
+const isSort = (value: unknown): value is Sort => typeof value === "string" && SORTS.includes(value);
 import { parseShelf, shelfParam } from "./shelf";
 
 export type Search = {
@@ -26,7 +31,7 @@ export function cleanSearch(search: Search): Search {
   if (search.q) out.q = search.q;
   if (search.view === "list") out.view = "list";
   // The curator's own order is the default, so it never needs to be in the URL.
-  if (search.sort === "newest" || search.sort === "trending") out.sort = search.sort;
+  if (isSort(search.sort)) out.sort = search.sort;
   const author = cleanAuthor(search.author ?? "");
   if (author) out.author = author;
   const shelf = parseShelf(search.shelf);
@@ -44,14 +49,19 @@ export function parseSearch(raw: Record<string, unknown>): Search {
     shelf: readString(raw["shelf"]),
     author: readString(raw["author"]),
   });
-  if (raw["sort"] === "newest" || raw["sort"] === "trending") parsed.sort = raw["sort"];
+  if (isSort(raw["sort"])) parsed.sort = raw["sort"];
   return parsed;
 }
 
-/** What the search bar's order control offers, in the order it shows them. */
+/** What the search bar's order control offers: the default first, then the two ways through the
+ *  timeline, the two ways through the names, and the two marks the curator keeps. */
 export const SORT_OPTIONS: { value: Sort | "curated"; label: string }[] = [
-  { value: "curated", label: "Curated order" },
+  { value: "curated", label: "Created order" },
   { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "author-az", label: "Author A–Z" },
+  { value: "author-za", label: "Author Z–A" },
+  { value: "featured", label: "Featured first" },
   { value: "trending", label: "Trending first" },
 ];
 
@@ -67,22 +77,54 @@ export function matchesAuthor(post: { authorHandle: string }, author: string): b
   return post.authorHandle.toLowerCase() === wanted;
 }
 
-export type SortablePost = { id: string; date: string | null };
+export type SortablePost = { id: string; date: string | null; authorName?: string; featured?: boolean };
+
+/** Names sort the way people read them, not the way bytes compare: case and accents ignored. */
+const NAME_ORDER = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
 /**
- * Reorders the archive. "newest" puts the most recent post first and undated ones last;
- * "trending" lifts today's marked posts to the top, each group keeping its own order.
- * Without a sort the archive keeps the curator's order — which is the reason to call it
- * curated, so that stays the default.
+ * A post without a date has no place on a timeline, so it goes last whichever way the timeline
+ * runs — at the top of "Oldest first" it would read as the oldest post in the archive.
+ */
+function byDate<T extends SortablePost>(direction: 1 | -1) {
+  return (a: T, b: T): number => {
+    const left = a.date ?? "";
+    const right = b.date ?? "";
+    if (!left || !right) return left ? -1 : right ? 1 : 0;
+    return direction * left.localeCompare(right);
+  };
+}
+
+/** The same rule for names: a post whose author we could not read from Notion goes last. */
+function byAuthor<T extends SortablePost>(direction: 1 | -1) {
+  return (a: T, b: T): number => {
+    const left = (a.authorName ?? "").trim();
+    const right = (b.authorName ?? "").trim();
+    if (!left || !right) return left ? -1 : right ? 1 : 0;
+    return direction * NAME_ORDER.compare(left, right);
+  };
+}
+
+/**
+ * Reorders the archive. Timeline and name orders end with the undated or unnamed posts; the two
+ * curator's marks — featured, trending — lift their group to the top and leave everything else
+ * in creation order. Ties keep their creation order too, because a stable sort leaves them alone.
+ * Without a sort the archive keeps that creation order, which is why it is in the menu as one.
  */
 export function orderPosts<T extends SortablePost>(
   posts: T[],
   sort: Sort | undefined,
   trending: ReadonlySet<string>,
 ): T[] {
-  if (sort === "newest") return [...posts].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  if (sort === "newest") return [...posts].sort(byDate(-1));
+  if (sort === "oldest") return [...posts].sort(byDate(1));
+  if (sort === "author-az") return [...posts].sort(byAuthor(1));
+  if (sort === "author-za") return [...posts].sort(byAuthor(-1));
   if (sort === "trending") {
     return [...posts.filter((post) => trending.has(post.id)), ...posts.filter((post) => !trending.has(post.id))];
+  }
+  if (sort === "featured") {
+    return [...posts.filter((post) => post.featured === true), ...posts.filter((post) => post.featured !== true)];
   }
   return posts;
 }
