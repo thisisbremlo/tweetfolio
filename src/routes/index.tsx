@@ -595,7 +595,9 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
             </DialogHeader>
             {/* The same field as the search bar, because it is the same act: paste, look,
                 send. 16px on phones so iOS does not zoom the sheet off-screen. */}
-            <label className="flex items-center gap-2 rounded-lg bg-muted py-2 pl-3 pr-3">
+            {/* The search bar's tone inverted: on the page the field sits lighter than the
+                ground, inside the sheet it has to sink into it or it disappears. */}
+            <label className="flex items-center gap-2 rounded-lg bg-background py-2 pl-3 pr-3">
               <GlobeIcon size={16} className="text-muted-foreground" />
               <input
                 ref={inputRef}
