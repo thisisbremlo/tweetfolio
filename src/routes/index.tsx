@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Img, Video } from "@/components/media";
+import { BehanceIcon, GithubIcon, LinkedinIcon, XIcon } from "@/components/brand-icons";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import { ArrowUpRightIcon, GlobeIcon, GridIcon, HeartIcon, ListIcon, SearchIcon, SortIcon } from "@/components/icons";
@@ -445,6 +446,20 @@ const LEGAL_LINKS = [
 
 const YEAR = new Date().getFullYear();
 
+/* The profiles and the other things he builds. They live in the note rather than in a nav:
+ * one page, one person, and these are the exits that matter. */
+const SOCIALS = [
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/benjamin-michael-bremer/", Icon: LinkedinIcon },
+  { label: "Behance", href: "https://www.behance.net/bremlo", Icon: BehanceIcon },
+  { label: "GitHub", href: "https://github.com/thisisbremlo", Icon: GithubIcon },
+  { label: "X", href: "https://x.com/bremlo_", Icon: XIcon },
+] as const;
+
+const PROJECTS = [
+  { name: "savault.de", href: "https://savault.de", icon: "/projects/savault.png" },
+  { name: "studenta.bremlo.uk", href: "https://studenta.bremlo.uk/", icon: "/projects/studenta.png" },
+] as const;
+
 /** The hand-off to the owner's inbox. Kept as a value so the sent state can offer the
  *  same mailto again on a phone, where the first navigation out of Safari sometimes
  *  bounces back without anything opening. */
@@ -467,7 +482,7 @@ const SHEET =
 /** The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled down. */
 function Grabber() {
   return (
-    <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-[198px] rounded-full bg-foreground/75" />
+    <span aria-hidden="true" className="mx-auto mb-6 block h-1 w-[198px] rounded-full bg-foreground/75" />
   );
 }
 
@@ -578,26 +593,28 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
               <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">Submit a post</DialogTitle>
               <DialogDescription className="text-sm leading-relaxed text-muted-foreground">Paste an X post that belongs in the archive.</DialogDescription>
             </DialogHeader>
-            <input
-              ref={inputRef}
-              value={link}
-              onChange={(e) => { setLink(e.target.value); setError(""); }}
-              type="url"
-              inputMode="url"
-              enterKeyHint="send"
-              placeholder="https://x.com/name/status/…"
-              aria-label="Post link"
-              autoComplete="off"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              /* 16px on phones: iOS Safari zooms into any focused field smaller than that,
-                 and once it is zoomed the centred dialog sits off-screen. */
-              className="w-full rounded-lg bg-muted px-3 py-2 text-base text-foreground outline-hidden placeholder:text-muted-foreground focus:ring-1 focus:ring-ring"
-            />
+            {/* The same field as the search bar, because it is the same act: paste, look,
+                send. 16px on phones so iOS does not zoom the sheet off-screen. */}
+            <label className="flex items-center gap-2 rounded-lg bg-muted py-2 pl-3 pr-3">
+              <GlobeIcon size={16} className="text-muted-foreground" />
+              <input
+                ref={inputRef}
+                value={link}
+                onChange={(e) => { setLink(e.target.value); setError(""); }}
+                type="url"
+                inputMode="url"
+                enterKeyHint="send"
+                placeholder="https://x.com/name/status/…"
+                aria-label="Post link"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="w-full min-w-0 bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground"
+              />
+            </label>
             {error && <p className="text-xs text-destructive">{error}</p>}
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px]">Reviewed by hand</span>
+            <div className="flex justify-end">
               <button type="submit" className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90">Send link</button>
             </div>
           </form>
@@ -670,23 +687,75 @@ function SponsorOverlay({
             <a
               href={mailto}
               onClick={() => track("sponsor_mail", { name: "become one" })}
-              className="flex-1 rounded-lg bg-foreground px-3 py-2 text-center text-sm font-medium text-background transition hover:opacity-90"
+              className="flex-1 rounded-md bg-foreground px-3 py-1.5 text-center text-sm font-medium text-background transition hover:opacity-90"
             >
               Open email app
             </a>
             <button
               type="button"
               onClick={copy}
-              className="flex-1 rounded-lg bg-muted px-3 py-2 text-sm font-medium text-foreground ring-1 ring-border transition hover:bg-foreground/10"
+              className="flex-1 rounded-md bg-muted px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition hover:bg-foreground/10"
             >
               {copied ? "Copied" : "Copy address"}
             </button>
           </div>
-          <p aria-live="polite" className="mt-3 text-xs text-muted-foreground">
-            {copied
-              ? `${SUBMIT_EMAIL} is on your clipboard.`
-              : "If your mail app does not open, copy the address and send it from anywhere."}
+          {/* Announced, not printed: the button label already says it happened. */}
+          <p aria-live="polite" className="sr-only">
+            {copied ? `${SUBMIT_EMAIL} is on your clipboard.` : ""}
           </p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * The legal pages, one click from the intro. The footer has the same links, but a footer under
+ * an endless archive is a place nobody arrives at, and in Germany the Impressum has to be
+ * reachable at any time. Hence a sheet, not a scroll target.
+ */
+function LegalOverlay({
+  open,
+  onClose,
+  returnFocusTo,
+}: {
+  open: boolean;
+  onClose: () => void;
+  returnFocusTo: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const sheetDrag = useSheetDrag(onClose);
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent
+        hideClose
+        overlayClassName="bg-background/70 backdrop-blur-sm"
+        className={SHEET}
+        {...sheetDrag}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={(event) => {
+          const trigger = returnFocusTo.current;
+          if (!trigger) return;
+          event.preventDefault();
+          trigger.focus();
+        }}
+      >
+        <Grabber />
+        <div className="mx-auto w-full max-w-[34rem]">
+          <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">Legal</DialogTitle>
+          <DialogDescription className="mt-2 text-sm leading-relaxed">
+            tweetfolio is an archive of links. Every post stays on X and belongs to the person who
+            made it.
+          </DialogDescription>
+          <ul className="mt-5 space-y-3">
+            {LEGAL_LINKS.map((link) => (
+              <li key={link.href}>
+                <a href={link.href} className={INLINE_LINK}>
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </DialogContent>
     </Dialog>
@@ -817,9 +886,44 @@ function AboutOverlay({
             </span>
           </DialogDescription>
         </div>
+        <div className="mx-auto mt-8 w-full max-w-[34rem]">
+          <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground">Elsewhere</h3>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {SOCIALS.map(({ label, href, Icon }) => (
+              <li key={href}>
+                <a href={href} target="_blank" rel="noreferrer" className={PILL}>
+                  <Icon size={13} />
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="mx-auto mt-7 w-full max-w-[34rem]">
+          <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground">Other projects</h3>
+          <ul className="mt-2">
+            {PROJECTS.map((project) => (
+              <li key={project.href}>
+                {/* The site's own favicon, the same way the sponsor rows introduce themselves. */}
+                <a
+                  href={project.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-card/70"
+                >
+                  <Img src={project.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
+                  <span className="min-w-0 truncate text-foreground link-ink">{project.name}</span>
+                  <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
         {/* The note closes with the handwriting itself, inlined rather than linked so there is
             no file to right-click, save or open on its own. */}
-        <div className="mx-auto mt-6 flex w-full max-w-[34rem] justify-start">
+        <div className="mx-auto mt-7 flex w-full max-w-[34rem] justify-start">
           <span
             role="img"
             aria-label="Benjamin's signature"
@@ -840,6 +944,7 @@ function Index() {
   const [submitOpen, setSubmitOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [sponsorOpen, setSponsorOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
   const [preview, setPreview] = useState<{ tweet: Tweet; x: number; y: number } | null>(null);
   const [shown, setShown] = useState(PAGE_SIZE);
 
@@ -857,6 +962,7 @@ function Index() {
   const submitTriggerRef = useRef<HTMLButtonElement>(null);
   const aboutTriggerRef = useRef<HTMLButtonElement>(null);
   const sponsorTriggerRef = useRef<HTMLButtonElement>(null);
+  const legalTriggerRef = useRef<HTMLButtonElement>(null);
   const tag = search.tag ?? "All";
   const cat = search.cat ?? "All";
   const view: View = search.view ?? "grid";
@@ -1079,6 +1185,11 @@ function Index() {
                     archive deserves, and the voice is one click away. */}
                 <button ref={aboutTriggerRef} onClick={() => setAboutOpen(true)} className={PILL}>
                   about
+                </button>
+                {/* One click from the first screen: a footer under an endless list is not
+                    "ständig verfügbar" in the sense the Impressum rule means. */}
+                <button ref={legalTriggerRef} onClick={() => setLegalOpen(true)} className={PILL}>
+                  legal
                 </button>
               </p>
             </div>
@@ -1389,6 +1500,7 @@ function Index() {
 
       <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} returnFocusTo={submitTriggerRef} />
       <SponsorOverlay open={sponsorOpen} onClose={() => setSponsorOpen(false)} returnFocusTo={sponsorTriggerRef} />
+      <LegalOverlay open={legalOpen} onClose={() => setLegalOpen(false)} returnFocusTo={legalTriggerRef} />
       <AboutOverlay open={aboutOpen} onClose={() => setAboutOpen(false)} returnFocusTo={aboutTriggerRef} />
     </div>
   );
