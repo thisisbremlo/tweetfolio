@@ -537,10 +537,9 @@ function Grabber({ className = "mb-24" }: { className?: string }) {
      * a drag only starts while the sheet is at its top (useSheetDrag checks `scrollTop`), so the
      * handle is only ever useful where it naturally sits.
      *
-     * The hairline sits on the sheet's top edge in every sheet, with no padding of its own — the
-     * negative margin takes back the sheet's padding, so a call site's `mb-*` only ever decides the
-     * air *below* the line, never above it. */
-    <div className={`-mx-8 -mt-5 px-8 sm:-mx-10 ${className}`}>
+     * It keeps the sheet's own top padding above it (20px in every sheet), so the handle never
+     * sits against the rounded edge; a call site's `mb-*` decides the air *below* the line. */
+    <div className={`-mx-8 px-8 sm:-mx-10 ${className}`}>
       <span
         aria-hidden="true"
         className="mx-auto block h-1 w-[198px] rounded-full bg-foreground/75"
