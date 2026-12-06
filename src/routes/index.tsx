@@ -420,36 +420,22 @@ const PROJECTS = [
 const mailtoFor = (link: string) =>
   `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
 
-/** Where a pasted link is posted, with the attribution the endpoint was given. */
-const SUBMIT_WEBHOOK =
-  "https://grabby.savault.de/submit?source=https://tweetfolio.com?source=submission";
-
 /**
- * Posts a submission, and copes with the endpoint being on another origin.
+ * Hands the link to this site's own endpoint, which makes the single call to the webhook.
  *
- * The body is form-encoded rather than JSON so the request stays a simple one: no preflight, which
- * a webhook that never answers OPTIONS would fail. If the reply carries no CORS headers the browser
- * blocks us from reading it — the request was still delivered, so it is retried as an opaque one
- * instead of being reported as a failure. Only an answer we can read and that says no is an error.
+ * Nothing crosses an origin in the browser here, so there is no CORS to guess about, no opaque
+ * answer to trust blind, and no retry that could deliver a submission twice: whatever the server
+ * learned is what the reader is told.
  */
 async function postSubmission(link: string): Promise<void> {
-  const body = new URLSearchParams({ url: link.trim() }).toString();
-  const request = (mode: RequestMode) =>
-    fetch(SUBMIT_WEBHOOK, {
-      method: "POST",
-      mode,
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body,
-    });
-
-  let response: Response;
-  try {
-    response = await request("cors");
-  } catch {
-    await request("no-cors");
-    return;
-  }
-  if (!response.ok) throw new Error(`The submission endpoint answered ${response.status}.`);
+  const response = await fetch("/submit.api", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ link: link.trim() }),
+  });
+  if (response.ok) return;
+  const payload = (await response.json().catch(() => ({}))) as { error?: string };
+  throw new Error(payload.error ?? `The submission did not go through (${response.status}).`);
 }
 
 
