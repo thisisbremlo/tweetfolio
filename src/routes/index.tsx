@@ -28,6 +28,11 @@ import {
 import { placePreview } from "@/lib/preview";
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import signatureArt from "@/assets/signature.svg?raw";
+
+/* The markup object, not a fresh one per render: React re-applies innerHTML when the object
+ * changes, which restarts the signature's draw-in every time the note re-renders (and it
+ * re-renders on every pointer move). */
+const SIGNATURE_HTML = { __html: signatureArt };
 import { FAN_TILES, type HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -652,6 +657,18 @@ function AboutOverlay({
               <button
                 type="button"
                 aria-expanded={photo !== null}
+                /* Touch has no hover, so a tap pins the portrait beside the name and a second
+                   tap lets it go. Mouse clicks are left alone: there the hover already holds it,
+                   and a click would only flicker it off. */
+                onClick={(event) => {
+                  if (!window.matchMedia("(hover: none)").matches) return;
+                  if (photo) {
+                    setPhoto(null);
+                    return;
+                  }
+                  const box = event.currentTarget.getBoundingClientRect();
+                  setPhoto({ x: box.right, y: box.top });
+                }}
                 onFocus={(event) => {
                   const box = event.currentTarget.getBoundingClientRect();
                   setPhoto({ x: box.right, y: box.top });
@@ -682,12 +699,12 @@ function AboutOverlay({
         </div>
         {/* The note closes with the handwriting itself, inlined rather than linked so there is
             no file to right-click, save or open on its own. */}
-        <div className="mx-auto mt-6 flex w-full max-w-[34rem] justify-end">
+        <div className="mx-auto mt-6 flex w-full max-w-[34rem] justify-start">
           <span
             role="img"
             aria-label="Benjamin's signature"
             className="signature-art pointer-events-none block select-none [&>svg]:block [&>svg]:h-14 [&>svg]:w-auto"
-            dangerouslySetInnerHTML={{ __html: signatureArt }}
+            dangerouslySetInnerHTML={SIGNATURE_HTML}
           />
         </div>
         {photo ? <AboutPhoto x={photo.x} y={photo.y} /> : null}
