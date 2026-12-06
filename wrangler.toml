@@ -12,8 +12,13 @@ compatibility_date = "2026-12-06"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-# Nothing secret here: NOTION_API_KEY belongs in the Pages dashboard (Settings → Variables
-# and Secrets), never in this file.
+# The variables that are not secrets, and only those. While this file owns the project it is also
+# the place the dashboard refuses to edit them in, so anything that belongs here has to be here.
+# The three secrets (NOTION_API_KEY, GITHUB_CLIENT_SECRET, GITHUB_TOKEN) must never appear in a
+# committed file: set them with `bunx wrangler pages secret put <NAME> --project-name tweetfolio`
+# or under Settings → Variables and Secrets in the Pages dashboard.
+NOTION_DATA_SOURCE_ID = "42e75f4ef8648098bda2c17e00bbc345"
+GITHUB_CLIENT_ID = "Ov23liyaETvZAPvrvN1P"
 
 # The archive cache (key archive:v1): one small value a cold instance reads before it asks
 # Notion anything. The opens behind the Trending mark are not stored — they live in each

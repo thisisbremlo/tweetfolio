@@ -101,9 +101,19 @@ bunx wrangler pages deploy     # uploads dist with wrangler.toml's project setti
 ```
 
 Or connect the repository in the Pages dashboard instead: build command
-`bun run build`, output directory `dist`. Either way add `NOTION_API_KEY` (and
-`NOTION_DATA_SOURCE_ID` if you pinned one) under Settings → Variables and Secrets
-for the environment; local dev keeps them in an untracked `.env`.
+`bun run build`, output directory `dist`.
+
+While `wrangler.toml` owns the project, the variables that are not secrets are its
+`[vars]` table — and the dashboard will point you back here if you try to edit them
+there. The three secrets cannot live in a committed file:
+
+```sh
+bunx wrangler pages secret put NOTION_API_KEY --project-name tweetfolio
+bunx wrangler pages secret put GITHUB_CLIENT_SECRET --project-name tweetfolio
+bunx wrangler pages secret put GITHUB_TOKEN --project-name tweetfolio
+```
+
+Local dev keeps all of them in an untracked `.env`.
 
 ## Development
 
