@@ -25,6 +25,7 @@ import {
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import signatureArt from "@/assets/signature.svg?raw";
 import { FAN_TILES, type HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -34,10 +35,10 @@ export const Route = createFileRoute("/")({
   validateSearch: (raw: Record<string, unknown>): Search => parseSearch(raw),
   head: () => ({
     meta: [
-      { title: "Tweetfolio — a hand-picked archive of beautiful design posts" },
-      { name: "description", content: "A hand-picked archive of the coolest design posts on X." },
-      { property: "og:title", content: "Tweetfolio" },
-      { property: "og:description", content: "A hand-picked archive of the coolest design posts on X." },
+      { title: `${SITE_NAME} — a hand-picked archive of beautiful design posts` },
+      { name: "description", content: SITE_DESCRIPTION },
+      { property: "og:title", content: SITE_NAME },
+      { property: "og:description", content: SITE_DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "author", content: "bremlo" },
@@ -428,7 +429,7 @@ const PAGE_SIZE = 24;
  *  same mailto again on a phone, where the first navigation out of Safari sometimes
  *  bounces back without anything opening. */
 const mailtoFor = (link: string) =>
-  `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("Tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
+  `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
 
 /** The small pills in the intro — credit, sponsor, submit — share one weight of white and
  *  one hover: a hair of lift and the chip catching a little more light. They carry .pill so
@@ -439,7 +440,7 @@ const PILL =
 
 /** A link inside running text, where the .link-ink rule (it needs a hovered parent) does not apply. */
 const INLINE_LINK =
-  "text-foreground underline decoration-foreground/40 decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-[color:var(--link-hover)] hover:decoration-current focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+  "text-foreground underline decoration-foreground decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-[color:var(--link-hover)] hover:decoration-current focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
 function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
   const [link, setLink] = useState("");
@@ -904,7 +905,7 @@ function Index() {
           <div className="space-y-6 px-2">
             <div className="space-y-3">
               <h1 className="leading-relaxed">
-                This is <span className="font-medium text-foreground">Tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
+                This is <span className="font-medium text-foreground">tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
               </h1>
               <p className="flex flex-wrap items-center gap-2 text-sm">
                 Made by{" "}

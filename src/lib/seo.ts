@@ -1,0 +1,11 @@
+/* One description for the page, the Open Graph card and whatever an answer engine quotes,
+ * because three drifting versions of the same sentence is how a site stops being one thing.
+ * It leads with the words people search for (design gallery, design inspiration, design
+ * references, UI/UX) and then says the factual part an engine needs to cite it: hand-picked
+ * posts from X, chosen by a designer. 154 characters, so Google shows it whole. */
+export const SITE_DESCRIPTION =
+  "tweetfolio: a hand-picked design gallery of the best posts on X. Design inspiration, interface details and design references, curated by a UX/UI designer.";
+
+/* Lowercase, deliberately: the name is set that way everywhere it appears, and nothing else
+ * on the site follows it. */
+export const SITE_NAME = "tweetfolio";

@@ -12,6 +12,7 @@ import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import alloWoff from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 
 function NotFoundComponent() {
   return (
@@ -78,11 +79,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Tweetfolio" },
-      { name: "description", content: "A hand-picked archive of the coolest design posts on X." },
+      { title: SITE_NAME },
+      { name: "description", content: SITE_DESCRIPTION },
       { name: "theme-color", content: "#161616" },
-      { property: "og:title", content: "Tweetfolio" },
-      { property: "og:description", content: "A hand-picked archive of the coolest design posts on X." },
+      { property: "og:title", content: SITE_NAME },
+      { property: "og:description", content: SITE_DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
