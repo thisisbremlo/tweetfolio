@@ -650,7 +650,7 @@ function AboutOverlay({
       >
         {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
             down without spelling it out. */}
-        <span aria-hidden="true" className="mx-auto mb-2 block h-1.5 w-[198px] rounded-full bg-foreground/75" />
+        <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-[198px] rounded-full bg-foreground/75" />
         {/* No visible title: the sheet only opens when someone asks for it, so a heading over
             the note would be label on a label. It stays in the markup, unrendered, because a
             dialog without an accessible name announces itself as just "dialog". */}
