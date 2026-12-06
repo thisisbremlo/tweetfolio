@@ -36,6 +36,7 @@ import signatureArt from "@/assets/signature.svg?raw";
 const SIGNATURE_HTML = { __html: signatureArt };
 import { CENTER_TILE, FAN_TILES, type HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 
 export const Route = createFileRoute("/")({
@@ -496,9 +497,16 @@ const mailtoFor = (link: string) =>
  * row, grid card. */
 const AD_LABEL = "Ad";
 
+/* The label says what the placement is; hovering it says why it is there. A one-word label is
+ * easy to read past, and a paid placement that explains itself — in the German word the rule uses
+ * as well as the site's English — is the safer reading of § 6 MStV. Same note in every slot. */
+const AD_NOTE =
+  "Anzeige — sponsored listing. The sponsor paid for this placement; it is advertising, not editorial.";
+
 /** The label itself. On an image it needs its own ground; on a card the tint is enough. The
  *  hero tile takes the right corner: an og:image usually carries the sponsor's wordmark on the
- *  left, and the label should not be read as part of it. */
+ *  left, and the label should not be read as part of it. Hovering it opens the note, which is
+ *  the moment a reader is asking what the word means — before the click the card is asking for. */
 function AdLabel({
   onImage = false,
   corner = "left",
@@ -512,11 +520,18 @@ function AdLabel({
     ? `absolute top-1.5 bg-background/90 backdrop-blur ${corner === "right" ? "right-1.5" : "left-1.5"}`
     : "bg-foreground/12";
   return (
-    <span
-      className={`shrink-0 rounded px-2 py-1 text-[10px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground ${ground} ${className}`}
-    >
-      {AD_LABEL}
-    </span>
+    <TooltipProvider delayDuration={120}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            className={`shrink-0 cursor-help rounded px-2 py-1 text-[10px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground ${ground} ${className}`}
+          >
+            {AD_LABEL}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>{AD_NOTE}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
