@@ -112,10 +112,16 @@ function SponsorCard({ s }: { s: Sponsor }) {
  * gets no pointer events so it can never sit between the reader and the row.
  */
 function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
-  const width = 320;
+  const width = 300;
+  const gap = 18;
   const media = tweet.media;
-  const left = Math.max(12, Math.min(x + 24, window.innerWidth - width - 12));
-  const top = Math.max(12, Math.min(y - 120, window.innerHeight - 260));
+  // Capped so a portrait clip cannot push the panel past the viewport edge.
+  const mediaHeight = media ? Math.min(280, Math.round(width * (media.height / media.width))) : 96;
+  const height = mediaHeight + 52;
+  // Down-right of the pointer by default, so the cursor itself stays uncovered; it
+  // flips to the other side of the pointer when that would leave the viewport.
+  const left = x + gap + width <= window.innerWidth - 8 ? x + gap : Math.max(8, x - gap - width);
+  const top = y + gap + height <= window.innerHeight - 8 ? y + gap : Math.max(8, y - gap - height);
 
   return (
     <div
@@ -124,11 +130,12 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
       style={{ left, top, width }}
     >
       {media ? (
-        media.type === "video" ? (
-          <img src={media.poster ?? media.src} alt="" className="block w-full rounded-lg object-cover" style={{ aspectRatio: String(media.width / media.height) }} />
-        ) : (
-          <img src={media.src} alt="" className="block w-full rounded-lg object-cover" style={{ aspectRatio: String(media.width / media.height) }} />
-        )
+        <img
+          src={media.type === "video" ? media.poster ?? media.src : media.src}
+          alt=""
+          className="block w-full rounded-lg object-cover"
+          style={{ height: mediaHeight }}
+        />
       ) : (
         <p className="line-clamp-5 rounded-lg bg-muted p-3 text-[13px] leading-snug text-foreground">{tweet.text}</p>
       )}
@@ -568,7 +575,7 @@ function Index() {
       </div>
 
       {data.connected && !data.error && list.length > 0 && view === "grid" && (
-        <div className="mx-auto mt-10 max-w-[1100px] columns-1 gap-4 px-4 pb-32 sm:columns-2 lg:columns-3">{gridItems}</div>
+        <div className="mx-auto mt-10 w-full max-w-[1100px] columns-1 gap-4 px-4 pb-32 sm:columns-2 lg:columns-3">{gridItems}</div>
       )}
 
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
