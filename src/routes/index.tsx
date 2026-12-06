@@ -542,7 +542,8 @@ function AboutOverlay({
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent
         overlayClassName="bg-background/70 backdrop-blur-sm"
-        className="h-[40vh] w-[calc(100%-1.5rem)] max-w-[440px] gap-0 overflow-y-auto rounded-xl border-0 bg-card p-5 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border max-sm:top-[calc(0.75rem+env(safe-area-inset-top))] max-sm:translate-y-0 sm:w-full"
+        /* A sheet, not a centred card: it rises from the bottom edge and stays there. */
+        className="inset-x-0 bottom-0 top-auto left-0 mx-auto h-[40vh] w-[calc(100%-1.5rem)] max-w-[480px] translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8 sm:w-full sm:rounded-t-2xl sm:rounded-b-none"
         onCloseAutoFocus={(event) => {
           const trigger = returnFocusTo.current;
           if (!trigger) return;
@@ -556,7 +557,7 @@ function AboutOverlay({
         <DialogDescription className="mt-3 space-y-3 text-sm leading-relaxed">
           <span className="block">
             I'm bremlo, a designer. I keep this archive by hand: whenever design work stops me
-            mid-scroll on X, it ends up here, usually the same day.
+            mid-scroll on X, it ends up here.
           </span>
           <span className="block">
             It is one person's taste, not a feed — it grows as slowly as my scrolling does. If
@@ -834,60 +835,68 @@ function Index() {
 
           <div className="mt-10 border-t border-border pt-12">
             <div className="flex gap-2">
-              <label className="flex flex-1 items-center gap-2 rounded-lg bg-muted py-2 pl-3 pr-2">
-                <SearchIcon />
-                <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" aria-label="Search posts"
-                  /* 16px on phones for the same reason as the submit field: iOS zooms into a
-                     smaller focused input and never zooms back out. */
-                  className="w-full bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground sm:text-[15px]" />
-                {/* The order control belongs to the list the field filters, so it sits in the
-                    field itself — no chip, no second toolbar. */}
-                <div className="relative shrink-0" data-sort-menu>
-                  <button
-                    type="button"
-                    aria-label={`Order: ${SORT_OPTIONS.find((option) => option.value === (sort ?? "curated"))?.label}`}
-                    aria-haspopup="menu"
-                    aria-expanded={sortOpen}
-                    onClick={() => setSortOpen((open) => !open)}
-                    className={`grid h-6 w-6 place-items-center rounded-md transition ${
-                      sort ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <SortIcon size={15} />
-                  </button>
-                  {sortOpen ? (
-                    <div
-                      role="menu"
-                      aria-label="Order"
-                      className="absolute right-0 top-7 z-30 w-40 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]"
+              {/* The field and the order control are siblings. A button inside the label would
+                  hand focus to the input, and on a phone that opens the keyboard for a control
+                  that never types. */}
+              <div className="relative flex-1">
+                <label className="flex items-center gap-2 rounded-lg bg-muted py-2 pl-3 pr-12">
+                  <SearchIcon />
+                  <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" aria-label="Search posts"
+                    /* 16px on phones for the same reason as the submit field: iOS zooms into a
+                       smaller focused input and never zooms back out. */
+                    className="w-full bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground sm:text-[15px]" />
+                  <kbd className="px-1.5 text-xs">/</kbd>
+                </label>
+                {/* Inside the field, outside the label: no chip, no second toolbar, and a
+                    hairline so the shortcut key and the control cannot read as one. */}
+                <div className="absolute inset-y-0 right-2 flex items-center gap-2" data-sort-menu>
+                  <span aria-hidden="true" className="h-3.5 w-px bg-foreground/10" />
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-label={`Order: ${SORT_OPTIONS.find((option) => option.value === (sort ?? "curated"))?.label}`}
+                      aria-haspopup="menu"
+                      aria-expanded={sortOpen}
+                      onClick={() => setSortOpen((open) => !open)}
+                      className={`grid h-6 w-6 place-items-center rounded-md transition ${
+                        sort ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                      }`}
                     >
-                      {SORT_OPTIONS.map((option) => {
-                        const chosen = (sort ?? "curated") === option.value;
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={chosen}
-                            onClick={() => {
-                              setSortOpen(false);
-                              setSort(option.value === "curated" ? undefined : option.value);
-                            }}
-                            className={`block w-full truncate rounded-md px-2 py-1.5 text-left transition ${
-                              chosen
-                                ? "bg-foreground/12 text-foreground"
-                                : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-                            }`}
-                          >
-                            {option.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : null}
+                      <SortIcon size={15} />
+                    </button>
+                    {sortOpen ? (
+                      <div
+                        role="menu"
+                        aria-label="Order"
+                        className="absolute right-0 top-8 z-30 w-40 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]"
+                      >
+                        {SORT_OPTIONS.map((option) => {
+                          const chosen = (sort ?? "curated") === option.value;
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={chosen}
+                              onClick={() => {
+                                setSortOpen(false);
+                                setSort(option.value === "curated" ? undefined : option.value);
+                              }}
+                              className={`block w-full truncate rounded-md px-2 py-1.5 text-left transition ${
+                                chosen
+                                  ? "bg-foreground/12 text-foreground"
+                                  : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                              }`}
+                            >
+                              {option.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
-                <kbd className="px-1.5 text-xs">/</kbd>
-              </label>
+              </div>
               <div className="flex gap-0.5 rounded-lg bg-muted p-1">
                 {(["list", "grid"] as const).map((v) => (
                   // The button takes its height from the track, which is stretched to the
