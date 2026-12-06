@@ -317,6 +317,10 @@ function Index() {
   const cats = ["All", ...(catList.length ? catList : DEFAULT_CATS)];
 
   const activeQuery = query.trim();
+  const filterSummary = [
+    tag !== "All" ? `the ${tag} tag` : "",
+    cat !== "All" ? `the ${cat} category` : "",
+  ].filter(Boolean).join(" and ");
 
   const list = data.tweets.filter((t) =>
     (tag === "All" || t.tags.includes(tag)) && (cat === "All" || t.category === cat) &&
@@ -413,7 +417,19 @@ function Index() {
             ) : data.error ? (
               <Empty title="Nothing to show yet" body={data.error} />
             ) : list.length === 0 ? (
-              <Empty title="No posts match" body="Try another search or filter." />
+              activeQuery ? (
+                <Empty
+                  title={`No posts match “${activeQuery}”`}
+                  body="Search checks post text, author names, @handles, tags and categories. Try fewer or different words."
+                  action={{ label: "Clear search", onClick: () => setQuery("") }}
+                />
+              ) : (
+                <Empty
+                  title="No posts in this view"
+                  body={`Nothing matches ${filterSummary || "these filters"} yet.`}
+                  action={{ label: "Clear filters", onClick: () => commit({ q: query }) }}
+                />
+              )
             ) : view === "list" ? (
               <ul className="mt-10 pb-32">
                 {list.map((t) => (
@@ -448,11 +464,27 @@ function Index() {
   );
 }
 
-function Empty({ title, body }: { title: string; body: string }) {
+function Empty({
+  title,
+  body,
+  action,
+}: {
+  title: string;
+  body: string;
+  action?: { label: string; onClick: () => void };
+}) {
   return (
     <div className="mx-auto mt-16 max-w-[420px] pb-32 text-center">
       <p className="text-foreground">{title}</p>
       <p className="mt-2 text-sm">{body}</p>
+      {action ? (
+        <button
+          onClick={action.onClick}
+          className="mt-4 cursor-pointer rounded-md bg-muted px-3 py-1.5 text-xs text-foreground transition hover:opacity-90"
+        >
+          {action.label}
+        </button>
+      ) : null}
     </div>
   );
 }
