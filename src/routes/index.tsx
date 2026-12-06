@@ -562,10 +562,21 @@ function Index() {
               </label>
               <div className="flex gap-0.5 rounded-lg bg-muted p-1">
                 {(["list", "grid"] as const).map((v) => (
-                  <button key={v} aria-label={`${v} view`} onClick={() => setView(v)} className={`grid w-8 place-items-center rounded-md transition ${view === v ? "bg-card text-foreground" : "hover:bg-card/50 hover:text-foreground"}`}>
-                    {v === "list"
-                      ? <ListIcon />
-                      : <GridIcon />}
+                  // Track and card are the same grey here, so an active chip in bg-card
+                  // vanished. The chosen view now lifts on foreground alpha and holds the
+                  // full-white icon, while the other waits in muted ink.
+                  <button
+                    key={v}
+                    aria-label={`${v} view`}
+                    aria-pressed={view === v}
+                    onClick={() => setView(v)}
+                    className={`grid h-7 w-8 place-items-center rounded-md transition ${
+                      view === v
+                        ? "bg-foreground/15 text-foreground shadow-[var(--shadow-card)]"
+                        : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                    }`}
+                  >
+                    {v === "list" ? <ListIcon size={16} /> : <GridIcon size={16} />}
                   </button>
                 ))}
               </div>
