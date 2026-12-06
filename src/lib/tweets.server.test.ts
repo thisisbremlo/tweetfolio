@@ -60,4 +60,13 @@ describe("rowFromPage", () => {
   it("ignores a checkbox that is not the fan's", () => {
     expect(rowFromPage(page({ Link: link, Published: box(true) }))?.featured).toBe(false);
   });
+
+  it("reads the curator's date, whatever the property is called", () => {
+    const dated = { type: "date", date: { start: "2024-05-01" } };
+    expect(rowFromPage(page({ Link: link, Added: dated }))?.date).toBe("2024-05-01");
+  });
+
+  it("leaves the date empty when the row has none, so the post's own date stands", () => {
+    expect(rowFromPage(page({ Link: link, Date: { type: "date", date: null } }))?.date).toBeNull();
+  });
 });

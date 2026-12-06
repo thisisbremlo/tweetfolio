@@ -74,6 +74,8 @@ type Row = {
   category: string | null;
   featured: boolean;
   text: string;
+  /** The curator's own date, from a date property; it wins over the post's when it is there. */
+  date: string | null;
   /** Present once the row was published: its card is then drawn without asking anyone. */
   preview: Preview | null;
 };
@@ -91,6 +93,7 @@ export function rowFromPage(page: { properties?: Record<string, Record<string, u
   let featured = false;
   let named = "";
   let longest = "";
+  let date: string | null = null;
   let preview: Preview | null = null;
   for (const [name, p] of Object.entries(props)) {
     const t = p["type"];
@@ -101,6 +104,9 @@ export function rowFromPage(page: { properties?: Record<string, Record<string, u
     else if (t === "multi_select") for (const o of (p["multi_select"] as { name: string }[]) ?? []) tags.push(o.name);
     else if (t === "select") { const s = p["select"] as { name: string } | null; if (s) category = s.name; }
     else if (t === "checkbox" && FEATURED_PROP_RE.test(name.trim())) featured = p["checkbox"] === true;
+    // A date property is the curator's say over the timeline; the post carries its own date in the
+    // preview record, so this one is only read when it is filled in.
+    else if (t === "date") { const d = p["date"] as { start?: string } | null; if (d?.start) date = d.start; }
     // The JSON in the preview column is data, not the post's words: read it, then skip the text
     // rules below, so a card's own JSON can never become the card's caption.
     if ((t === "rich_text" || t === "title") && PREVIEW_PROP_RE.test(name.trim())) {
@@ -121,7 +127,7 @@ export function rowFromPage(page: { properties?: Record<string, Record<string, u
   }
   const m = url.match(TWEET_URL_RE);
   if (!m || !m[2]) return null;
-  return { url: m[0], id: m[2], tags, category, featured, text: named || longest, preview };
+  return { url: m[0], id: m[2], tags, category, featured, text: named || longest, preview, date };
 }
 
 async function notionRows(): Promise<Row[]> {
@@ -157,7 +163,7 @@ async function notionRows(): Promise<Row[]> {
 function degradedTweet(row: Row): Tweet {
   return {
     id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
-    text: row.text, authorName: "", authorHandle: "", avatar: null, date: null, media: null, items: [],
+    text: row.text, authorName: "", authorHandle: "", avatar: null, date: row.date, media: null, items: [],
     degraded: true,
   };
 }
@@ -170,7 +176,7 @@ async function loadTweet(row: Row): Promise<Tweet> {
     id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
     degraded: false, media: preview.items[0] ?? null, items: preview.items, text: row.text,
     authorName: preview.authorName, authorHandle: preview.authorHandle,
-    avatar: preview.avatar, date: preview.date,
+    avatar: preview.avatar, date: row.date ?? preview.date,
   };
 }
 
