@@ -503,7 +503,7 @@ const SHEET =
 /* Every sheet stops short of the top of the screen, so the page stays visible behind it. The
  * sponsor sheet stops earlier: it is the one that has something to trade for that height. */
 const SHEET_TALL = "max-h-[85dvh]";
-const SHEET_SPONSOR = "max-h-[70dvh]";
+const SHEET_SPONSOR = "max-h-[80dvh]";
 
 /** The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled down.
  *  The sheets with a title keep 48px below it; the note has no title, so it wants less air. */
@@ -657,9 +657,10 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
   );
 }
 
-/* The three places a sponsor can sit, rebuilt inside the sheet at the size of a specimen: the
- * same shapes the page uses, with a grey stand-in wherever a product's mark would be. A reader
- * can see what they are buying before they write the email, which is cheaper than describing it. */
+/* The three places a sponsor can sit, rebuilt inside the sheet as specimens: the same shapes the
+ * page uses, with a grey stand-in wherever a product's mark would be. A reader can see what they
+ * are buying before they write the email, which is cheaper than describing it. The specimens sit
+ * on the sheet's own ground rather than in a frame — a box drawn around a box says nothing. */
 function DemoTile({ size = 28 }: { size?: number }) {
   return (
     <span
@@ -675,27 +676,27 @@ function DemoTile({ size = 28 }: { size?: number }) {
 /** The fan, small: five tilted pictures, the middle one the advertiser's. */
 function DemoFan() {
   const tiles = [
-    { x: -96, y: 14, r: -14, z: 1 },
-    { x: -50, y: 6, r: -7, z: 2 },
+    { x: -104, y: 18, r: -13, z: 1 },
+    { x: -54, y: 8, r: -6.5, z: 2 },
     { x: 0, y: 0, r: 0, z: 3 },
-    { x: 50, y: 6, r: 7, z: 2 },
-    { x: 96, y: 14, r: 14, z: 1 },
+    { x: 54, y: 8, r: 6.5, z: 2 },
+    { x: 104, y: 18, r: 13, z: 1 },
   ];
   return (
-    <div aria-hidden="true" className="relative mx-auto h-[116px] w-full max-w-[300px]">
+    <div aria-hidden="true" className="relative h-[136px] w-full max-w-[336px]">
       {tiles.map((t, i) => (
         <div
           key={i}
-          className="absolute top-0 left-1/2 flex h-[88px] w-[62px] flex-col items-center justify-center overflow-hidden rounded-[6px] border-[4px] border-card bg-card shadow-[var(--shadow-card)]"
+          className="absolute top-0 left-1/2 flex h-[104px] w-[72px] flex-col items-center justify-center overflow-hidden rounded-[7px] border-[5px] border-background bg-card shadow-[var(--shadow-card)]"
           style={{ zIndex: t.z, transform: `translateX(calc(-50% + ${t.x}px)) translateY(${t.y}px) rotate(${t.r}deg)` }}
         >
           {i === 2 ? (
             <>
-              <span className="absolute top-1 left-1 rounded-[3px] bg-foreground/12 px-1 py-0.5 text-[7px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground">
+              <span className="absolute top-1.5 left-1.5 rounded-[3px] bg-foreground/12 px-1 py-0.5 text-[8px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground">
                 Ad
               </span>
-              <DemoTile size={20} />
-              <span className="mt-2 w-full text-center text-[8px] leading-[1.15] font-semibold text-foreground/75">
+              <DemoTile size={24} />
+              <span className="mt-2.5 w-full text-center text-[9px] leading-[1.15] font-semibold text-foreground/75">
                 Your product
               </span>
             </>
@@ -708,10 +709,11 @@ function DemoFan() {
   );
 }
 
-/** The line above the archive, sized like the intro's sponsor row. */
+/** The line above the archive, sized like the intro's sponsor row. On the page it sits on the
+ *  card tone; the sheet is card-toned already, so here it takes the page's ground instead. */
 function DemoRow() {
   return (
-    <div aria-hidden="true" className="flex items-center gap-3 rounded-lg bg-card px-3 py-2 ring-1 ring-border">
+    <div aria-hidden="true" className="flex items-center gap-3 rounded-lg bg-background px-3.5 py-2.5 ring-1 ring-border">
       <DemoTile />
       <span className="min-w-0 truncate text-[15px]">
         <span className="text-foreground">Your product</span>: what it does, in one line
@@ -725,7 +727,7 @@ function DemoRow() {
 /** The highlighted card that shows up inside the grid. */
 function DemoCard() {
   return (
-    <div aria-hidden="true" className="w-[216px] rounded-lg bg-card p-4 ring-1 ring-border">
+    <div aria-hidden="true" className="w-[224px] rounded-lg bg-background p-4 ring-1 ring-border">
       <AdLabel />
       <div className="mt-4">
         <DemoTile size={36} />
@@ -739,7 +741,8 @@ function DemoCard() {
   );
 }
 
-/** One placement: its number, its name, the specimen, and one line of what it buys. */
+/** One placement: its number, its name, what it buys, and the specimen underneath. No frame
+ *  around it — the sheet is the frame. A hairline is all that separates one place from the next. */
 function SponsorSlot({
   n,
   title,
@@ -752,13 +755,13 @@ function SponsorSlot({
   children: React.ReactNode;
 }) {
   return (
-    <li className="rounded-xl bg-background/45 p-4 ring-1 ring-border/70">
-      <div className="flex items-baseline gap-2">
-        <span className="text-[11px] tabular-nums text-muted-foreground">{n}</span>
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+    <li className="pt-9 first:pt-0">
+      <div className="flex items-baseline gap-3">
+        <span className="w-5 shrink-0 text-[11px] tabular-nums text-muted-foreground/70">{n}</span>
+        <h3 className="text-[15px] leading-tight font-semibold text-foreground">{title}</h3>
       </div>
-      <div className="mt-4 flex justify-center">{children}</div>
-      <p className="mt-4 text-[13px] leading-relaxed">{copy}</p>
+      <p className="mt-3 max-w-[46ch] pl-8 text-[13.5px] leading-relaxed">{copy}</p>
+      <div className="mt-7">{children}</div>
     </li>
   );
 }
@@ -818,13 +821,13 @@ function SponsorOverlay({
           <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">
             Sponsor tweetfolio
           </DialogTitle>
-          <DialogDescription className="mt-2 text-sm leading-relaxed">
+          <DialogDescription className="mt-3 max-w-[52ch] text-sm leading-relaxed">
             Not a banner. People come here to look at design, closely and on purpose, and there
             are three places where a product can stand beside that attention instead of in front
             of it.
           </DialogDescription>
 
-          <ul className="mt-5 space-y-3">
+          <ul className="mt-9 divide-y divide-border/70">
             <SponsorSlot
               n="01"
               title="The fan"
@@ -848,16 +851,16 @@ function SponsorOverlay({
             </SponsorSlot>
           </ul>
 
-          <p className="mt-5 text-[13px] leading-relaxed">
+          <p className="mt-9 max-w-[52ch] text-[13.5px] leading-relaxed">
             One sponsor at a time in each place. No network, no rotation, no tracking pixels —
             your product, one spot, until we agree on something else.
           </p>
 
-          <div className="mt-6 border-t border-border pt-5">
+          <div className="mt-9 border-t border-border pt-7">
             <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Write to</p>
-            <p className="mt-2 text-[15px] font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
+            <p className="mt-3 text-[15px] font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
           </div>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-4 flex gap-2">
             <a
               href={mailto}
               onClick={() => track("sponsor_mail", { name: "become one" })}
