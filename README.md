@@ -65,7 +65,7 @@ its author published it.
         ▼                      ▼                           ▼                        ▼
   jsDelivr CDN          POST /submit.api            server log              x.com/<author>/status/<id>
   public GitHub repo    grabby.savault.de           [event] lines           the original post
-  media/<author>/<post> (90-day entries)            no reader id
+  media/<author>/<post> (form entries)              no reader id
 ```
 
 Nothing in the reading path calls an API to draw a card. The archive is resolved on the server, the
@@ -206,8 +206,10 @@ talks to that service, so no reader IP, cookie or browser string reaches it. The
 sees is the real one: a rejected link, a challenge, an upstream error or a timeout is reported as an
 error, never as a thank-you.
 
-The service keeps **each submission for 90 days** and then deletes it. That retention is stated in
-the privacy policy, so changing it means changing that page.
+The service keeps **each submission for 90 days** and then deletes it — one constant,
+`SUBMISSION_RETENTION_DAYS` in [`src/lib/submission.ts`](src/lib/submission.ts), which the privacy
+policy, the terms and a test against this README all read. Changing the service's retention means
+changing that line and nothing else.
 
 ---
 
@@ -268,7 +270,7 @@ footer all come from that one entry, so a page cannot link to itself or name the
 `legalHead()` gives each page its own title, description, canonical and Open Graph tags.
 
 The details the pages state come from the code and must keep matching it: the operator's postal
-address and `hi@bremlo.uk` live in `legal.ts`; the submission retention (90 days), the four-open
+address and `hi@bremlo.uk` live in `legal.ts`; the submission retention window, the four-open
 allowance, the 64-bit daily hash, the shelf key and the absence of reader cookies are all facts of
 `submission.server.ts`, `clicks.server.ts`, `client-id.server.ts` and `shelf.ts`. Changing one of
 those means editing the policy in the same change.
@@ -280,16 +282,16 @@ The sheet in the archive closes as a policy is followed, and every legal page ca
 
 ## Privacy by design
 
-| Surface     | What it does                                                                     |
-| ----------- | -------------------------------------------------------------------------------- |
-| Fonts       | Self-hosted (`allo-font`); no Google Fonts, no font CDN                          |
-| Scripts     | None from a third party; no pixels, no embeds, no players                        |
-| Cookies     | None for readers; `tf_admin` exists only for the publisher's session             |
-| Analytics   | None; interaction counts are unstructured log lines without a reader id          |
-| Trending    | An in-memory counter keyed by a 64-bit daily hash that is never stored           |
-| Shelf       | `localStorage` only; leaves the device only in a link the reader copies          |
-| Media       | jsDelivr sees the request, as any delivery network does — stated in `/privacy`   |
-| Submissions | The Worker forwards the link, not the reader's connection data; 90-day retention |
+| Surface     | What it does                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| Fonts       | Self-hosted (`allo-font`); no Google Fonts, no font CDN                                  |
+| Scripts     | None from a third party; no pixels, no embeds, no players                                |
+| Cookies     | None for readers; `tf_admin` exists only for the publisher's session                     |
+| Analytics   | None; interaction counts are unstructured log lines without a reader id                  |
+| Trending    | An in-memory counter keyed by a 64-bit daily hash that is never stored                   |
+| Shelf       | `localStorage` only; leaves the device only in a link the reader copies                  |
+| Media       | jsDelivr sees the request, as any delivery network does — stated in `/privacy`           |
+| Submissions | The Worker forwards the link, not the reader's connection data; a fixed retention window |
 
 The full text, section by section, is `/privacy`. The prose version of the same facts is
 `/grounding`, which is also the page linked from the JSON-LD.

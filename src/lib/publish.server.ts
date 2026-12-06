@@ -136,7 +136,6 @@ type NotionAnswer = {
   has_more?: boolean;
   next_cursor?: string | null;
   properties?: Record<string, { type?: string }>;
-  parent?: { database_id?: string };
 };
 
 async function notion(path: string, init: RequestInit = {}): Promise<NotionAnswer> {
@@ -157,7 +156,6 @@ async function notion(path: string, init: RequestInit = {}): Promise<NotionAnswe
 
 export type DataSource = {
   id: string;
-  databaseId?: string | undefined;
   title?: string | undefined;
   link?: string | undefined;
   preview?: string | undefined;
@@ -176,7 +174,6 @@ export async function dataSource(): Promise<DataSource> {
   )?.[0];
   const source: DataSource = {
     id,
-    databaseId: schema.parent?.database_id,
     title: ofType("title"),
     link: ofType("url"),
     preview: named,
@@ -194,6 +191,19 @@ export async function dataSource(): Promise<DataSource> {
 }
 
 const cdnUrl = (path: string) => `${CDN}/${REPO}@${BRANCH}/${path}`;
+
+/**
+ * The parent a new row is created under.
+ *
+ * Since API version 2025-09-03 a database is only the container: rows belong to a data source, so
+ * the parent names the source and nothing else. Sending `database_id` beside `data_source_id` —
+ * which this module used to do — makes Notion validate the database branch and refuse the request
+ * outright: `validation_error: body.parent.type should be "database_id" or undefined, instead was
+ * "data_source_id"`. The database is still where the data source lives; the row does not name it.
+ */
+export function pageParent(dataSourceId: string) {
+  return { type: "data_source_id" as const, data_source_id: dataSourceId };
+}
 
 /**
  * A picture, re-encoded if anything here can do that, and otherwise exactly what X serves.
@@ -314,9 +324,7 @@ export async function publish(link: string): Promise<Published> {
   const page = await notion("/pages", {
     method: "POST",
     body: JSON.stringify({
-      parent: source.databaseId
-        ? { type: "data_source_id", data_source_id: source.id, database_id: source.databaseId }
-        : { type: "data_source_id", data_source_id: source.id },
+      parent: pageParent(source.id),
       properties: {
         [source.title as string]: {
           title: [{ type: "text", text: { content: resolved.text.slice(0, 1900) } }],

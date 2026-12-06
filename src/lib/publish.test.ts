@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchPost, PREVIEW_CHAR_LIMIT, previewContent } from "@/lib/publish.server";
+import { fetchPost, pageParent, PREVIEW_CHAR_LIMIT, previewContent } from "@/lib/publish.server";
 import { type Preview, parsePreview, serializePreview } from "@/lib/preview-record";
 
 const photo = (src: string) => ({
@@ -24,6 +24,17 @@ const hosted = (position: number) =>
   photo(
     `https://cdn.jsdelivr.net/gh/thisisbremlo/tweetfolio@main/media/studio/1893456789012345678/${position}-photo-9f2c1a4b.jpg`,
   );
+
+/* The 400 that sent a post back: the parent named the data source and the database at once, so
+ * Notion validated the database branch and refused the data source type. */
+describe("pageParent", () => {
+  it("names the data source and nothing else", () => {
+    expect(pageParent("2f26ee68-df30-4251-aad4-8ddc420cba3d")).toEqual({
+      type: "data_source_id",
+      data_source_id: "2f26ee68-df30-4251-aad4-8ddc420cba3d",
+    });
+  });
+});
 
 describe("previewContent", () => {
   it("returns the record for a full carousel of hosted pictures", () => {

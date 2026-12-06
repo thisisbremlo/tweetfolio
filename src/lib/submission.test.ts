@@ -1,5 +1,10 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SUBMISSION_RETENTION_DAYS } from "@/lib/submission";
 import { SUBMIT_FIELD, submitLink } from "@/lib/submission.server";
 
 const stub = (response: Response | Error) =>
@@ -10,6 +15,26 @@ const stub = (response: Response | Error) =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const read = (path: string) => readFileSync(resolve(root, path), "utf8");
+
+/* The retention is one number, so the docs and the policies cannot quietly promise another: the
+ * README must quote the constant, and neither policy may hard-code a number of its own. */
+describe("the submission retention window", () => {
+  it("is the number the README quotes", () => {
+    expect(read("README.md")).toContain(`${SUBMISSION_RETENTION_DAYS} days`);
+  });
+
+  it("is what the policies read instead of a number of their own", () => {
+    const privacy = read("src/routes/privacy.tsx");
+    const terms = read("src/routes/terms.tsx");
+    expect(privacy).toContain("SUBMISSION_RETENTION_DAYS");
+    expect(terms).toContain("SUBMISSION_RETENTION_DAYS");
+    expect(privacy).not.toContain("90 days");
+    expect(terms).not.toContain("90 days");
+  });
 });
 
 describe("submitLink", () => {

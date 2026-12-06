@@ -16,6 +16,10 @@
  */
 import { isPostLink } from "./filters";
 
+/* The service keeps every entry for a fixed window and then deletes it; the privacy policy, the
+ * terms and the README state that window, and they all read the one constant. */
+export { SUBMISSION_RETENTION_DAYS } from "./submission";
+
 /** The one query string: where the submission came from. The channel is in the body, not repeated. */
 export const SUBMIT_WEBHOOK = "https://grabby.savault.de/submit?source=https://tweetfolio.fyi";
 

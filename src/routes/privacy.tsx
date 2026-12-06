@@ -12,6 +12,7 @@ import {
 } from "@/components/legal-page";
 import { legalHead, legalPage } from "@/lib/legal";
 import { SITE_NAME } from "@/lib/seo";
+import { SUBMISSION_RETENTION_DAYS } from "@/lib/submission";
 
 const PAGE = legalPage("/privacy");
 
@@ -23,7 +24,8 @@ export const Route = createFileRoute("/privacy")({
 /**
  * What the archive actually processes, module by module. Every claim here is one the code can be
  * checked against: no accounts, no tracking cookie, no analytics product, one hashed counter that
- * never leaves memory, and one submission webhook that keeps its entries for 90 days.
+ * never leaves memory, and one submission webhook whose entries expire after the retention window
+ * in src/lib/submission.ts.
  */
 function PrivacyPage() {
   return (
@@ -165,7 +167,8 @@ function PrivacyPage() {
         </p>
         <p>
           <span className="text-foreground">
-            The submission service stores every submitted entry for 90 days and then deletes it.
+            The submission service stores every submitted entry for {SUBMISSION_RETENTION_DAYS} days
+            and then deletes it.
           </span>{" "}
           No account and no email address are required to submit, and the archive publishes a
           suggestion only after the curator has chosen it by hand. Mail you send to the inbox is
@@ -325,8 +328,8 @@ function PrivacyPage() {
             it; the site never holds a copy.
           </li>
           <li>
-            <span className="text-foreground">Submission entries</span> — 90 days at the submission
-            service, then deleted.
+            <span className="text-foreground">Submission entries</span> —{" "}
+            {SUBMISSION_RETENTION_DAYS} days at the submission service, then deleted.
           </li>
           <li>
             <span className="text-foreground">The publisher's session cookie</span> — seven days, or

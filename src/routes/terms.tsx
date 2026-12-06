@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Bullets, LegalPage, LegalSection, LINK, Mail } from "@/components/legal-page";
 import { legalHead, legalPage } from "@/lib/legal";
 import { SITE_NAME } from "@/lib/seo";
+import { SUBMISSION_RETENTION_DAYS } from "@/lib/submission";
 
 const PAGE = legalPage("/terms");
 
@@ -155,8 +156,8 @@ function TermsPage() {
           <a href="/privacy" className={LINK}>
             privacy policy
           </a>
-          . In short: no account, no tracking cookie, no analytics product, and one form that keeps
-          its entries for 90 days.
+          . In short: no account, no tracking cookie, no analytics product, and one form whose
+          entries expire after {SUBMISSION_RETENTION_DAYS} days.
         </p>
       </LegalSection>
 
