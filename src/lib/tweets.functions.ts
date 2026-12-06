@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { recordClick, todayClicks } from "./clicks.server";
+import { recordClick, trendingToday } from "./clicks.server";
 import { buildHero } from "./hero";
 import { sponsors } from "./sponsors";
 import { sampleTweet } from "./sample";
@@ -9,7 +9,7 @@ import { fetchTweets } from "./tweets.server";
 
 /**
  * Posts plus the hero fan. The archive itself is cached, but the fan is drawn per
- * request, so reloading the page brings a new set of pictures. Today's click counts are
+ * request, so reloading the page brings a new set of pictures. Today's trending posts are
  * read fresh for the same reason: they change faster than the archive does.
  */
 export const getTweets = createServerFn({ method: "GET" }).handler(async () => {
@@ -22,7 +22,7 @@ export const getTweets = createServerFn({ method: "GET" }).handler(async () => {
     : archive.error
       ? []
       : [sampleTweet];
-  return { ...archive, hero: buildHero({ posts, sponsors }), clicks: todayClicks() };
+  return { ...archive, hero: buildHero({ posts, sponsors }), trending: await trendingToday() };
 });
 
 const clickSchema = z.object({ id: z.string().regex(/^\d{1,25}$/) });
@@ -31,6 +31,6 @@ const clickSchema = z.object({ id: z.string().regex(/^\d{1,25}$/) });
 export const recordPostClick = createServerFn({ method: "POST" })
   .validator((input: unknown) => clickSchema.parse(input))
   .handler(async ({ data }) => {
-    recordClick(data.id);
+    await recordClick(data.id);
     return { ok: true };
   });

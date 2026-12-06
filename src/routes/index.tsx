@@ -7,7 +7,6 @@ import { ArrowUpRightIcon, BookmarkIcon, GlobeIcon, GridIcon, ListIcon, SearchIc
 import { sampleTweet } from "@/lib/sample";
 import { recordPostClick } from "@/lib/tweets.functions";
 import { tweetsQuery } from "@/lib/tweets.queries";
-import { isTrending } from "@/lib/trending";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
 import {
@@ -659,6 +658,7 @@ function Index() {
     : filtered;
 
   const visible = list.slice(0, shown);
+  const trending = new Set(data.trending);
   const gridItems: React.ReactNode[] = [];
   visible.forEach((t, i) => {
     gridItems.push(
@@ -669,7 +669,7 @@ function Index() {
         onOpen={() => noteClick(t)}
         saved={savedSet.has(t.id)}
         onSave={() => savePost(t.id)}
-        trending={isTrending(data.clicks[t.id])}
+        trending={trending.has(t.id)}
       />,
     );
     const s = sponsors[Math.floor(i / 9) % sponsors.length];
@@ -852,7 +852,7 @@ function Index() {
                           {t.degraded || !t.text ? null : <span className="text-muted-foreground">{"  "}{t.text}</span>}
                         </span>
                         <span className="flex shrink-0 items-baseline gap-2 text-xs tabular-nums text-muted-foreground">
-                          {isTrending(data.clicks[t.id]) ? <TrendingTag /> : null}
+                          {trending.has(t.id) ? <TrendingTag /> : null}
                           {fmt(t.date)}
                         </span>
                       </a>
