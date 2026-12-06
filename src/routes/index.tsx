@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getTweets } from "@/lib/tweets.functions";
+import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 
-const tweetsQuery = queryOptions({ queryKey: ["tweets"], queryFn: () => getTweets(), staleTime: 5 * 60_000 });
 
 export const Route = createFileRoute("/")({
   head: () => ({
