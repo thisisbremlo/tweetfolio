@@ -5,8 +5,8 @@
        matches the hover state; it runs once per open, because a signature that scrubs itself
        off mid-read reads as a glitch, not a wink. */
     .sig path {
-      stroke: #508CA4;
-      fill: #508CA4;
+      stroke: #2F6BA8;
+      fill: #2F6BA8;
       stroke-width: 1.6;
       stroke-linecap: round;
       stroke-linejoin: round;
