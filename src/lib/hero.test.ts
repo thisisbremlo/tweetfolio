@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildHero, HERO_SLOTS, type HeroPost } from "@/lib/hero";
+import { buildHero, HERO_SLOTS, HERO_SLOT_ORDER, type HeroPost } from "@/lib/hero";
 import type { Sponsor } from "@/lib/sponsors";
 
 function post(n: number, overrides: Partial<HeroPost> = {}): HeroPost {
@@ -54,6 +54,10 @@ describe("buildHero", () => {
     const a = buildHero({ posts, sponsors: [], random: sequence([0.3, 0.6, 0.1, 0.9, 0.45]) });
     const b = buildHero({ posts, sponsors: [], random: sequence([0.3, 0.6, 0.1, 0.9, 0.45]) });
     expect(a).toEqual(b);
+  });
+
+  it("keeps the pinned sponsor at the index the fan renders in its centre", () => {
+    expect(HERO_SLOT_ORDER[2]).toBe(0);
   });
 
   it("pins a sponsor into the first, middle slot", () => {

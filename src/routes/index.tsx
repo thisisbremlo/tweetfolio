@@ -17,7 +17,7 @@ import {
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
-import type { HeroItem } from "@/lib/hero";
+import { HERO_SLOT_ORDER, type HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -66,16 +66,23 @@ function Fan({ items }: { items: HeroItem[] }) {
     { x: 125, y: 8, r: 3, w: 100, h: 134, z: 2 },
     { x: 215, y: 18, r: 6, w: 92, h: 130, z: 1 },
   ];
-  const order = [3, 1, 0, 2, 4];
   return (
     <div className="relative mx-auto h-[170px] w-full max-w-[540px] overflow-hidden [perspective:800px]">
       {slots.map((s, i) => {
-        const item = items[order[i] ?? 0];
+        const item = items[HERO_SLOT_ORDER[i] ?? 0];
         const style = { width: s.w, height: s.h, zIndex: s.z, transform: `translateX(calc(-50% + ${s.x}px)) translateY(${s.y}px) rotate(${s.r}deg)` };
         const cls = "absolute left-1/2 top-0 overflow-hidden rounded-[6px] border-[5px] border-card bg-card shadow-[var(--shadow-card)] transition-transform duration-300 hover:-translate-y-3";
         return item ? (
-          <a key={i} href={item.href} target="_blank" rel="noreferrer" title={item.label} aria-label={item.kind === "sponsor" ? `${item.label} (sponsor)` : item.label} className={cls} style={style}>
-            <img src={item.image} alt="" className="h-full w-full object-cover" fetchPriority="high" />
+          <a key={i} href={item.href} target="_blank" rel="noreferrer" aria-label={item.kind === "sponsor" ? `${item.label} — sponsored` : item.label} className={cls} style={style}>
+            <img
+              src={item.image}
+              alt=""
+              className={item.kind === "sponsor" ? "h-full w-full bg-card object-contain p-3" : "h-full w-full object-cover"}
+              fetchPriority="high"
+            />
+            {item.kind === "sponsor" ? (
+              <span className="absolute left-1.5 top-1.5 rounded bg-background/85 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-foreground backdrop-blur">Sponsored</span>
+            ) : null}
           </a>
         ) : (
           <div key={i} className={cls} style={style}><div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} /></div>

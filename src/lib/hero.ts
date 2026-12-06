@@ -6,7 +6,14 @@
  */
 import type { Sponsor } from "./sponsors";
 
-export const HERO_SLOTS = 5;
+/**
+ * Which drawn item lands in which fan slot, left to right. The middle entry is the
+ * centre of the fan, and buildHero puts a pinned sponsor at index 0 — so this array is
+ * the contract that keeps a "fixed entry" in the middle rather than in the component.
+ */
+export const HERO_SLOT_ORDER: readonly number[] = [3, 1, 0, 2, 4];
+
+export const HERO_SLOTS = HERO_SLOT_ORDER.length;
 
 /** Only what the fan reads, so a Tweet or anything tweet-shaped can be passed in. */
 export type HeroPost = {
@@ -28,17 +35,15 @@ export type HeroItem = {
 export function buildHero(input: {
   posts: HeroPost[];
   sponsors: Sponsor[];
-  slots?: number;
   random?: () => number;
 }): HeroItem[] {
-  const slots = input.slots ?? HERO_SLOTS;
   const random = input.random ?? Math.random;
 
   // A pinned sponsor leads the list, and the fan renders the first item in its middle
   // slot, so "fixed entry" means "centre of the fan" by construction.
   const pinned: HeroItem[] = input.sponsors
     .filter((s) => s.hero)
-    .slice(0, slots)
+    .slice(0, HERO_SLOTS)
     .map((s) => ({
       key: `sponsor-${s.name}`,
       kind: "sponsor",
@@ -47,7 +52,7 @@ export function buildHero(input: {
       label: s.name,
     }));
 
-  const wanted = slots - pinned.length;
+  const wanted = HERO_SLOTS - pinned.length;
   if (wanted <= 0) return pinned;
 
   // Degraded posts have no picture to show, so they never take a slot.

@@ -31,6 +31,8 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 const CACHE_TTL_MS = 5 * 60_000;
 const LOAD_CONCURRENCY = 8;
+// The Notion checkbox is still read into `featured` so the schema stays usable, but the
+// hero fan no longer reads it: the fan is a random draw (see src/lib/hero.ts).
 const FEATURED_PROP_RE = /^(featured|pinned|pin)$/i;
 
 type Row = { url: string; id: string; tags: string[]; category: string | null; featured: boolean };
