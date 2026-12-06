@@ -9,6 +9,7 @@ import {
   FACTS_REVIEWED_LABEL,
   FAQ,
   PAGE_DESCRIPTION,
+  PUBLISHED,
   SITE_CONTACT,
   SITE_PROFILES,
   groundingJsonLd,
@@ -53,6 +54,7 @@ describe("the site's fact page", () => {
     expect(person).toMatchObject({ name: SITE_AUTHOR, email: SITE_CONTACT });
     expect(person["sameAs"]).toEqual(SITE_PROFILES.map((profile) => profile.href));
     expect(page).toMatchObject({
+      datePublished: PUBLISHED,
       lastReviewed: FACTS_REVIEWED,
       dateModified: FACTS_REVIEWED,
       description: PAGE_DESCRIPTION,

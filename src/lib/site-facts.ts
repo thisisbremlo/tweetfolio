@@ -29,6 +29,11 @@ export const SITE_PROFILES = [
   { label: "LinkedIn", href: "https://www.linkedin.com/in/benjamin-michael-bremer/" },
 ] as const;
 
+/** When the site goes public. A date, not an address: nothing is published under a decided origin
+ *  yet, and a launch date is a fact a reader can check, while a wrong url is one they cannot. */
+export const PUBLISHED = "2026-12-09";
+export const PUBLISHED_LABEL = "9 December 2026";
+
 /** The date a person last read these facts against the site. Moves only after a review, never
  *  through a build or a deploy. */
 export const FACTS_REVIEWED = "2026-12-06";
@@ -48,6 +53,7 @@ export const CORE_FACTS: Fact[] = [
     value: `${SITE_AUTHOR} — ${SITE_PUBLISHER_ROLE}`,
     href: SITE_PUBLISHER_URL,
   },
+  { label: "Published", value: PUBLISHED_LABEL },
   { label: "Language", value: "English" },
   { label: "Price", value: "Free to read, with no account and no sign-up" },
   {
@@ -128,6 +134,7 @@ export function groundingJsonLd() {
         "@id": PAGE_ID,
         name: `${SITE_NAME}: site facts`,
         description: PAGE_DESCRIPTION,
+        datePublished: PUBLISHED,
         isPartOf: { "@id": WEBSITE_ID },
         about: { "@id": WEBSITE_ID },
         inLanguage: "en",
