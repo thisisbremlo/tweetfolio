@@ -196,9 +196,7 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
           ) : (
             <img src={m.src} alt={t.text.slice(0, 80)} loading="lazy" className="block w-full" style={{ aspectRatio: `${m.width} / ${m.height}` }} />
           )
-        ) : (
-          <p className="p-4 text-sm text-foreground">{t.text}</p>
-        )}
+        ) : null}
         </div>
       </div>
       <h3 className="mt-3 truncate px-1 text-lg text-foreground">{t.authorName}</h3>
@@ -553,15 +551,15 @@ function Index() {
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => track("post_click", { id: t.id, tag, cat, view: "list" })}
-                      onMouseEnter={(e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY })}
-                      onMouseMove={(e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev))}
-                      onMouseLeave={() => setPreview(null)}
+                      onMouseEnter={t.degraded ? undefined : (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY })}
+                      onMouseMove={t.degraded ? undefined : (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev))}
+                      onMouseLeave={t.degraded ? undefined : () => setPreview(null)}
                       onFocus={() => setPreview(null)}
                       className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
                     >
                       <span className="min-w-0 truncate text-[17px]">
-                        <span className="text-foreground">{t.authorName}</span>
-                        <span className="text-muted-foreground">{"  "}{t.text}</span>
+                        <span className="text-foreground">{t.degraded ? "Preview unavailable" : t.authorName}</span>
+                        {t.degraded ? null : <span className="text-muted-foreground">{"  "}{t.text}</span>}
                       </span>
                       <span className="shrink-0 font-mono text-xs">{fmt(t.date)}</span>
                     </a>
