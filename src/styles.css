@@ -95,8 +95,8 @@
   color-scheme: dark;
   --radius: 0.5rem;
   --shadow-card: 0 10px 30px -12px oklch(0 0 0 / 0.7);
-  /* #fad4d8: the hover colour for every text link. */
-  --link-hover: oklch(0.903 0.0434 10.8);
+  /* #508CA4: the hover colour for a link's title, and nothing else in the link. */
+  --link-hover: oklch(0.6088 0.0722 225.9);
   --background: oklch(0.16 0 0);
   --foreground: oklch(0.95 0 0);
   --card: oklch(0.22 0 0);
@@ -179,11 +179,11 @@
 /*
  * Link ink. Deliberately unlayered: the anchors and titles that need it also carry
  * text-* utilities, which live in the utilities layer and would otherwise win.
- * A title or label that sets its own colour opts in with .link-ink.
- * Chips (.pill) opt out: their hover is a lift and a lighter fill, so the label stays
- * white and reads as a button rather than as text.
+ * A title or label that sets its own colour opts in with .link-ink, and only that label
+ * takes the hover colour: hovering a sponsor row or a card changes its title and leaves
+ * the tagline, snippet and date in their own muted ink. Chips (.pill) hold no title, so
+ * their hover stays a lift and a lighter fill.
  */
-a[href]:is(:hover, :focus-visible):not(.pill),
 a[href]:is(:hover, :focus-visible) .link-ink {
   color: var(--link-hover);
 }
