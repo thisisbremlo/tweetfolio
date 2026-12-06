@@ -538,55 +538,47 @@ function AboutOverlay({
   onClose: () => void;
   returnFocusTo: React.RefObject<HTMLButtonElement | null>;
 }) {
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ startY: number; dy: number } | null>(null);
+  /* The drag keeps the element it started on, so the three handlers need one guard, not
+     two. A drag only starts at the top of the content, so a note that scrolls still scrolls. */
+  const drag = useRef<{ el: HTMLDivElement; startY: number; dy: number } | null>(null);
 
-  /* Swipe down to dismiss, the way a sheet behaves on a phone. A drag only starts at the top
-     of the content, so a note long enough to scroll can still be scrolled. */
-  const startDrag = (event: React.PointerEvent) => {
-    const el = sheetRef.current;
-    if (!el || el.scrollTop > 0) return;
-    drag.current = { startY: event.clientY, dy: 0 };
-    el.style.transition = "none";
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      /* Without capture the moves stop at the edge; the finger stays on the sheet anyway. */
-    }
+  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.scrollTop > 0) return;
+    drag.current = { el: event.currentTarget, startY: event.clientY, dy: 0 };
+    event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const moveDrag = (event: React.PointerEvent) => {
-    const el = sheetRef.current;
+  const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     const current = drag.current;
-    if (!el || !current) return;
+    if (!current) return;
     current.dy = Math.max(0, event.clientY - current.startY);
-    el.style.transform = `translateY(${current.dy}px)`;
+    current.el.style.transform = `translateY(${current.dy}px)`;
   };
 
   const endDrag = () => {
-    const el = sheetRef.current;
     const current = drag.current;
-    if (!el || !current) return;
+    if (!current) return;
     drag.current = null;
-    // A short tug springs back; a real pull (96px) lets go.
-    el.style.transition = "transform 180ms ease-out";
-    el.style.transform = "translateY(0px)";
-    window.setTimeout(() => {
-      el.style.transform = "";
-      el.style.transition = "";
-    }, 200);
-    if (current.dy > 96) onClose();
+    current.el.style.transform = "";
+    if (current.dy > 96) {
+      onClose();
+      return;
+    }
+    // A short tug springs back from where the finger left it; nothing inline is left behind.
+    current.el.animate(
+      [{ transform: `translateY(${current.dy}px)` }, { transform: "translateY(0px)" }],
+      { duration: 180, easing: "ease-out" },
+    );
   };
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent
-        ref={sheetRef}
         hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
         /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
            the overlay and a downward swipe are the ways out. */
-        className="inset-x-0 bottom-0 top-auto left-0 h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 touch-pan-y overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 sheet outline-none pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border sm:w-full sm:max-w-none sm:rounded-t-2xl sm:rounded-b-none"
+        className="sheet inset-x-0 bottom-0 top-auto h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
@@ -616,8 +608,8 @@ function AboutOverlay({
             submit button is right on the page.
           </span>
         </DialogDescription>
-        {/* A signature, not a headline: the name is the last thing in the note. */}
-        {/* Inline so the wipe runs over the word and not across the empty half of a block. */}
+        {/* A signature, not a headline. Inline so the wipe runs over the word rather than
+            across the empty half of a right-aligned block. */}
         <p className="mt-6 text-right">
           <span className="signature inline-block text-4xl leading-none">Benjamin</span>
         </p>

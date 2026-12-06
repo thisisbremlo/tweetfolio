@@ -220,7 +220,6 @@ a[href]:is(:hover, :focus-visible) .link-ink {
   /* Written when the sheet opens, not printed: a wipe from the first stroke to the last. The
    * sheet mounts fresh on every open, so the animation runs each time instead of once. */
   animation: signature-write 1700ms cubic-bezier(0.35, 0.7, 0.3, 1) 300ms both;
-  will-change: clip-path;
 }
 
 /*
@@ -229,19 +228,14 @@ a[href]:is(:hover, :focus-visible) .link-ink {
  * grow out of nowhere; these keyframes move it on the translate property, so a drag can
  * still use transform on the same element.
  */
+/* One endpoint each: the other is the sheet's own resting position. */
 @keyframes sheet-in {
   from {
     translate: 0 100%;
   }
-  to {
-    translate: 0 0;
-  }
 }
 
 @keyframes sheet-out {
-  from {
-    translate: 0 0;
-  }
   to {
     translate: 0 100%;
   }
