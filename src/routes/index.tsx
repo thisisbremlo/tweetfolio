@@ -66,7 +66,7 @@ function Fan({ tweets }: { tweets: Tweet[] }) {
   ];
   const order = [3, 1, 0, 2, 4];
   return (
-    <div className="relative mx-auto h-[170px] w-full max-w-[540px] [perspective:800px]">
+    <div className="relative mx-auto h-[170px] w-full max-w-[540px] overflow-hidden [perspective:800px]">
       {slots.map((s, i) => {
         const t = media[order[i] ?? 0];
         const m = t?.media;
