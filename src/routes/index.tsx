@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { sponsors, type Sponsor } from "@/lib/sponsors";
-import { ArrowUpRightIcon, GridIcon, ListIcon, SearchIcon } from "@/components/icons";
+import { ArrowUpRightIcon, GlobeIcon, GridIcon, ListIcon, SearchIcon } from "@/components/icons";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
@@ -306,6 +306,12 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
 
 const SUBMIT_EMAIL = "hi@bremlo.uk";
 
+/** The small pills in the intro — credit, sponsor, submit — share one weight of white
+ *  and one hover: a hair of lift, the chip catching a little more light, and the site's
+ *  pink ink. card and muted are the same grey here, so the lift needs foreground alpha. */
+const PILL =
+  "inline-flex cursor-pointer items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-foreground transition duration-200 hover:-translate-y-0.5 hover:bg-foreground/12 hover:text-[var(--link-hover)] focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+
 function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
@@ -499,20 +505,25 @@ function Index() {
               <h1 className="leading-relaxed">
                 This is <span className="font-medium text-foreground">Tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
               </h1>
-              <p className="text-sm">
-                Curated by{" "}
-                <a href="https://x.com/bremlo_" target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1 rounded py-1 text-foreground transition hover:underline focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden">
-                  bremlo_
-                  <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              <p className="flex items-center gap-1.5 text-sm">
+                Made by{" "}
+                <a href="https://bremlo.uk" target="_blank" rel="noreferrer" className={PILL}>
+                  <GlobeIcon size={13} />
+                  bremlo.uk
                 </a>
               </p>
             </div>
             <p className="pt-4">
               <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw one that belongs here?{" "}
-              <button ref={submitTriggerRef} onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
+              <button ref={submitTriggerRef} onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className={PILL}>submit it</button>
             </p>
             <div>
-              <p className="flex items-center gap-2 text-sm">Sponsors <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground transition">become one</a></p>
+              <p className="flex items-center gap-2 text-sm">
+                Sponsors{" "}
+                <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className={PILL}>
+                  become one
+                </a>
+              </p>
               <div className="mt-2">{sponsors.map((s) => <SponsorRow key={s.name} s={s} />)}</div>
             </div>
           </div>
