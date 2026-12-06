@@ -77,3 +77,23 @@ export function matchesPost(query: string, post: SearchablePost): boolean {
   const haystack = postHaystack(post);
   return tokens.every((token) => haystack.includes(token));
 }
+
+/**
+ * A short window of the post text around the earliest matched word, so a card can
+ * show why it came back. Falls back to the start of the text when nothing matches.
+ */
+export function matchSnippet(text: string, query: string, maxLength = 140): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLength) return clean;
+
+  const haystack = clean.toLowerCase();
+  let at = -1;
+  for (const token of queryTokens(query)) {
+    const index = haystack.indexOf(token);
+    if (index !== -1 && (at === -1 || index < at)) at = index;
+  }
+
+  const start = at === -1 ? 0 : Math.max(0, Math.min(at - Math.floor(maxLength / 3), clean.length - maxLength));
+  const end = start + maxLength;
+  return `${start > 0 ? "…" : ""}${clean.slice(start, end).trim()}${end < clean.length ? "…" : ""}`;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cleanSearch, isPostLink, matchesPost, parseSearch } from "@/lib/filters";
+import { cleanSearch, isPostLink, matchSnippet, matchesPost, parseSearch } from "@/lib/filters";
 
 describe("filter search params", () => {
   it("drops values that do not change what is shown", () => {
@@ -116,5 +116,43 @@ describe("matchesPost", () => {
 
   it("does not match a word that is absent", () => {
     expect(matchesPost("brutalist", post)).toBe(false);
+  });
+});
+
+describe("matchSnippet", () => {
+  const long = "one two three four five six seven eight nine ten";
+
+  it("returns short text unchanged and collapses whitespace", () => {
+    expect(matchSnippet("  hello   world \n", "hello")).toBe("hello world");
+  });
+
+  it("returns nothing for empty text", () => {
+    expect(matchSnippet("", "anything")).toBe("");
+  });
+
+  it("windows long text around the first matched word", () => {
+    const snippet = matchSnippet(long, "seven", 20);
+    expect(snippet).toContain("seven");
+    expect(snippet.startsWith("…")).toBe(true);
+    expect(snippet.endsWith("…")).toBe(true);
+    expect(snippet.length).toBeLessThanOrEqual(22);
+  });
+
+  it("centres on the earliest matching word", () => {
+    expect(matchSnippet("alpha beta gamma delta epsilon zeta eta theta", "zeta gamma", 24)).toContain("gamma");
+  });
+
+  it("falls back to the start when no word matches", () => {
+    const snippet = matchSnippet(long, "zzz", 20);
+    expect(snippet.startsWith("one two")).toBe(true);
+    expect(snippet.endsWith("…")).toBe(true);
+    expect(snippet).not.toContain("seven");
+  });
+
+  it("does not add a trailing ellipsis when the window reaches the end", () => {
+    const snippet = matchSnippet("alpha beta gamma", "gamma", 12);
+    expect(snippet).toContain("gamma");
+    expect(snippet.endsWith("…")).toBe(false);
+    expect(snippet.startsWith("…")).toBe(true);
   });
 });

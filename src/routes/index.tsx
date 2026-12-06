@@ -5,7 +5,7 @@ import { sponsors, type Sponsor } from "@/lib/sponsors";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
-import { cleanSearch, isPostLink, matchesPost, parseSearch, type Search, type View } from "@/lib/filters";
+import { cleanSearch, isPostLink, matchSnippet, matchesPost, parseSearch, type Search, type View } from "@/lib/filters";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -115,7 +115,7 @@ function SponsorCard({ s }: { s: Sponsor }) {
   );
 }
 
-function Card({ t, onOpen }: { t: Tweet; onOpen?: () => void }) {
+function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const m = t.media;
 
@@ -169,6 +169,7 @@ function Card({ t, onOpen }: { t: Tweet; onOpen?: () => void }) {
         <span className="min-w-0 truncate text-foreground">{t.authorName}</span>
         <span className="ml-auto shrink-0 font-mono text-[11px]">{fmt(t.date)}</span>
       </div>
+      {snippet ? <p className="mt-1 line-clamp-2 px-0.5 text-[12px] leading-snug">{snippet}</p> : null}
     </a>
   );
 }
@@ -328,7 +329,14 @@ function Index() {
 
   const gridItems: React.ReactNode[] = [];
   list.forEach((t, i) => {
-    gridItems.push(<Card key={t.id} t={t} onOpen={() => track("post_click", { id: t.id, tag, cat })} />);
+    gridItems.push(
+      <Card
+        key={t.id}
+        t={t}
+        snippet={activeQuery && t.media ? matchSnippet(t.text, activeQuery) : ""}
+        onOpen={() => track("post_click", { id: t.id, tag, cat })}
+      />,
+    );
     const s = sponsors[Math.floor(i / 9) % sponsors.length];
     if (i % 9 === 4 && s) gridItems.push(<SponsorCard key={`s${i}`} s={s} />);
   });
@@ -393,6 +401,12 @@ function Index() {
                 <button key={t} onClick={() => setTag(t)} className={`shrink-0 rounded-md px-3 py-1.5 transition ${tag === t ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{t}</button>
               ))}
             </div>
+
+            {activeQuery && data.connected && !data.error ? (
+              <p className="mt-4 text-xs">
+                <span className="text-foreground">{list.length}</span> of {data.tweets.length} posts match “{activeQuery}”
+              </p>
+            ) : null}
 
             {!data.connected ? (
               <Empty title="Connect your Notion database" body="Link Notion and share a database with a column of X / Twitter post links — they'll show up here." />
