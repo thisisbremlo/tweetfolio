@@ -35,7 +35,14 @@ function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function github(path: string, init: RequestInit = {}): Promise<any> {
+/** The few fields of an answer this module reads; GitHub sends far more. */
+type GithubAnswer = {
+  sha?: string;
+  object?: { sha?: string };
+  tree?: { sha?: string };
+};
+
+async function github(path: string, init: RequestInit = {}): Promise<GithubAnswer> {
   const response = await fetch(`${API}${path}`, {
     ...init,
     headers: {
@@ -48,8 +55,17 @@ async function github(path: string, init: RequestInit = {}): Promise<any> {
     signal: AbortSignal.timeout(60_000),
   });
   const body = await response.text();
-  if (!response.ok) throw new Error(`GitHub ${init.method ?? "GET"} ${path} answered ${response.status}: ${body.slice(0, 200)}`);
-  return body ? JSON.parse(body) : {};
+  if (!response.ok)
+    throw new Error(
+      `GitHub ${init.method ?? "GET"} ${path} answered ${response.status}: ${body.slice(0, 200)}`,
+    );
+  return body ? (JSON.parse(body) as GithubAnswer) : {};
+}
+
+/** A sha GitHub must have named; an answer without one cannot be used to build the next request. */
+function shaOf(answer: GithubAnswer, what: string): string {
+  if (!answer.sha) throw new Error(`GitHub answered without a ${what} sha.`);
+  return answer.sha;
 }
 
 /** Files grouped into as few commits as the byte and file budgets allow. */
@@ -74,9 +90,13 @@ export function packages(files: MediaBlob[]): MediaBlob[][] {
 
 async function commitPackage(files: MediaBlob[], message: string): Promise<void> {
   const ref = await github(`/git/ref/heads/${BRANCH}`);
-  const parent = ref.object?.sha as string;
+  const parent = ref.object?.sha;
   if (!parent) throw new Error("The branch has no head to build on.");
   const parentCommit = await github(`/git/commits/${parent}`);
+  // A tree without this base would hold only the new files, so a missing one stops the commit
+  // rather than emptying the repository's other paths from it.
+  const baseTree = parentCommit.tree?.sha;
+  if (!baseTree) throw new Error("The head commit has no tree to build on.");
 
   const blobs: { path: string; sha: string }[] = [];
   for (const file of files) {
@@ -84,23 +104,23 @@ async function commitPackage(files: MediaBlob[], message: string): Promise<void>
       method: "POST",
       body: JSON.stringify({ content: base64(file.bytes), encoding: "base64" }),
     });
-    blobs.push({ path: file.path, sha: blob.sha });
+    blobs.push({ path: file.path, sha: shaOf(blob, "blob") });
   }
 
   const tree = await github("/git/trees", {
     method: "POST",
     body: JSON.stringify({
-      base_tree: parentCommit.tree?.sha,
+      base_tree: baseTree,
       tree: blobs.map(({ path, sha }) => ({ path, mode: "100644", type: "blob", sha })),
     }),
   });
   const commit = await github("/git/commits", {
     method: "POST",
-    body: JSON.stringify({ message, tree: tree.sha, parents: [parent] }),
+    body: JSON.stringify({ message, tree: shaOf(tree, "tree"), parents: [parent] }),
   });
   await github(`/git/refs/heads/${BRANCH}`, {
     method: "PATCH",
-    body: JSON.stringify({ sha: commit.sha, force: false }),
+    body: JSON.stringify({ sha: shaOf(commit, "commit"), force: false }),
   });
 }
 

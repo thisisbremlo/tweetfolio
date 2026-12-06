@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { attachBindings } from "@/lib/bindings.server";
-import { IMAGE_MAX_WIDTH, IMAGE_QUALITY, encodeImage, fetchEncodedImage, imagesBinding } from "@/lib/compress.server";
+import {
+  IMAGE_MAX_WIDTH,
+  IMAGE_QUALITY,
+  encodeImage,
+  fetchEncodedImage,
+  imagesBinding,
+} from "@/lib/compress.server";
 
 const bytes = (size: number, fill = 1) => new Uint8Array(size).fill(fill);
 
@@ -42,19 +48,31 @@ describe("fetchEncodedImage", () => {
     });
 
   it("asks the image service for a capped WebP and keeps it", async () => {
-    const fetchMock = stub(new Response(bytes(2000, 3), { headers: { "content-type": "image/webp" } }));
+    const fetchMock = stub(
+      new Response(bytes(2000, 3), { headers: { "content-type": "image/webp" } }),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     const encoded = await fetchEncodedImage("https://pbs.twimg.com/a.jpg?name=orig");
     expect(encoded?.extension).toBe("webp");
     expect(encoded?.bytes.length).toBe(2000);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { cf: { image: Record<string, unknown> } }];
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      { cf: { image: Record<string, unknown> } },
+    ];
     expect(url).toContain("name=orig");
-    expect(init.cf.image).toMatchObject({ width: IMAGE_MAX_WIDTH, quality: IMAGE_QUALITY, format: "webp" });
+    expect(init.cf.image).toMatchObject({
+      width: IMAGE_MAX_WIDTH,
+      quality: IMAGE_QUALITY,
+      format: "webp",
+    });
   });
 
   it("refuses bytes that are not the WebP it asked for", async () => {
-    vi.stubGlobal("fetch", stub(new Response(body(2000), { headers: { "content-type": "image/jpeg" } })));
+    vi.stubGlobal(
+      "fetch",
+      stub(new Response(body(2000), { headers: { "content-type": "image/jpeg" } })),
+    );
     expect(await fetchEncodedImage("https://pbs.twimg.com/a.jpg")).toBeNull();
   });
 
@@ -62,7 +80,10 @@ describe("fetchEncodedImage", () => {
     vi.stubGlobal("fetch", stub(new Response("nope", { status: 500 })));
     expect(await fetchEncodedImage("https://pbs.twimg.com/a.jpg")).toBeNull();
 
-    vi.stubGlobal("fetch", stub(new Response(body(0), { headers: { "content-type": "image/webp" } })));
+    vi.stubGlobal(
+      "fetch",
+      stub(new Response(body(0), { headers: { "content-type": "image/webp" } })),
+    );
     expect(await fetchEncodedImage("https://pbs.twimg.com/a.jpg")).toBeNull();
 
     vi.stubGlobal("fetch", stub(new Error("network")));

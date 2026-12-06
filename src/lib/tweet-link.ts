@@ -5,7 +5,8 @@
  */
 
 /** Any x.com/twitter.com status link, whatever the surrounding text is. */
-export const TWEET_URL_RE = /https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]+)\/status(?:es)?\/(\d+)/;
+export const TWEET_URL_RE =
+  /https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]+)\/status(?:es)?\/(\d+)/;
 
 /**
  * The numeric id of the post a link points at, or null. Accepts a bare id too, because that is

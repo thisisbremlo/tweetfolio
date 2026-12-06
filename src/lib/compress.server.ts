@@ -89,7 +89,10 @@ export async function fetchEncodedImage(url: string): Promise<Encoded | null> {
 /**
  * The picture as it should be hosted, or null when the bytes already downloaded are the better file.
  */
-export async function encodeImage(input: { bytes: Uint8Array; type: string }): Promise<Encoded | null> {
+export async function encodeImage(input: {
+  bytes: Uint8Array;
+  type: string;
+}): Promise<Encoded | null> {
   const images = imagesBinding();
   if (!images) return null;
   if (input.type === "image/gif") return null;

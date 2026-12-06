@@ -41,7 +41,14 @@ export function Img({ className, onLoad, onError, ...rest }: React.ComponentProp
   );
 }
 
-export function Video({ className, onLoadedData, onError, poster, ref: forwardedRef, ...rest }: React.ComponentProps<"video">) {
+export function Video({
+  className,
+  onLoadedData,
+  onError,
+  poster,
+  ref: forwardedRef,
+  ...rest
+}: React.ComponentProps<"video">) {
   const ref = useRef<HTMLVideoElement>(null);
   /* A poster is already a placeholder, and with preload="none" the clip may not report
    * loadeddata for a long while. No poster means nothing stands in for the frame. */

@@ -13,7 +13,9 @@ const params = (href: string) => new URL(href).searchParams;
 
 describe("sponsorCard", () => {
   it("hands over the snapshot the script wrote", () => {
-    expect(sponsorCard(sponsor("https://lunicons.app/"))?.src).toMatch(/^\/sponsors\/.+\.(png|jpg|webp|gif|svg)$/);
+    expect(sponsorCard(sponsor("https://lunicons.app/"))?.src).toMatch(
+      /^\/sponsors\/.+\.(png|jpg|webp|gif|svg)$/,
+    );
   });
 
   it("has nothing for a sponsor no card was found for", () => {
@@ -32,14 +34,18 @@ describe("sponsorHref", () => {
 
   it("reports each placement separately", () => {
     const slots = ["hero", "intro", "grid"] as const;
-    const tags = slots.map((slot) => params(sponsorHref(sponsor("https://lunicons.app/"), slot)).get("utm_content"));
+    const tags = slots.map((slot) =>
+      params(sponsorHref(sponsor("https://lunicons.app/"), slot)).get("utm_content"),
+    );
     expect(tags).toEqual(["hero", "intro", "grid"]);
   });
 
   it("slugs a multi-word name", () => {
-    expect(params(sponsorHref(sponsor("https://example.com", "Acme Design Co."), "grid")).get("utm_campaign")).toBe(
-      "acme-design-co",
-    );
+    expect(
+      params(sponsorHref(sponsor("https://example.com", "Acme Design Co."), "grid")).get(
+        "utm_campaign",
+      ),
+    ).toBe("acme-design-co");
   });
 
   it("keeps the sponsor's own path, query and hash", () => {

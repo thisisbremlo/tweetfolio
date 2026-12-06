@@ -53,7 +53,11 @@ function AdminPage() {
   useEffect(() => {
     const failure = new URLSearchParams(window.location.search).get("error");
     if (failure) {
-      setError(failure === "not-allowed" ? "That GitHub account is not the owner's." : "Sign in failed. Try again.");
+      setError(
+        failure === "not-allowed"
+          ? "That GitHub account is not the owner's."
+          : "Sign in failed. Try again.",
+      );
     }
     fetch("/admin/api", { credentials: "same-origin" })
       .then((response) => response.json() as Promise<{ signedIn?: boolean }>)
@@ -71,7 +75,9 @@ function AdminPage() {
     const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (!response.ok) {
       const detail = data["error"];
-      throw new Error(typeof detail === "string" ? detail : `The server answered ${response.status}.`);
+      throw new Error(
+        typeof detail === "string" ? detail : `The server answered ${response.status}.`,
+      );
     }
     return data;
   }, []);
@@ -128,8 +134,8 @@ function AdminPage() {
         {status === "out" ? (
           <div className="mt-8 space-y-4">
             <p className="leading-relaxed">
-              This page writes into the archive&apos;s Notion database, so it asks GitHub who you are
-              first. Only the owner&apos;s account is let in.
+              This page writes into the archive&apos;s Notion database, so it asks GitHub who you
+              are first. Only the owner&apos;s account is let in.
             </p>
             <a href="/admin/auth" className={BUTTON}>
               Sign in with GitHub
@@ -154,7 +160,11 @@ function AdminPage() {
                 className={INPUT}
               />
               <div className="mt-3 flex items-center gap-3">
-                <button type="submit" disabled={busy !== null || link.trim() === ""} className={BUTTON}>
+                <button
+                  type="submit"
+                  disabled={busy !== null || link.trim() === ""}
+                  className={BUTTON}
+                >
                   {busy === "add" ? "Publishing…" : "Publish"}
                 </button>
                 <button type="button" onClick={signOut} disabled={busy !== null} className={LINK}>
@@ -179,7 +189,9 @@ function AdminPage() {
                   {published.files.length} file{published.files.length === 1 ? "" : "s"} hosted in{" "}
                   {published.commits} commit{published.commits === 1 ? "" : "s"}
                 </p>
-                <p className="mt-2">In Notion, and on the site after the next archive refresh (≤ 5 min).</p>
+                <p className="mt-2">
+                  In Notion, and on the site after the next archive refresh (≤ 5 min).
+                </p>
               </div>
             ) : null}
 
@@ -187,10 +199,15 @@ function AdminPage() {
               <h2 className="text-lg font-medium text-foreground">Rows without a card</h2>
               <p className="mt-2 leading-relaxed">
                 Posts that are already in Notion but have no stored preview: each click resolves and
-                hosts five of them, so the wall fills up without asking anyone&apos;s server at refresh
-                time.
+                hosts five of them, so the wall fills up without asking anyone&apos;s server at
+                refresh time.
               </p>
-              <button type="button" onClick={fill} disabled={busy !== null} className={`${BUTTON} mt-4`}>
+              <button
+                type="button"
+                onClick={fill}
+                disabled={busy !== null}
+                className={`${BUTTON} mt-4`}
+              >
                 {busy === "fill" ? "Working…" : "Fill five"}
               </button>
               {filled ? (

@@ -23,7 +23,12 @@ afterEach(() => {
 /** A card as the page draws it: the label sits inside the link that opens the sponsor. */
 function Card({ focusable = true }: { focusable?: boolean }) {
   return (
-    <a href="https://sponsor.example/" target="_blank" rel="noreferrer" aria-label={`Sponsor — ${AD_LABEL}`}>
+    <a
+      href="https://sponsor.example/"
+      target="_blank"
+      rel="noreferrer"
+      aria-label={`Sponsor — ${AD_LABEL}`}
+    >
       <AdLabel focusable={focusable} />
     </a>
   );

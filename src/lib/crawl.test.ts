@@ -22,8 +22,12 @@ describe("the crawl files", () => {
 
   it("takes the host from the request, so a preview is described correctly", () => {
     // Trailing slashes would produce //grounding and //sitemap.xml.
-    expect(sitemapXml("http://localhost:3000/")).toContain("<loc>http://localhost:3000/grounding</loc>");
-    expect(robotsTxt("http://localhost:3000/")).toContain("Sitemap: http://localhost:3000/sitemap.xml");
+    expect(sitemapXml("http://localhost:3000/")).toContain(
+      "<loc>http://localhost:3000/grounding</loc>",
+    );
+    expect(robotsTxt("http://localhost:3000/")).toContain(
+      "Sitemap: http://localhost:3000/sitemap.xml",
+    );
   });
 
   it("allows every crawler and points it at the sitemap", () => {

@@ -115,9 +115,20 @@ export function SortIcon({ size = 18, className }: IconProps) {
 
 // The shelf's two states come from the same set: the outline glyph waits, the solid one is
 // what a reader has kept. Two-tone would leave both of them too faint at 13px.
-export function HeartIcon({ size = 18, className, filled = false }: IconProps & { filled?: boolean }) {
+export function HeartIcon({
+  size = 18,
+  className,
+  filled = false,
+}: IconProps & { filled?: boolean }) {
   return filled ? (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={merge(className)}>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={merge(className)}
+    >
       <path d="M12.91 3.65Q13.85 3.14 14.92 3.03Q15.99 2.92 17.02 3.21Q18.09 3.52 18.96 4.22Q19.83 4.93 20.35 5.91Q20.86 6.85 20.97 7.92Q21.08 8.99 20.79 10.02Q20.48 11.09 19.78 11.96L14.16 18.92Q13.17 20.15 12 20.15Q10.83 20.15 9.84 18.92L4.22 11.96Q3.52 11.09 3.21 10.02Q2.92 8.99 3.03 7.92Q3.14 6.85 3.65 5.91Q4.17 4.93 5.04 4.22Q5.91 3.52 6.98 3.21Q8.01 2.92 9.08 3.03Q10.15 3.14 11.15 3.65Q11.48 3.85 11.82 4.11Q11.9 4.17 12 4.17Q12.1 4.17 12.18 4.11Q12.52 3.85 12.91 3.65Z" />
     </svg>
   ) : (

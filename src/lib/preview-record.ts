@@ -36,14 +36,20 @@ const PHOTO_RATIO = { width: 4, height: 3 };
 const VIDEO_RATIO = { width: 16, height: 9 };
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
-const optional = (value: unknown): string | null => (typeof value === "string" && value ? value : null);
+const optional = (value: unknown): string | null =>
+  typeof value === "string" && value ? value : null;
+
+/** A JSON object from the payload or the column: anything else reads as an empty one. */
+type Json = Record<string, unknown>;
+const record = (value: unknown): Json =>
+  value && typeof value === "object" ? (value as Json) : {};
 
 function size(value: unknown, fallback: number): number {
   const number = typeof value === "number" ? value : Number(value);
   return Number.isFinite(number) && number > 0 ? number : fallback;
 }
 
-function photoItem(photo: Record<string, any>): PreviewMedia {
+function photoItem(photo: Json): PreviewMedia {
   return {
     type: "photo",
     src: text(photo["url"]),
@@ -53,7 +59,7 @@ function photoItem(photo: Record<string, any>): PreviewMedia {
   };
 }
 
-function videoItem(video: Record<string, any>): PreviewMedia {
+function videoItem(video: Json): PreviewMedia {
   return {
     type: "video",
     src: text(video["url"]),
@@ -64,28 +70,32 @@ function videoItem(video: Record<string, any>): PreviewMedia {
 }
 
 /** One fxtwitter payload as the row keeps it, or null when the post carries nothing to show. */
-export function previewFromTweet(tweet: Record<string, any>): Preview | null {
-  const videos: Record<string, any>[] = tweet["media"]?.videos ?? [];
-  const photos: Record<string, any>[] = tweet["media"]?.photos ?? [];
+export function previewFromTweet(tweet: Json): Preview | null {
+  const media = record(tweet["media"]);
+  const videos = Array.isArray(media["videos"]) ? media["videos"] : [];
+  const photos = Array.isArray(media["photos"]) ? media["photos"] : [];
 
   // A clip and pictures never share a post on X, so the list is one or the other.
-  const items = (videos.length ? [videoItem(videos[0] as Record<string, any>)] : photos.slice(0, MAX_ITEMS).map(photoItem)).filter(
-    (item) => item.src !== "",
-  );
+  const items = (
+    videos.length
+      ? [videoItem(record(videos[0]))]
+      : photos.slice(0, MAX_ITEMS).map((photo) => photoItem(record(photo)))
+  ).filter((item) => item.src !== "");
   if (items.length === 0) return null;
   const created = tweet["created_timestamp"];
+  const author = record(tweet["author"]);
   return {
     items,
-    authorName: text(tweet["author"]?.name),
-    authorHandle: text(tweet["author"]?.screen_name),
-    avatar: optional(tweet["author"]?.avatar_url),
+    authorName: text(author["name"]),
+    authorHandle: text(author["screen_name"]),
+    avatar: optional(author["avatar_url"]),
     date: typeof created === "number" ? new Date(created * 1000).toISOString() : null,
   };
 }
 
 function asItem(value: unknown): PreviewMedia | null {
   if (!value || typeof value !== "object") return null;
-  const media = value as Record<string, unknown>;
+  const media = record(value);
   const type = media["type"];
   if (type !== "photo" && type !== "video") return null;
   const src = text(media["src"]);
@@ -109,21 +119,21 @@ export function parsePreview(raw: string): Preview | null {
     return null;
   }
   if (!parsed || typeof parsed !== "object") return null;
-  const record = parsed as Record<string, unknown>;
+  const card = record(parsed);
   // `items` is the current shape; `media` is a row written before carousels, a list of one.
-  const rawItems = Array.isArray(record["items"])
-    ? record["items"]
-    : record["media"]
-      ? [record["media"]]
+  const rawItems = Array.isArray(card["items"])
+    ? card["items"]
+    : card["media"]
+      ? [card["media"]]
       : [];
   const items = rawItems.map(asItem).filter((item): item is PreviewMedia => item !== null);
   if (items.length === 0) return null;
   return {
     items,
-    authorName: text(record["authorName"]),
-    authorHandle: text(record["authorHandle"]),
-    avatar: optional(record["avatar"]),
-    date: optional(record["date"]),
+    authorName: text(card["authorName"]),
+    authorHandle: text(card["authorHandle"]),
+    avatar: optional(card["avatar"]),
+    date: optional(card["date"]),
   };
 }
 

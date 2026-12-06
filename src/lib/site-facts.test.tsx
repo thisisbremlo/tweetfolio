@@ -38,7 +38,10 @@ describe("the site's fact page", () => {
       expect(screen.getByText(item.a)).toBeInTheDocument();
     }
     for (const profile of SITE_PROFILES) {
-      expect(screen.getByRole("link", { name: profile.label })).toHaveAttribute("href", profile.href);
+      expect(screen.getByRole("link", { name: profile.label })).toHaveAttribute(
+        "href",
+        profile.href,
+      );
     }
     // The review date is on the page as a person reads it, not only as an ISO value.
     expect(screen.getAllByText(FACTS_REVIEWED_LABEL).length).toBeGreaterThanOrEqual(2);
@@ -65,7 +68,9 @@ describe("the site's fact page", () => {
     expect(page["url"]).toBe("https://tweetfolio.fyi/grounding");
     expect(site["@id"]).toBe("https://tweetfolio.fyi/#website");
 
-    const questions = (faq["mainEntity"] as { name: string; acceptedAnswer: { text: string } }[]).map((q) => ({
+    const questions = (
+      faq["mainEntity"] as { name: string; acceptedAnswer: { text: string } }[]
+    ).map((q) => ({
       q: q.name,
       a: q.acceptedAnswer.text,
     }));

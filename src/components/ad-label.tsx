@@ -11,7 +11,8 @@ export const AD_LABEL = "Ad";
 /* The label says what the placement is; hovering it says why it is there. A one-word label is
  * easy to read past, and a paid placement that explains itself — in the German word the rule uses
  * as well as the site's English — is the safer reading of § 6 MStV. Same note in every slot. */
-export const AD_NOTE = "Anzeige — sponsored listing. The sponsor paid for this placement; it is advertising, not editorial.";
+export const AD_NOTE =
+  "Anzeige — sponsored listing. The sponsor paid for this placement; it is advertising, not editorial.";
 
 /** The label itself. On an image it needs its own ground; on a card the tint is enough. The hero
  *  tile takes the right corner: an og:image usually carries the sponsor's wordmark on the left,

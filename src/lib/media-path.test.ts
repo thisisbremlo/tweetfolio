@@ -34,13 +34,21 @@ describe("mediaFolder", () => {
 describe("mediaFile", () => {
   it("numbers the pictures of a carousel in the post's order", () => {
     const folder = mediaFolder("studio", "111");
-    expect(mediaFile(folder, "photo", "9f2c1a4b", "jpg", 1)).toBe("media/studio/111/1-photo-9f2c1a4b.jpg");
-    expect(mediaFile(folder, "photo", "0ab12c3d", "jpg", 2)).toBe("media/studio/111/2-photo-0ab12c3d.jpg");
+    expect(mediaFile(folder, "photo", "9f2c1a4b", "jpg", 1)).toBe(
+      "media/studio/111/1-photo-9f2c1a4b.jpg",
+    );
+    expect(mediaFile(folder, "photo", "0ab12c3d", "jpg", 2)).toBe(
+      "media/studio/111/2-photo-0ab12c3d.jpg",
+    );
   });
 
   it("leaves a lone clip and its poster unnumbered, side by side", () => {
     const folder = mediaFolder("studio", "111");
-    expect(mediaFile(folder, "video", "aaaa1111", "mp4")).toBe("media/studio/111/video-aaaa1111.mp4");
-    expect(mediaFile(folder, "poster", "aaaa1111", "jpg")).toBe("media/studio/111/poster-aaaa1111.jpg");
+    expect(mediaFile(folder, "video", "aaaa1111", "mp4")).toBe(
+      "media/studio/111/video-aaaa1111.mp4",
+    );
+    expect(mediaFile(folder, "poster", "aaaa1111", "jpg")).toBe(
+      "media/studio/111/poster-aaaa1111.jpg",
+    );
   });
 });

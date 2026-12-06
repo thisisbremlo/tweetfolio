@@ -31,7 +31,10 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { overlayClassName?: string; hideClose?: boolean }
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    overlayClassName?: string;
+    hideClose?: boolean;
+  }
 >(({ className, overlayClassName, children, hideClose = false, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay {...(overlayClassName ? { className: overlayClassName } : {})} />

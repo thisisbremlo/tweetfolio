@@ -131,7 +131,8 @@ describe("buildHero", () => {
     const second = buildHero({ posts, sponsors, random: sequence([0.9, 0.1, 0.6]) });
     expect(keys(first)[2]).not.toBe(keys(second)[2]);
     // Both stay in the fan; only the order they are placed in changes.
-    const pinned = (fan: (unknown | undefined)[]) => new Set(keys(fan).filter((key) => key?.startsWith("sponsor-")));
+    const pinned = (fan: (unknown | undefined)[]) =>
+      new Set(keys(fan).filter((key) => key?.startsWith("sponsor-")));
     expect(pinned(first)).toEqual(pinned(second));
   });
 

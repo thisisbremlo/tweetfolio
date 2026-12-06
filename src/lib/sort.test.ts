@@ -61,14 +61,34 @@ describe("orderPosts", () => {
   });
 
   it("lifts the curator's featured posts to the top, each group in creation order", () => {
-    const mixed = [named("a", null, "Zoe"), named("b", null, "Ada", true), named("c", null, "Mia"), named("d", null, "Bo", true)];
+    const mixed = [
+      named("a", null, "Zoe"),
+      named("b", null, "Ada", true),
+      named("c", null, "Mia"),
+      named("d", null, "Bo", true),
+    ];
     expect(orderPosts(mixed, "featured", new Set()).map((p) => p.id)).toEqual(["b", "d", "a", "c"]);
   });
 
   it("sorts by author, ignoring case and the posts without one", () => {
-    const mixed = [named("a", null, "zoe"), named("b", null, ""), named("c", null, "Ada"), named("d", null, "Mia")];
-    expect(orderPosts(mixed, "author-az", new Set()).map((p) => p.id)).toEqual(["c", "d", "a", "b"]);
-    expect(orderPosts(mixed, "author-za", new Set()).map((p) => p.id)).toEqual(["a", "d", "c", "b"]);
+    const mixed = [
+      named("a", null, "zoe"),
+      named("b", null, ""),
+      named("c", null, "Ada"),
+      named("d", null, "Mia"),
+    ];
+    expect(orderPosts(mixed, "author-az", new Set()).map((p) => p.id)).toEqual([
+      "c",
+      "d",
+      "a",
+      "b",
+    ]);
+    expect(orderPosts(mixed, "author-za", new Set()).map((p) => p.id)).toEqual([
+      "a",
+      "d",
+      "c",
+      "b",
+    ]);
   });
 
   it("reads names the way they are read, not byte by byte", () => {
@@ -85,7 +105,10 @@ describe("orderPosts", () => {
 
 describe("search params", () => {
   it("keeps a sort and an author in the URL", () => {
-    expect(parseSearch({ sort: "newest", author: "@figma" })).toEqual({ sort: "newest", author: "figma" });
+    expect(parseSearch({ sort: "newest", author: "@figma" })).toEqual({
+      sort: "newest",
+      author: "figma",
+    });
   });
 
   it("carries every order the menu offers in the URL", () => {

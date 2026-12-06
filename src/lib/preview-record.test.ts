@@ -35,14 +35,20 @@ describe("previewFromTweet", () => {
 
   it("stops at four, the most X allows", () => {
     const preview = previewFromTweet(
-      tweet({ photos: [photo("a.jpg"), photo("b.jpg"), photo("c.jpg"), photo("d.jpg"), photo("e.jpg")] }),
+      tweet({
+        photos: [photo("a.jpg"), photo("b.jpg"), photo("c.jpg"), photo("d.jpg"), photo("e.jpg")],
+      }),
     );
     expect(preview?.items).toHaveLength(4);
   });
 
   it("keeps a clip's poster and falls back to 16:9 when the size is missing", () => {
     const preview = previewFromTweet(
-      tweet({ videos: [{ url: "https://video.twimg.com/a.mp4", thumbnail_url: "https://pbs.twimg.com/p.jpg" }] }),
+      tweet({
+        videos: [
+          { url: "https://video.twimg.com/a.mp4", thumbnail_url: "https://pbs.twimg.com/p.jpg" },
+        ],
+      }),
     );
     expect(preview?.items).toEqual([
       {
@@ -64,8 +70,20 @@ describe("previewFromTweet", () => {
 describe("parsePreview", () => {
   const card = {
     items: [
-      { type: "photo" as const, src: "https://cdn.jsdelivr.net/1.jpg", poster: null, width: 1200, height: 800 },
-      { type: "photo" as const, src: "https://cdn.jsdelivr.net/2.jpg", poster: null, width: 1200, height: 800 },
+      {
+        type: "photo" as const,
+        src: "https://cdn.jsdelivr.net/1.jpg",
+        poster: null,
+        width: 1200,
+        height: 800,
+      },
+      {
+        type: "photo" as const,
+        src: "https://cdn.jsdelivr.net/2.jpg",
+        poster: null,
+        width: 1200,
+        height: 800,
+      },
     ],
     authorName: "Studio",
     authorHandle: "studio",
@@ -82,7 +100,13 @@ describe("parsePreview", () => {
 
   it("reads an old row's single media object as a card of one", () => {
     const legacy = JSON.stringify({
-      media: { type: "photo", src: "https://cdn.jsdelivr.net/old.jpg", poster: null, width: 4, height: 3 },
+      media: {
+        type: "photo",
+        src: "https://cdn.jsdelivr.net/old.jpg",
+        poster: null,
+        width: 4,
+        height: 3,
+      },
       authorName: "Studio",
       authorHandle: "studio",
       avatar: null,
@@ -108,7 +132,9 @@ describe("parsePreview", () => {
   });
 
   it("fills a missing size with the ratio of its type", () => {
-    const preview = parsePreview('{"items":[{"type":"video","src":"https://cdn.jsdelivr.net/a.mp4"}]}');
+    const preview = parsePreview(
+      '{"items":[{"type":"video","src":"https://cdn.jsdelivr.net/a.mp4"}]}',
+    );
     expect(preview?.items[0]?.width).toBe(16);
     expect(preview?.items[0]?.height).toBe(9);
   });

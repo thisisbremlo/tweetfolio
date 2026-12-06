@@ -20,15 +20,23 @@ describe("parseOgImage", () => {
 
   it("resolves a relative card against the page's own address", () => {
     const html = page('<meta property="og:image" content="/social/card.jpg">');
-    expect(parseOgImage(html, "https://example.com/pricing")).toBe("https://example.com/social/card.jpg");
+    expect(parseOgImage(html, "https://example.com/pricing")).toBe(
+      "https://example.com/social/card.jpg",
+    );
   });
 
   it("accepts name= as well as property=, and the :url spelling", () => {
-    expect(parseOgImage(page('<meta name="og:image" content="https://a.example/1.png">'), "https://a.example/")).toBe(
-      "https://a.example/1.png",
-    );
     expect(
-      parseOgImage(page('<meta property="og:image:url" content="https://a.example/2.png">'), "https://a.example/"),
+      parseOgImage(
+        page('<meta name="og:image" content="https://a.example/1.png">'),
+        "https://a.example/",
+      ),
+    ).toBe("https://a.example/1.png");
+    expect(
+      parseOgImage(
+        page('<meta property="og:image:url" content="https://a.example/2.png">'),
+        "https://a.example/",
+      ),
     ).toBe("https://a.example/2.png");
   });
 
@@ -47,7 +55,12 @@ describe("parseOgImage", () => {
   });
 
   it("ignores a card that is not an http address", () => {
-    expect(parseOgImage(page('<meta property="og:image" content="javascript:alert(1)">'), "https://a.example/")).toBeNull();
+    expect(
+      parseOgImage(
+        page('<meta property="og:image" content="javascript:alert(1)">'),
+        "https://a.example/",
+      ),
+    ).toBeNull();
   });
 });
 
@@ -62,6 +75,8 @@ describe("the card manifest", () => {
   });
 
   it("keeps every card under the sponsors folder", () => {
-    expect(Object.values(SPONSOR_CARDS).filter((card) => !card.src.startsWith("/sponsors/"))).toEqual([]);
+    expect(
+      Object.values(SPONSOR_CARDS).filter((card) => !card.src.startsWith("/sponsors/")),
+    ).toEqual([]);
   });
 });

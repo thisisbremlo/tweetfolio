@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Img } from "@/components/media";
+import { activeIndex, CAROUSEL_MS } from "@/lib/carousel";
 import type { PreviewMedia } from "@/lib/preview-record";
 
 /**
@@ -17,21 +18,24 @@ import type { PreviewMedia } from "@/lib/preview-record";
  *    intervals into a viewport none of them are in; the observer switches the turn on and off.
  *
  * Reduced motion means no turning at all: the first picture stays and the lines sit still.
+ *
+ * The duration and the index clamp are in src/lib/carousel.ts, so this file exports a component and
+ * nothing else — a hot update then replaces the component without touching the constants.
  */
-export const CAROUSEL_MS = 5200;
-
-/** Where the carousel may point: always one of the pictures this post actually has. */
-export function activeIndex(index: number, count: number): number {
-  if (count <= 0) return 0;
-  return Math.min(Math.max(index, 0), count - 1);
-}
-
 /**
  * The carousel's progress: one line per picture, side by side, the active one filling over its
  * turn and the ones behind it full. A line, not a counter, because the reader should see at a
  * glance how much is left to look at.
  */
-function CarouselLines({ count, active, running }: { count: number; active: number; running: boolean }) {
+function CarouselLines({
+  count,
+  active,
+  running,
+}: {
+  count: number;
+  active: number;
+  running: boolean;
+}) {
   return (
     <div className="pointer-events-none absolute inset-x-2 top-2 flex gap-1 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
       {Array.from({ length: count }, (_, index) => (
@@ -59,7 +63,15 @@ function CarouselLines({ count, active, running }: { count: number; active: numb
   );
 }
 
-export function Carousel({ items, alt, ms = CAROUSEL_MS }: { items: PreviewMedia[]; alt: string; ms?: number }) {
+export function Carousel({
+  items,
+  alt,
+  ms = CAROUSEL_MS,
+}: {
+  items: PreviewMedia[];
+  alt: string;
+  ms?: number;
+}) {
   const [index, setIndex] = useState(0);
   const [inView, setInView] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -80,9 +92,12 @@ export function Carousel({ items, alt, ms = CAROUSEL_MS }: { items: PreviewMedia
       setInView(true);
       return;
     }
-    const observer = new IntersectionObserver((entries) => setInView(entries.some((entry) => entry.isIntersecting)), {
-      threshold: 0.25,
-    });
+    const observer = new IntersectionObserver(
+      (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
+      {
+        threshold: 0.25,
+      },
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, [signature]);

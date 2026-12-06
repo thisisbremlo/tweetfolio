@@ -48,7 +48,9 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
   /** Arrow keys walk the row of tiles, which is also how the caret moves through the fan. */
   const walkOnArrow = (event: KeyboardEvent<HTMLAnchorElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    const row = [...(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("a.fan-tile") ?? [])];
+    const row = [
+      ...(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("a.fan-tile") ?? []),
+    ];
     const next = row[row.indexOf(event.currentTarget) + (event.key === "ArrowRight" ? 1 : -1)];
     if (!next) return;
     event.preventDefault();
@@ -83,7 +85,9 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
               rel="noreferrer"
               aria-label={item.kind === "sponsor" ? `${item.label} — ${AD_LABEL}` : item.label}
               onClick={
-                item.kind === "sponsor" ? () => track("sponsor_click", { name: item.label, slot: "hero" }) : undefined
+                item.kind === "sponsor"
+                  ? () => track("sponsor_click", { name: item.label, slot: "hero" })
+                  : undefined
               }
               onKeyDown={walkOnArrow}
               className={cls}
@@ -96,7 +100,9 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
                 src={item.image}
                 alt=""
                 className={
-                  item.mark ? "h-full w-full bg-[#1b1b1b] object-contain p-4 sm:p-8" : "h-full w-full object-cover"
+                  item.mark
+                    ? "h-full w-full bg-[#1b1b1b] object-contain p-4 sm:p-8"
+                    : "h-full w-full object-cover"
                 }
                 fetchPriority="high"
               />
@@ -117,7 +123,10 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
               style={style}
               {...(centered ? { "data-center": "" } : {})}
             >
-              <div className="h-full w-full" style={{ background: PLACEHOLDER[slot % PLACEHOLDER.length] }} />
+              <div
+                className="h-full w-full"
+                style={{ background: PLACEHOLDER[slot % PLACEHOLDER.length] }}
+              />
             </div>
           );
         })}

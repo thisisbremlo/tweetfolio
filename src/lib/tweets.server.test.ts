@@ -29,16 +29,20 @@ describe("rowFromPage", () => {
   const link = { type: "url", url: "https://x.com/studio/status/123" };
 
   it("takes the post's words from a property named for them", () => {
-    const row = rowFromPage(page({
-      Link: link,
-      Notes: rich("A far longer note that is not the post at all, just bookkeeping."),
-      Content: rich("The post itself."),
-    }));
+    const row = rowFromPage(
+      page({
+        Link: link,
+        Notes: rich("A far longer note that is not the post at all, just bookkeeping."),
+        Content: rich("The post itself."),
+      }),
+    );
     expect(row?.text).toBe("The post itself.");
   });
 
   it("falls back to the longest text that is not the link", () => {
-    const row = rowFromPage(page({ Link: link, Notes: rich("short"), Description: rich("the longest text here") }));
+    const row = rowFromPage(
+      page({ Link: link, Notes: rich("short"), Description: rich("the longest text here") }),
+    );
     expect(row?.text).toBe("the longest text here");
   });
 

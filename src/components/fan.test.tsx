@@ -17,16 +17,29 @@ const card = (key: string, kind: HeroItem["kind"] = "post"): HeroItem => ({
 });
 
 /** The paid card sits in the middle; the four around it are posts. */
-const items: (HeroItem | undefined)[] = [card("a"), card("b"), card("sponsor", "sponsor"), card("d"), card("e")];
+const items: (HeroItem | undefined)[] = [
+  card("a"),
+  card("b"),
+  card("sponsor", "sponsor"),
+  card("d"),
+  card("e"),
+];
 
 const tiles = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>(".fan-tile")];
 /** What each slot shows, left to right: the href of the card, or "empty" for a placeholder. */
 const slots = (root: HTMLElement) =>
-  tiles(root).map((tile) => tile.getAttribute("href")?.replace("https://example.com/", "") ?? "empty");
-const centered = (root: HTMLElement) => tiles(root).find((tile) => tile.hasAttribute("data-center"));
+  tiles(root).map(
+    (tile) => tile.getAttribute("href")?.replace("https://example.com/", "") ?? "empty",
+  );
+const centered = (root: HTMLElement) =>
+  tiles(root).find((tile) => tile.hasAttribute("data-center"));
 
 /** React answers onPointerEnter and onPointerLeave from the browser's pointerover/pointerout pair. */
-function pointer(type: "pointerover" | "pointerout" | "pointermove", target: Element, pointerType: "mouse" | "touch") {
+function pointer(
+  type: "pointerover" | "pointerout" | "pointermove",
+  target: Element,
+  pointerType: "mouse" | "touch",
+) {
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.defineProperty(event, "pointerType", { value: pointerType });
   Object.defineProperty(event, "relatedTarget", { value: document.body });
@@ -89,7 +102,9 @@ describe("Fan", () => {
   });
 
   it("draws a placeholder tile for a hole in the list", () => {
-    const { container } = render(<Fan items={[items[0], items[1], undefined, items[3], items[4]]} />);
+    const { container } = render(
+      <Fan items={[items[0], items[1], undefined, items[3], items[4]]} />,
+    );
     expect(tiles(container)).toHaveLength(5);
     expect(slots(container)).toEqual(["a", "b", "empty", "d", "e"]);
     expect(tiles(container)[2]?.hasAttribute("data-center")).toBe(true);

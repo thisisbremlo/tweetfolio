@@ -17,7 +17,8 @@ describe("eventLabel", () => {
 });
 
 describe("recordEvent", () => {
-  const line = (spy: { mock: { calls: unknown[][] } }) => JSON.parse(String(spy.mock.calls[0]?.[0]).replace(/^\[event\] /, ""));
+  const line = (spy: { mock: { calls: unknown[][] } }) =>
+    JSON.parse(String(spy.mock.calls[0]?.[0]).replace(/^\[event\] /, ""));
 
   it("writes one line with the event, its properties and the time", () => {
     const spy = vi.spyOn(console, "log").mockImplementation(() => {});

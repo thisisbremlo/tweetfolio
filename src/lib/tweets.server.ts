@@ -79,7 +79,9 @@ function richToText(arr: unknown): string {
   return arr.map((r) => (r as { plain_text?: string }).plain_text ?? "").join("");
 }
 
-export function rowFromPage(page: { properties?: Record<string, Record<string, unknown>> }): Row | null {
+export function rowFromPage(page: {
+  properties?: Record<string, Record<string, unknown>>;
+}): Row | null {
   const props = page.properties ?? {};
   let url = "";
   const tags: string[] = [];
@@ -95,12 +97,19 @@ export function rowFromPage(page: { properties?: Record<string, Record<string, u
     if (t === "url") v = (p["url"] as string | null) ?? "";
     else if (t === "title") v = richToText(p["title"]);
     else if (t === "rich_text") v = richToText(p["rich_text"]);
-    else if (t === "multi_select") for (const o of (p["multi_select"] as { name: string }[]) ?? []) tags.push(o.name);
-    else if (t === "select") { const s = p["select"] as { name: string } | null; if (s) category = s.name; }
-    else if (t === "checkbox" && FEATURED_PROP_RE.test(name.trim())) featured = p["checkbox"] === true;
+    else if (t === "multi_select")
+      for (const o of (p["multi_select"] as { name: string }[]) ?? []) tags.push(o.name);
+    else if (t === "select") {
+      const s = p["select"] as { name: string } | null;
+      if (s) category = s.name;
+    } else if (t === "checkbox" && FEATURED_PROP_RE.test(name.trim()))
+      featured = p["checkbox"] === true;
     // A date property is the curator's say over the timeline; the post carries its own date in the
     // preview record, so this one is only read when it is filled in.
-    else if (t === "date") { const d = p["date"] as { start?: string } | null; if (d?.start) date = d.start; }
+    else if (t === "date") {
+      const d = p["date"] as { start?: string } | null;
+      if (d?.start) date = d.start;
+    }
     // The JSON in the preview column is data, not the post's words: read it, then skip the text
     // rules below, so a card's own JSON can never become the card's caption.
     if ((t === "rich_text" || t === "title") && PREVIEW_PROP_RE.test(name.trim())) {
@@ -115,8 +124,9 @@ export function rowFromPage(page: { properties?: Record<string, Record<string, u
     // nothing but a status URL.
     const text = v.trim();
     if ((t === "rich_text" || t === "title") && text && !TWEET_URL_RE.test(text)) {
-      if (CONTENT_PROP_RE.test(name.trim())) { if (!named) named = text; }
-      else if (text.length > longest.length) longest = text;
+      if (CONTENT_PROP_RE.test(name.trim())) {
+        if (!named) named = text;
+      } else if (text.length > longest.length) longest = text;
     }
   }
   const m = url.match(TWEET_URL_RE);
@@ -128,7 +138,11 @@ async function notionRows(): Promise<Row[]> {
   // One integration secret, and the database has to be shared with that integration.
   const token = process.env["NOTION_API_KEY"];
   if (!token) throw new Error("NOT_CONNECTED");
-  const headers = { Authorization: `Bearer ${token}`, "Notion-Version": NOTION_VERSION, "Content-Type": "application/json" };
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    "Notion-Version": NOTION_VERSION,
+    "Content-Type": "application/json",
+  };
   // A configured id may name the data source or the database holding it, as a Notion URL does.
   const dsId = await dataSourceId();
   const rows: Row[] = [];
@@ -136,10 +150,21 @@ async function notionRows(): Promise<Row[]> {
   for (let i = 0; i < MAX_PAGES; i++) {
     const body: Record<string, unknown> = { page_size: PAGE_SIZE };
     if (cursor) body["start_cursor"] = cursor;
-    const r = await fetch(`${NOTION}/data_sources/${dsId}/query`, { method: "POST", headers, body: JSON.stringify(body) });
+    const r = await fetch(`${NOTION}/data_sources/${dsId}/query`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
     if (!r.ok) throw new Error(`Notion query failed [${r.status}]: ${await r.text()}`);
-    const j = (await r.json()) as { results: never[]; has_more: boolean; next_cursor: string | null };
-    for (const p of j.results) { const row = rowFromPage(p); if (row) rows.push(row); }
+    const j = (await r.json()) as {
+      results: never[];
+      has_more: boolean;
+      next_cursor: string | null;
+    };
+    for (const p of j.results) {
+      const row = rowFromPage(p);
+      if (row) rows.push(row);
+    }
     if (!j.has_more || !j.next_cursor) break;
     cursor = j.next_cursor;
   }
@@ -150,8 +175,18 @@ async function notionRows(): Promise<Row[]> {
  *  until /admin fills it, which is better than dropping a curated post off the wall. */
 function degradedTweet(row: Row): Tweet {
   return {
-    id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
-    text: row.text, authorName: "", authorHandle: "", avatar: null, date: row.date, media: null, items: [],
+    id: row.id,
+    url: row.url,
+    tags: row.tags,
+    category: row.category,
+    featured: row.featured,
+    text: row.text,
+    authorName: "",
+    authorHandle: "",
+    avatar: null,
+    date: row.date,
+    media: null,
+    items: [],
     degraded: true,
   };
 }
@@ -161,10 +196,19 @@ async function loadTweet(row: Row): Promise<Tweet> {
   const preview = row.preview;
   if (!preview) return degradedTweet(row);
   return {
-    id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
-    degraded: false, media: preview.items[0] ?? null, items: preview.items, text: row.text,
-    authorName: preview.authorName, authorHandle: preview.authorHandle,
-    avatar: preview.avatar, date: row.date ?? preview.date,
+    id: row.id,
+    url: row.url,
+    tags: row.tags,
+    category: row.category,
+    featured: row.featured,
+    degraded: false,
+    media: preview.items[0] ?? null,
+    items: preview.items,
+    text: row.text,
+    authorName: preview.authorName,
+    authorHandle: preview.authorHandle,
+    avatar: preview.avatar,
+    date: row.date ?? preview.date,
   };
 }
 
@@ -194,7 +238,12 @@ async function loadArchive(): Promise<TweetsResult> {
     const msg = e instanceof Error ? e.message : String(e);
     console.error(msg);
     if (msg === "NOT_CONNECTED") return { tweets: [], error: null, connected: false };
-    if (msg === "NO_DATABASE") return { tweets: [], error: "No Notion database is shared with the app yet.", connected: true };
+    if (msg === "NO_DATABASE")
+      return {
+        tweets: [],
+        error: "No Notion database is shared with the app yet.",
+        connected: true,
+      };
     return { tweets: [], error: "Couldn't load posts from Notion right now.", connected: true };
   }
 }
@@ -218,7 +267,9 @@ function refresh(): Promise<TweetsResult> {
       }
       return result;
     })
-    .finally(() => { refreshing = null; });
+    .finally(() => {
+      refreshing = null;
+    });
   refreshing = run;
   return run;
 }

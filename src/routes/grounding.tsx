@@ -123,7 +123,12 @@ export function GroundingPage() {
               </span>
             ))}
             . The code and the sponsor list are public in the{" "}
-            <a href="https://github.com/thisisbremlo/tweetfolio" target="_blank" rel="noreferrer" className={LINK}>
+            <a
+              href="https://github.com/thisisbremlo/tweetfolio"
+              target="_blank"
+              rel="noreferrer"
+              className={LINK}
+            >
               repository
             </a>
             .
@@ -156,13 +161,15 @@ export function GroundingPage() {
         </section>
 
         <section className="mt-12">
-          <h2 className="text-lg font-medium text-foreground">How the archive is chosen and kept</h2>
+          <h2 className="text-lg font-medium text-foreground">
+            How the archive is chosen and kept
+          </h2>
           <div className="mt-4 space-y-4 leading-relaxed">
             <p>
-              Every post is added by hand to a Notion database: a link to the post, the category, the
-              style tags. The site reads that database on the server and renders each post's picture
-              or clip through a public preview endpoint, so no reader is tracked by a third party to
-              see a card.
+              Every post is added by hand to a Notion database: a link to the post, the category,
+              the style tags. The site reads that database on the server and renders each post's
+              picture or clip through a public preview endpoint, so no reader is tracked by a third
+              party to see a card.
             </p>
             <p>
               Opens are counted per UTC day to decide the Trending mark: a post needs at least five
@@ -172,8 +179,8 @@ export function GroundingPage() {
               label; no reader, session or free text.
             </p>
             <p>
-              Rights stay with the authors. Each card links to the post where it was published, and a
-              post is removed on the author's request.
+              Rights stay with the authors. Each card links to the post where it was published, and
+              a post is removed on the author's request.
             </p>
           </div>
         </section>

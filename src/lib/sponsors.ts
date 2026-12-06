@@ -16,7 +16,10 @@ export type Sponsor = {
 export type SponsorSlot = "hero" | "intro" | "grid";
 
 function slug(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 /** The sponsor's key in the card manifest and in any analytics that carry a name. */

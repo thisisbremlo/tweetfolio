@@ -32,7 +32,13 @@ const page = {
       rich_text: [
         {
           plain_text: JSON.stringify({
-            media: { type: "photo", src: "https://cdn.jsdelivr.net/gh/o/r@main/media/123-ab.jpg", poster: null, width: 4, height: 3 },
+            media: {
+              type: "photo",
+              src: "https://cdn.jsdelivr.net/gh/o/r@main/media/123-ab.jpg",
+              poster: null,
+              width: 4,
+              height: 3,
+            },
             authorName: "Studio",
             authorHandle: "studio",
             avatar: null,
@@ -50,7 +56,10 @@ const urlOf = (input: RequestInfo | URL) =>
 async function respond(input: RequestInfo | URL) {
   const url = urlOf(input);
   const json = (body: unknown) =>
-    new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
   if (url.endsWith("/v1/search")) return json({ results: [{ id: "ds" }] });
   if (url.includes("/data_sources/ds/query")) {
     return json({ results: [page], has_more: false, next_cursor: null });
@@ -101,7 +110,9 @@ beforeEach(() => {
   pending = [];
   const globals = globalThis as Record<string, unknown>;
   globals["__cloudflare_bindings__"] = { TRENDING_KV: kv };
-  globals["__cloudflare_context__"] = { waitUntil: (promise: Promise<unknown>) => pending.push(promise) };
+  globals["__cloudflare_context__"] = {
+    waitUntil: (promise: Promise<unknown>) => pending.push(promise),
+  };
   vi.resetModules();
 });
 
@@ -119,7 +130,9 @@ describe("fetchTweets with a KV-backed archive", () => {
 
     const first = await fetchTweets();
     expect(first.tweets[0]?.text).toBe("A design post");
-    expect(first.tweets[0]?.media?.src).toBe("https://cdn.jsdelivr.net/gh/o/r@main/media/123-ab.jpg");
+    expect(first.tweets[0]?.media?.src).toBe(
+      "https://cdn.jsdelivr.net/gh/o/r@main/media/123-ab.jpg",
+    );
     expect(net).toHaveBeenCalledTimes(2); // Notion search and one page; the card came with it
     await Promise.all(pending);
     expect(kv.store.has(ARCHIVE_KEY)).toBe(true);

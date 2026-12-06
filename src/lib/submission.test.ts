@@ -30,7 +30,10 @@ describe("submitLink", () => {
     const result = await submitLink("  https://x.com/studio/status/1893456789012345678  ");
     expect(result).toEqual({ status: 200, body: { ok: true } });
 
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: string; method: string }];
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      { body: string; method: string },
+    ];
     expect(url).toBe("https://grabby.savault.de/submit?source=https://tweetfolio.fyi");
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body)).toEqual({
@@ -41,7 +44,12 @@ describe("submitLink", () => {
   it("calls a bot challenge what it is instead of a success", async () => {
     vi.stubGlobal(
       "fetch",
-      stub(new Response("<html>challenge</html>", { status: 403, headers: { "cf-mitigated": "challenge" } })),
+      stub(
+        new Response("<html>challenge</html>", {
+          status: 403,
+          headers: { "cf-mitigated": "challenge" },
+        }),
+      ),
     );
 
     const result = await submitLink("https://x.com/studio/status/1893456789012345678");

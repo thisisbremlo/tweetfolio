@@ -32,7 +32,10 @@ function base64url(bytes: Uint8Array): string {
 }
 
 function fromBase64url(value: string): Uint8Array<ArrayBuffer> {
-  const padded = value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
+  const padded = value
+    .replace(/-/g, "+")
+    .replace(/_/g, "/")
+    .padEnd(Math.ceil(value.length / 4) * 4, "=");
   const binary = atob(padded);
   const bytes = new Uint8Array(new ArrayBuffer(binary.length));
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
@@ -40,7 +43,13 @@ function fromBase64url(value: string): Uint8Array<ArrayBuffer> {
 }
 
 async function key(usage: "sign" | "verify"): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", encoder.encode(secret()), { name: "HMAC", hash: "SHA-256" }, false, [usage]);
+  return crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret()),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    [usage],
+  );
 }
 
 /** A cookie value for now: the expiry, signed. */
@@ -50,14 +59,22 @@ export async function issueSession(now: number = Date.now()): Promise<string> {
   return `${expiry}.${base64url(new Uint8Array(signature))}`;
 }
 
-export async function verifySession(value: string | undefined, now: number = Date.now()): Promise<boolean> {
+export async function verifySession(
+  value: string | undefined,
+  now: number = Date.now(),
+): Promise<boolean> {
   if (!value) return false;
   const [expiry, signature] = value.split(".");
   if (!expiry || !signature) return false;
   const seconds = Number(expiry);
   if (!Number.isFinite(seconds) || seconds * 1000 < now) return false;
   try {
-    return await crypto.subtle.verify("HMAC", await key("verify"), fromBase64url(signature), encoder.encode(expiry));
+    return await crypto.subtle.verify(
+      "HMAC",
+      await key("verify"),
+      fromBase64url(signature),
+      encoder.encode(expiry),
+    );
   } catch {
     return false;
   }
@@ -71,7 +88,10 @@ export function sessionCookie(session: string | null): string {
 }
 
 /** The value of one cookie out of a request's header. */
-export function cookieValue(header: string | null, name: string = SESSION_COOKIE): string | undefined {
+export function cookieValue(
+  header: string | null,
+  name: string = SESSION_COOKIE,
+): string | undefined {
   if (!header) return undefined;
   for (const part of header.split(";")) {
     const [key, ...rest] = part.trim().split("=");
@@ -105,7 +125,10 @@ export async function exchangeCode(code: string, redirectUri: string): Promise<s
     }),
     signal: AbortSignal.timeout(15_000),
   });
-  const payload = (await response.json().catch(() => ({}))) as { access_token?: string; error_description?: string };
+  const payload = (await response.json().catch(() => ({}))) as {
+    access_token?: string;
+    error_description?: string;
+  };
   if (!response.ok || !payload.access_token) {
     throw new Error(payload.error_description || `GitHub refused the code (${response.status})`);
   }
@@ -115,7 +138,11 @@ export async function exchangeCode(code: string, redirectUri: string): Promise<s
 /** The login behind a token. Anything else — a token without a login — is not an identity. */
 export async function githubLogin(token: string): Promise<string> {
   const response = await fetch("https://api.github.com/user", {
-    headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json", "user-agent": "tweetfolio" },
+    headers: {
+      authorization: `Bearer ${token}`,
+      accept: "application/vnd.github+json",
+      "user-agent": "tweetfolio",
+    },
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`);

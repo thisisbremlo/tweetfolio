@@ -149,7 +149,9 @@ describe("matchSnippet", () => {
   });
 
   it("centres on the earliest matching word", () => {
-    expect(matchSnippet("alpha beta gamma delta epsilon zeta eta theta", "zeta gamma", 24)).toContain("gamma");
+    expect(
+      matchSnippet("alpha beta gamma delta epsilon zeta eta theta", "zeta gamma", 24),
+    ).toContain("gamma");
   });
 
   it("falls back to the start when no word matches", () => {
@@ -191,7 +193,10 @@ describe("highlightSnippet", () => {
 
   it("flags every word of a multi-word query", () => {
     const parts = highlightSnippet("The onboarding flow in Linear is quick", "onboarding linear");
-    expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual(["onboarding", "Linear"]);
+    expect(parts.filter((part) => part.match).map((part) => part.text)).toEqual([
+      "onboarding",
+      "Linear",
+    ]);
   });
 
   it("flags each repeated occurrence", () => {
@@ -262,8 +267,18 @@ describe("scorePost", () => {
   });
 
   it("puts a starting word above a mid-word hit", () => {
-    const midWord = { ...figma, authorName: "Acme", authorHandle: "acme", text: "A reconfiguration for teams" };
-    const startWord = { ...figma, authorName: "Acme", authorHandle: "acme", text: "Configure the panel" };
+    const midWord = {
+      ...figma,
+      authorName: "Acme",
+      authorHandle: "acme",
+      text: "A reconfiguration for teams",
+    };
+    const startWord = {
+      ...figma,
+      authorName: "Acme",
+      authorHandle: "acme",
+      text: "Configure the panel",
+    };
     expect(scorePost("config", startWord)).toBeGreaterThan(scorePost("config", midWord));
   });
 

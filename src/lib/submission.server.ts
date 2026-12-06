@@ -27,7 +27,10 @@ export type SubmissionResult = { status: number; body: { ok?: true; error?: stri
 export async function submitLink(raw: unknown): Promise<SubmissionResult> {
   const link = typeof raw === "string" ? raw.trim() : "";
   if (!isPostLink(link)) {
-    return { status: 400, body: { error: "That doesn't look like a post link — try https://x.com/name/status/…" } };
+    return {
+      status: 400,
+      body: { error: "That doesn't look like a post link — try https://x.com/name/status/…" },
+    };
   }
 
   let response: Response;

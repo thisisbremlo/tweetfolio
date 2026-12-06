@@ -51,8 +51,11 @@ describe("click counter", () => {
   it("stops counting one client after its daily allowance", async () => {
     const day = at("2026-06-11");
     const results = [];
-    for (let i = 0; i < CLICKS_PER_CLIENT_PER_DAY + 2; i += 1) results.push(await recordClick("801", day, "a"));
-    expect(results.filter((result) => result === "counted")).toHaveLength(CLICKS_PER_CLIENT_PER_DAY);
+    for (let i = 0; i < CLICKS_PER_CLIENT_PER_DAY + 2; i += 1)
+      results.push(await recordClick("801", day, "a"));
+    expect(results.filter((result) => result === "counted")).toHaveLength(
+      CLICKS_PER_CLIENT_PER_DAY,
+    );
     expect(results.at(-1)).toBe("capped");
     // The allowance is under the floor, so one client alone can never mark a post.
     expect(await trendingToday(day)).toEqual([]);

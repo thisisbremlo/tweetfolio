@@ -2,9 +2,17 @@ export type View = "grid" | "list";
 export type Sort = "newest" | "oldest" | "author-az" | "author-za" | "featured" | "trending";
 
 /** Every order a URL may carry. The curator's own order is the absence of one, not a value. */
-const SORTS: readonly string[] = ["newest", "oldest", "author-az", "author-za", "featured", "trending"];
+const SORTS: readonly string[] = [
+  "newest",
+  "oldest",
+  "author-az",
+  "author-za",
+  "featured",
+  "trending",
+];
 
-const isSort = (value: unknown): value is Sort => typeof value === "string" && SORTS.includes(value);
+const isSort = (value: unknown): value is Sort =>
+  typeof value === "string" && SORTS.includes(value);
 import { parseShelf, shelfParam } from "./shelf";
 
 export type Search = {
@@ -77,7 +85,12 @@ export function matchesAuthor(post: { authorHandle: string }, author: string): b
   return post.authorHandle.toLowerCase() === wanted;
 }
 
-export type SortablePost = { id: string; date: string | null; authorName?: string; featured?: boolean };
+export type SortablePost = {
+  id: string;
+  date: string | null;
+  authorName?: string;
+  featured?: boolean;
+};
 
 /** Names sort the way people read them, not the way bytes compare: case and accents ignored. */
 const NAME_ORDER = new Intl.Collator("en", { sensitivity: "base", numeric: true });
@@ -121,10 +134,16 @@ export function orderPosts<T extends SortablePost>(
   if (sort === "author-az") return [...posts].sort(byAuthor(1));
   if (sort === "author-za") return [...posts].sort(byAuthor(-1));
   if (sort === "trending") {
-    return [...posts.filter((post) => trending.has(post.id)), ...posts.filter((post) => !trending.has(post.id))];
+    return [
+      ...posts.filter((post) => trending.has(post.id)),
+      ...posts.filter((post) => !trending.has(post.id)),
+    ];
   }
   if (sort === "featured") {
-    return [...posts.filter((post) => post.featured === true), ...posts.filter((post) => post.featured !== true)];
+    return [
+      ...posts.filter((post) => post.featured === true),
+      ...posts.filter((post) => post.featured !== true),
+    ];
   }
   return posts;
 }
@@ -171,7 +190,9 @@ export function queryTokens(query: string): string[] {
 /** Everything a card does not print: full post text, both name forms, tags and category. */
 export function postHaystack(post: SearchablePost): string {
   return normalize(
-    [post.text, post.authorName, post.authorHandle, post.tags.join(" "), post.category ?? ""].join(" "),
+    [post.text, post.authorName, post.authorHandle, post.tags.join(" "), post.category ?? ""].join(
+      " ",
+    ),
   );
 }
 
@@ -193,7 +214,9 @@ export function nearWord(a: string, b: string): boolean {
   if (i === short.length) return long.length - short.length <= 1;
   if (short.slice(i + 1) === long.slice(i + 1)) return true;
   if (short.slice(i) === long.slice(i + 1)) return true;
-  return short[i] === long[i + 1] && short[i + 1] === long[i] && short.slice(i + 2) === long.slice(i + 2);
+  return (
+    short[i] === long[i + 1] && short[i + 1] === long[i] && short.slice(i + 2) === long.slice(i + 2)
+  );
 }
 
 /** Cheapest possible test first; the word-by-word comparison only runs on a miss. */
@@ -229,7 +252,8 @@ export function scorePost(query: string, post: SearchablePost): number {
     else if (startsWord(tags, token) || startsWord(category, token)) best = 4;
     else if (startsWord(text, token)) best = 3;
     else if (text.includes(token)) best = 2;
-    else if (containsWord(text, token) || containsWord(name, token) || containsWord(handle, token)) best = 1;
+    else if (containsWord(text, token) || containsWord(name, token) || containsWord(handle, token))
+      best = 1;
     if (best === 0) return 0;
     score += best;
   }
@@ -258,7 +282,8 @@ export function matchSnippet(text: string, query: string, maxLength = 140): stri
     if (index !== -1 && (at === -1 || index < at)) at = index;
   }
 
-  const start = at === -1 ? 0 : Math.max(0, Math.min(at - Math.floor(maxLength / 3), clean.length - maxLength));
+  const start =
+    at === -1 ? 0 : Math.max(0, Math.min(at - Math.floor(maxLength / 3), clean.length - maxLength));
   const end = start + maxLength;
   return `${start > 0 ? "…" : ""}${clean.slice(start, end).trim()}${end < clean.length ? "…" : ""}`;
 }

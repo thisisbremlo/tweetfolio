@@ -35,7 +35,9 @@ export default defineConfig(({ command }) => ({
             preset: "cloudflare-pages",
             // Pages hands the bindings to the request; this plugin copies them where the
             // click counter can read them.
-            plugins: [fileURLToPath(new URL("./server/plugins/cloudflare-bindings.ts", import.meta.url))],
+            plugins: [
+              fileURLToPath(new URL("./server/plugins/cloudflare-bindings.ts", import.meta.url)),
+            ],
           }),
         ]
       : []),

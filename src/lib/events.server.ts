@@ -22,6 +22,10 @@ export function eventLabel(props: Record<string, string>): string {
 }
 
 /** Counts one interaction; never awaited by a handler, the reader is already on their way. */
-export function recordEvent(event: string, props: Record<string, string>, now: Date = new Date()): void {
+export function recordEvent(
+  event: string,
+  props: Record<string, string>,
+  now: Date = new Date(),
+): void {
   console.log(`[event] ${JSON.stringify({ event, props, at: now.toISOString() })}`);
 }

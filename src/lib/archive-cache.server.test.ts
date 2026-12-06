@@ -21,7 +21,9 @@ function fakeKV() {
     async put(key: string, value: string, options?: { expirationTtl?: number }) {
       store.set(
         key,
-        options?.expirationTtl === undefined ? { value } : { value, expirationTtl: options.expirationTtl },
+        options?.expirationTtl === undefined
+          ? { value }
+          : { value, expirationTtl: options.expirationTtl },
       );
     },
   };

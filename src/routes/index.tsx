@@ -5,10 +5,24 @@ import { createPortal } from "react-dom";
 import { Img, Video } from "@/components/media";
 import { AdLabel } from "@/components/ad-label";
 import { Fan } from "@/components/fan";
-import { BehanceIcon, GithubIcon, LinkedinIcon, StudentaMark, XIcon } from "@/components/brand-icons";
+import {
+  BehanceIcon,
+  GithubIcon,
+  LinkedinIcon,
+  StudentaMark,
+  XIcon,
+} from "@/components/brand-icons";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
-import { ArrowUpRightIcon, GlobeIcon, GridIcon, HeartIcon, ListIcon, SearchIcon, SortIcon } from "@/components/icons";
+import {
+  ArrowUpRightIcon,
+  GlobeIcon,
+  GridIcon,
+  HeartIcon,
+  ListIcon,
+  SearchIcon,
+  SortIcon,
+} from "@/components/icons";
 import { recordPostClick } from "@/lib/tweets.functions";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
@@ -37,8 +51,13 @@ import signatureArt from "@/assets/signature.svg?raw";
  * re-renders on every pointer move). */
 const SIGNATURE_HTML = { __html: signatureArt };
 import { Carousel } from "@/components/carousel";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/")({
   validateSearch: (raw: Record<string, unknown>): Search => parseSearch(raw),
@@ -61,7 +80,9 @@ export const Route = createFileRoute("/")({
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(tweetsQuery),
   component: Index,
-  errorComponent: () => <p className="p-10 text-center text-muted-foreground">Couldn't load the archive.</p>,
+  errorComponent: () => (
+    <p className="p-10 text-center text-muted-foreground">Couldn't load the archive.</p>
+  ),
   notFoundComponent: () => <p className="p-10 text-center">Not found</p>,
 });
 
@@ -70,12 +91,19 @@ function fmt(d: string | null) {
   return new Date(d).toLocaleDateString("en-US", { month: "short", day: "2-digit" });
 }
 
-
 function SponsorRow({ s }: { s: Sponsor }) {
   return (
-    <a href={sponsorHref(s, "intro")} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-card/70">
+    <a
+      href={sponsorHref(s, "intro")}
+      target="_blank"
+      rel="noreferrer"
+      onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })}
+      className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-card/70"
+    >
       <Img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
-      <span className="min-w-0 truncate"><span className="text-foreground link-ink">{s.name}</span>: {s.tagline}</span>
+      <span className="min-w-0 truncate">
+        <span className="text-foreground link-ink">{s.name}</span>: {s.tagline}
+      </span>
       <AdLabel className="ml-auto" />
       <ArrowUpRightIcon className="opacity-60" />
     </a>
@@ -84,11 +112,20 @@ function SponsorRow({ s }: { s: Sponsor }) {
 
 function SponsorCard({ s }: { s: Sponsor }) {
   return (
-    <a href={sponsorHref(s, "grid")} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
+    <a
+      href={sponsorHref(s, "grid")}
+      target="_blank"
+      rel="noreferrer"
+      onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })}
+      className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]"
+    >
       <AdLabel />
       <Img src={s.icon} alt="" width={48} height={48} className="mt-6 h-12 w-12 rounded-xl" />
       <p className="mt-4 text-foreground link-ink">{s.name}</p>
-      <p className="flex items-center gap-1 text-sm text-muted-foreground">{s.tagline}<ArrowUpRightIcon /></p>
+      <p className="flex items-center gap-1 text-sm text-muted-foreground">
+        {s.tagline}
+        <ArrowUpRightIcon />
+      </p>
     </a>
   );
 }
@@ -117,7 +154,7 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
       style={{ left, top, width }}
     >
       <Img
-        src={media.type === "video" ? media.poster ?? media.src : media.src}
+        src={media.type === "video" ? (media.poster ?? media.src) : media.src}
         alt=""
         className="block w-full rounded-lg object-cover"
         style={{ height: mediaHeight }}
@@ -185,7 +222,9 @@ function Card({
           <div className="overflow-hidden rounded-2xl bg-card">
             <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 bg-muted px-4 text-center">
               <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
-              <span className="flex items-center gap-1 text-[13px] text-foreground link-ink">Open on X<ArrowUpRightIcon /></span>
+              <span className="flex items-center gap-1 text-[13px] text-foreground link-ink">
+                Open on X<ArrowUpRightIcon />
+              </span>
             </div>
           </div>
         </a>
@@ -212,26 +251,43 @@ function Card({
   return (
     <div className="group relative mb-5 break-inside-avoid">
       <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="block">
-      <div className="overflow-hidden rounded-2xl bg-card">
-        <div className="relative overflow-hidden bg-muted">
-        {m ? (
-          m.type === "video" ? (
-            <>
-              <Video ref={ref} src={m.src} poster={m.poster ?? undefined} muted loop playsInline preload="none"
-                className="block w-full" style={{ aspectRatio: `${m.width} / ${m.height}` }} />
-              {/* A badge over the media, not part of the entry's text, so it keeps its own white. */}
-              <span className="absolute right-2 top-2 rounded-full bg-background/80 px-2 py-0.5 text-[11px] text-foreground backdrop-blur">▶ video</span>
-            </>
-          ) : t.items.length > 1 ? (
-            /* The frame is sized by the first picture and later ones fill it, so the wall keeps
-             * its rhythm instead of every slide changing the card's height. */
-            <Carousel items={t.items} alt={t.text.slice(0, 80)} />
-          ) : (
-            <Img src={m.src} alt={t.text.slice(0, 80)} loading="lazy" className="block w-full" style={{ aspectRatio: `${m.width} / ${m.height}` }} />
-          )
-        ) : null}
+        <div className="overflow-hidden rounded-2xl bg-card">
+          <div className="relative overflow-hidden bg-muted">
+            {m ? (
+              m.type === "video" ? (
+                <>
+                  <Video
+                    ref={ref}
+                    src={m.src}
+                    poster={m.poster ?? undefined}
+                    muted
+                    loop
+                    playsInline
+                    preload="none"
+                    className="block w-full"
+                    style={{ aspectRatio: `${m.width} / ${m.height}` }}
+                  />
+                  {/* A badge over the media, not part of the entry's text, so it keeps its own white. */}
+                  <span className="absolute right-2 top-2 rounded-full bg-background/80 px-2 py-0.5 text-[11px] text-foreground backdrop-blur">
+                    ▶ video
+                  </span>
+                </>
+              ) : t.items.length > 1 ? (
+                /* The frame is sized by the first picture and later ones fill it, so the wall keeps
+                 * its rhythm instead of every slide changing the card's height. */
+                <Carousel items={t.items} alt={t.text.slice(0, 80)} />
+              ) : (
+                <Img
+                  src={m.src}
+                  alt={t.text.slice(0, 80)}
+                  loading="lazy"
+                  className="block w-full"
+                  style={{ aspectRatio: `${m.width} / ${m.height}` }}
+                />
+              )
+            ) : null}
+          </div>
         </div>
-      </div>
       </a>
       <div className="mt-3 flex items-start gap-2 px-1">
         <div className="min-w-0 flex-1">
@@ -246,7 +302,13 @@ function Card({
             </button>
           ) : null}
           {snippet?.length ? (
-            <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="mt-1 block">
+            <a
+              href={t.url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={onOpen}
+              className="mt-1 block"
+            >
               <p className="line-clamp-2 text-[12px] leading-snug">
                 {snippet.map((part, index) =>
                   part.match ? (
@@ -272,7 +334,13 @@ function Card({
  * A horizontal strip that hides its scrollbar and fades the edge it can still be
  * scrolled towards, so the overflow is discoverable without a visible scrollbar.
  */
-function ScrollRow({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function ScrollRow({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
@@ -287,7 +355,8 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
 
     // The strip can start out fitting and only overflow once the web font or the
     // filter data lands, which does not resize the element, so measure on all of them.
-    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    const resizeObserver =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     // Children resize when the web font swaps in; the strip itself does not, so watch both.
     const watchChildren = () => {
       if (!resizeObserver) return;
@@ -320,13 +389,14 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
     };
   }, []);
 
-  const fade = edges.left && edges.right
-    ? "linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)"
-    : edges.right
-      ? "linear-gradient(to right, black calc(100% - 24px), transparent)"
-      : edges.left
-        ? "linear-gradient(to right, transparent, black 24px)"
-        : undefined;
+  const fade =
+    edges.left && edges.right
+      ? "linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)"
+      : edges.right
+        ? "linear-gradient(to right, black calc(100% - 24px), transparent)"
+        : edges.left
+          ? "linear-gradient(to right, transparent, black 24px)"
+          : undefined;
 
   return (
     <div
@@ -401,7 +471,11 @@ const LEGAL_LINKS = [
 /* The profiles and the other things he builds. They live in the note rather than in a nav:
  * one page, one person, and these are the exits that matter. */
 const SOCIALS = [
-  { label: "LinkedIn", href: "https://www.linkedin.com/in/benjamin-michael-bremer/", Icon: LinkedinIcon },
+  {
+    label: "LinkedIn",
+    href: "https://www.linkedin.com/in/benjamin-michael-bremer/",
+    Icon: LinkedinIcon,
+  },
   { label: "Behance", href: "https://www.behance.net/bremlo", Icon: BehanceIcon },
   { label: "GitHub", href: "https://github.com/thisisbremlo", Icon: GithubIcon },
   { label: "X", href: "https://x.com/bremlo_", Icon: XIcon },
@@ -412,7 +486,12 @@ const SOCIALS = [
  * beats a globe, and beats a broken image. */
 const PROJECTS = [
   { name: "savault.de", href: "https://savault.de", icon: "/projects/savault.png", mark: null },
-  { name: "studenta.bremlo.uk", href: "https://studenta.bremlo.uk/", icon: null, mark: StudentaMark },
+  {
+    name: "studenta.bremlo.uk",
+    href: "https://studenta.bremlo.uk/",
+    icon: null,
+    mark: StudentaMark,
+  },
 ] as const;
 
 /** The hand-off to the owner's inbox. Kept as a value so a failed send can offer the same
@@ -437,7 +516,6 @@ async function postSubmission(link: string): Promise<void> {
   const payload = (await response.json().catch(() => ({}))) as { error?: string };
   throw new Error(payload.error ?? `The submission did not go through (${response.status}).`);
 }
-
 
 /** The small pills in the intro — credit, sponsor, submit — share one weight of white and
  *  one hover: a hair of lift and the chip catching a little more light. They carry .pill so
@@ -473,7 +551,10 @@ function Grabber({ className = "mb-24" }: { className?: string }) {
      * negative margin takes back the sheet's padding, so a call site's `mb-*` only ever decides the
      * air *below* the line, never above it. */
     <div className={`sticky top-0 z-10 -mx-8 -mt-5 bg-card px-8 sm:-mx-10 ${className}`}>
-      <span aria-hidden="true" className="mx-auto block h-1 w-[198px] rounded-full bg-foreground/75" />
+      <span
+        aria-hidden="true"
+        className="mx-auto block h-1 w-[198px] rounded-full bg-foreground/75"
+      />
     </div>
   );
 }
@@ -521,7 +602,15 @@ function useSheetDrag(onClose: () => void) {
 const INLINE_LINK =
   "text-foreground underline decoration-foreground decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-[color:var(--link-hover)] hover:decoration-current focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
-function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
+function SubmitOverlay({
+  open,
+  onClose,
+  returnFocusTo,
+}: {
+  open: boolean;
+  onClose: () => void;
+  returnFocusTo: React.RefObject<HTMLButtonElement | null>;
+}) {
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -558,13 +647,21 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
       <DialogContent
         hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
         className={`${SHEET} ${SHEET_TALL}`}
         {...sheetDrag}
-        onOpenAutoFocus={(event) => { event.preventDefault(); inputRef.current?.focus(); }}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          inputRef.current?.focus();
+        }}
         onCloseAutoFocus={(event) => {
           const trigger = returnFocusTo.current;
           if (!trigger) return;
@@ -574,60 +671,74 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
       >
         <Grabber />
         <div className="mx-auto w-full max-w-[34rem]">
-        {sent ? (
-          <>
-            <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">Thanks — your link is in the queue.</DialogTitle>
-                          <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              It goes on the wall once it has been looked at. If it does not arrive,{" "}
-              <a href={mailtoFor(link)} className="text-foreground underline underline-offset-2">
-                email it instead
-              </a>{" "}
-              to {SUBMIT_EMAIL}.
-            </DialogDescription>
-            <div className="mt-5 flex justify-end">
-              <button onClick={onClose} className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90">Close</button>
-            </div>
-          </>
-        ) : (
-          <form onSubmit={send} noValidate className="space-y-4">
-            <DialogHeader className="space-y-1 text-left">
-              <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">Submit a post</DialogTitle>
-              <DialogDescription className="text-sm leading-relaxed text-muted-foreground">Paste an X post that belongs in the archive.</DialogDescription>
-            </DialogHeader>
-            {/* The same field as the search bar, because it is the same act: paste, look,
+          {sent ? (
+            <>
+              <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">
+                Thanks — your link is in the queue.
+              </DialogTitle>
+              <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                It goes on the wall once it has been looked at. If it does not arrive,{" "}
+                <a href={mailtoFor(link)} className="text-foreground underline underline-offset-2">
+                  email it instead
+                </a>{" "}
+                to {SUBMIT_EMAIL}.
+              </DialogDescription>
+              <div className="mt-5 flex justify-end">
+                <button
+                  onClick={onClose}
+                  className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90"
+                >
+                  Close
+                </button>
+              </div>
+            </>
+          ) : (
+            <form onSubmit={send} noValidate className="space-y-4">
+              <DialogHeader className="space-y-1 text-left">
+                <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">
+                  Submit a post
+                </DialogTitle>
+                <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
+                  Paste an X post that belongs in the archive.
+                </DialogDescription>
+              </DialogHeader>
+              {/* The same field as the search bar, because it is the same act: paste, look,
                 send. 16px on phones so iOS does not zoom the sheet off-screen. */}
-            {/* The search bar's tone inverted: on the page the field sits lighter than the
+              {/* The search bar's tone inverted: on the page the field sits lighter than the
                 ground, inside the sheet it has to sink into it or it disappears. */}
-            <label className="flex items-center gap-2 rounded-lg bg-background py-2 pl-3 pr-3">
-              <GlobeIcon size={16} className="text-muted-foreground" />
-              <input
-                ref={inputRef}
-                value={link}
-                onChange={(e) => { setLink(e.target.value); setError(""); }}
-                type="url"
-                inputMode="url"
-                enterKeyHint="send"
-                placeholder="https://x.com/name/status/…"
-                aria-label="Post link"
-                autoComplete="off"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                className="w-full min-w-0 bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground"
-              />
-            </label>
-            {error && <p className="text-xs text-destructive">{error}</p>}
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={sending}
-                className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 disabled:opacity-60"
-              >
-                {sending ? "Sending…" : "Send link"}
-              </button>
-            </div>
-          </form>
-        )}
+              <label className="flex items-center gap-2 rounded-lg bg-background py-2 pl-3 pr-3">
+                <GlobeIcon size={16} className="text-muted-foreground" />
+                <input
+                  ref={inputRef}
+                  value={link}
+                  onChange={(e) => {
+                    setLink(e.target.value);
+                    setError("");
+                  }}
+                  type="url"
+                  inputMode="url"
+                  enterKeyHint="send"
+                  placeholder="https://x.com/name/status/…"
+                  aria-label="Post link"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="w-full min-w-0 bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground"
+                />
+              </label>
+              {error && <p className="text-xs text-destructive">{error}</p>}
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={sending}
+                  className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 disabled:opacity-60"
+                >
+                  {sending ? "Sending…" : "Send link"}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </DialogContent>
     </Dialog>
@@ -666,7 +777,12 @@ function DemoFan() {
         <div
           key={i}
           className="absolute top-0 left-1/2 flex flex-col items-center justify-center overflow-hidden rounded-[5px] border-[4px] border-background bg-card shadow-[var(--shadow-card)]"
-          style={{ width: t.w, height: t.h, zIndex: t.z, transform: `translateX(calc(-50% + ${t.x}px)) translateY(${t.y}px) rotate(${t.r}deg)` }}
+          style={{
+            width: t.w,
+            height: t.h,
+            zIndex: t.z,
+            transform: `translateX(calc(-50% + ${t.x}px)) translateY(${t.y}px) rotate(${t.r}deg)`,
+          }}
         >
           {i === 2 ? (
             <>
@@ -691,7 +807,10 @@ function DemoFan() {
  *  card tone; the sheet is card-toned already, so here it takes the page's ground instead. */
 function DemoRow() {
   return (
-    <div aria-hidden="true" className="flex items-center gap-3 rounded-lg bg-background px-3.5 py-2.5 ring-1 ring-border">
+    <div
+      aria-hidden="true"
+      className="flex items-center gap-3 rounded-lg bg-background px-3.5 py-2.5 ring-1 ring-border"
+    >
       <DemoTile />
       <span className="min-w-0 truncate text-[15px]">
         <span className="text-foreground">Your product</span>: what it does, in one line
@@ -778,7 +897,12 @@ function SponsorOverlay({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
       <DialogContent
         hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
@@ -798,9 +922,8 @@ function SponsorOverlay({
             Sponsor tweetfolio
           </DialogTitle>
           <DialogDescription className="mt-4 max-w-[52ch] text-[14.5px] leading-[1.7]">
-            Not a banner. People come here to look at design, closely and on purpose, and there
-            are three places where a product can stand beside that attention instead of in front
-            of it.
+            Not a banner. People come here to look at design, closely and on purpose, and there are
+            three places where a product can stand beside that attention instead of in front of it.
           </DialogDescription>
 
           <ul className="mt-10 divide-y divide-border/70">
@@ -828,9 +951,9 @@ function SponsorOverlay({
           </ul>
 
           <p className="mt-10 max-w-[52ch] text-[14px] leading-[1.7]">
-            One sponsor in the intro row, one in the grid. The fan holds up to five, and its
-            middle tile — the top spot — is drawn fresh on every visit, so nobody keeps it. No
-            ad network, no tracking pixels, and nothing to send us but a link.
+            One sponsor in the intro row, one in the grid. The fan holds up to five, and its middle
+            tile — the top spot — is drawn fresh on every visit, so nobody keeps it. No ad network,
+            no tracking pixels, and nothing to send us but a link.
           </p>
 
           {/* The address sits there to be read and selected; the two buttons below it do the
@@ -839,7 +962,9 @@ function SponsorOverlay({
               desktop with no mail client configured, and then the address is all that is left. */}
           <div className="mt-10 border-t border-border pt-8">
             <p className="text-[13px] text-muted-foreground">Write to</p>
-            <p className="mt-3 text-[17px] leading-tight font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
+            <p className="mt-3 text-[17px] leading-tight font-medium text-foreground select-all">
+              {SUBMIT_EMAIL}
+            </p>
             {/* Full width and stacked on a phone: a right-hugging pair left a hand's width of
                 empty sheet beside it and broke onto two ragged lines on the narrowest screens.
                 From sm up it sits inline and right-aligned, where the submit sheet puts its own
@@ -889,7 +1014,12 @@ function LegalOverlay({
   const sheetDrag = useSheetDrag(onClose);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
       <DialogContent
         hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
@@ -905,7 +1035,9 @@ function LegalOverlay({
       >
         <Grabber />
         <div className="mx-auto w-full max-w-[34rem]">
-          <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">Legal</DialogTitle>
+          <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">
+            Legal
+          </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-relaxed">
             tweetfolio is an archive of links. Every post stays on X and belongs to the person who
             made it.
@@ -972,7 +1104,12 @@ function AboutOverlay({
   const [photo, setPhoto] = useState<{ x: number; y: number } | null>(null);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
       <DialogContent
         hideClose
         overlayClassName="bg-background/70 backdrop-blur-sm"
@@ -1030,18 +1167,31 @@ function AboutOverlay({
               >
                 Benjamin
                 <span className="text-[13px] tracking-tight text-muted-foreground/85">
-                  {" "}(hover for photo)
+                  {" "}
+                  (hover for photo)
                 </span>
               </button>
-              {", and design has been my thing since I was a teenager: first sketching, then screens, now whole products. What still gets me is the small stuff, a label that finally says the right thing, a flow that stops making people think."}
+              {
+                ", and design has been my thing since I was a teenager: first sketching, then screens, now whole products. What still gets me is the small stuff, a label that finally says the right thing, a flow that stops making people think."
+              }
             </span>
             <span className="block">
               I work as a Junior UX/UI designer at{" "}
-              <a href="https://syndicate.de/" target="_blank" rel="noreferrer" className={INLINE_LINK}>
+              <a
+                href="https://syndicate.de/"
+                target="_blank"
+                rel="noreferrer"
+                className={INLINE_LINK}
+              >
                 Syndicate Design AG
               </a>{" "}
               while studying media design at{" "}
-              <a href="https://www.iu.de/en/" target="_blank" rel="noreferrer" className={INLINE_LINK}>
+              <a
+                href="https://www.iu.de/en/"
+                target="_blank"
+                rel="noreferrer"
+                className={INLINE_LINK}
+              >
                 IU Hamburg
               </a>
               . The rest is here: every post stopped my scroll, and I filed it by hand. No
@@ -1075,7 +1225,9 @@ function AboutOverlay({
         </div>
 
         <div className="mx-auto mt-7 w-full max-w-[34rem]">
-          <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground">Other projects</h3>
+          <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground">
+            Other projects
+          </h3>
           <ul className="mt-2">
             {PROJECTS.map((project) => (
               <li key={project.href}>
@@ -1088,7 +1240,13 @@ function AboutOverlay({
                   className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-foreground/[0.07]"
                 >
                   {project.icon ? (
-                    <Img src={project.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
+                    <Img
+                      src={project.icon}
+                      alt=""
+                      width={28}
+                      height={28}
+                      className="h-7 w-7 shrink-0 rounded-md"
+                    />
                   ) : (
                     <span
                       aria-hidden="true"
@@ -1225,7 +1383,12 @@ function Index() {
   });
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "/" && document.activeElement !== searchRef.current) { e.preventDefault(); searchRef.current?.focus(); } };
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "/" && document.activeElement !== searchRef.current) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, []);
@@ -1293,7 +1456,9 @@ function Index() {
     cat !== "All" ? `the ${cat} category` : "",
     author ? `posts by @${author}` : "",
     shelfOn ? "your shelf" : "",
-  ].filter(Boolean).join(" and ");
+  ]
+    .filter(Boolean)
+    .join(" and ");
 
   const trending = new Set(data.trending);
   // Filters narrow the archive and a query keeps only what it matches. Relevance ranks those
@@ -1347,14 +1512,17 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-[15px] text-muted-foreground">
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-10 bg-linear-to-b from-background to-transparent" />
-      <div className="mx-auto mt-16 px-4"><Fan items={data.hero} /></div>
+      <div className="mx-auto mt-16 px-4">
+        <Fan items={data.hero} />
+      </div>
 
       <div className="mx-auto mt-14 w-full max-w-[760px] px-4">
         <main>
           <div className="space-y-6 px-2">
             <div className="space-y-3">
               <h1 className="leading-relaxed">
-                This is <span className="font-medium text-foreground">tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
+                This is <span className="font-medium text-foreground">tweetfolio</span>, a
+                hand-picked archive of the coolest design posts on X.
               </h1>
               <p className="flex flex-wrap items-center gap-2 text-sm">
                 Made by{" "}
@@ -1375,8 +1543,18 @@ function Index() {
               </p>
             </div>
             <p className="pt-4">
-              <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw one that belongs here?{" "}
-              <button ref={submitTriggerRef} onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className={PILL}>submit it</button>
+              <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw
+              one that belongs here?{" "}
+              <button
+                ref={submitTriggerRef}
+                onClick={() => {
+                  track("submit_open", { source: "intro" });
+                  setSubmitOpen(true);
+                }}
+                className={PILL}
+              >
+                submit it
+              </button>
             </p>
             <div>
               <p className="flex items-center gap-2 text-sm">
@@ -1394,7 +1572,11 @@ function Index() {
                   <span className="wave-text">become one</span>
                 </button>
               </p>
-              <div className="mt-2">{sponsors.map((s) => <SponsorRow key={s.name} s={s} />)}</div>
+              <div className="mt-2">
+                {sponsors.map((s) => (
+                  <SponsorRow key={s.name} s={s} />
+                ))}
+              </div>
             </div>
           </div>
 
@@ -1406,10 +1588,16 @@ function Index() {
               <div className="relative flex-1">
                 <label className="flex items-center gap-2 rounded-lg bg-muted py-2 pl-3 pr-12">
                   <SearchIcon />
-                  <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" aria-label="Search posts"
+                  <input
+                    ref={searchRef}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search posts"
+                    aria-label="Search posts"
                     /* 16px on phones for the same reason as the submit field: iOS zooms into a
                        smaller focused input and never zooms back out. */
-                    className="w-full bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground sm:text-[15px]" />
+                    className="w-full bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground sm:text-[15px]"
+                  />
                   <kbd className="px-1.5 text-xs">/</kbd>
                 </label>
                 {/* Inside the field, outside the label: no chip, no second toolbar, and a
@@ -1480,7 +1668,11 @@ function Index() {
                         : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
                     }`}
                   >
-                    {v === "list" ? <ListIcon size={18} solid={view === v} /> : <GridIcon size={18} solid={view === v} />}
+                    {v === "list" ? (
+                      <ListIcon size={18} solid={view === v} />
+                    ) : (
+                      <GridIcon size={18} solid={view === v} />
+                    )}
                   </button>
                 ))}
               </div>
@@ -1492,7 +1684,9 @@ function Index() {
                 // Square, like the view chips beside it: the row is 40px, so 40px is the whole
                 // height and the heart sits in a box of its own rather than in a wide one.
                 className={`relative grid size-10 shrink-0 place-items-center self-center rounded-lg transition ${
-                  shelfOn ? "bg-foreground/15 text-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
+                  shelfOn
+                    ? "bg-foreground/15 text-foreground"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
                 } disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground/60`}
               >
                 <HeartIcon size={16} filled={shelfOn} />
@@ -1504,22 +1698,36 @@ function Index() {
               </button>
             </div>
             {catList.length > 0 && (
-            <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
-              {cats.map((k) => (
-                <button key={k} onClick={() => setCat(k)} className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 transition ${cat === k ? "bg-card text-foreground" : "hover:text-foreground"}`}>{k}</button>
-              ))}
-            </ScrollRow>
+              <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
+                {cats.map((k) => (
+                  <button
+                    key={k}
+                    onClick={() => setCat(k)}
+                    className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 transition ${cat === k ? "bg-card text-foreground" : "hover:text-foreground"}`}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </ScrollRow>
             )}
             {tagList.length > 0 && (
-            <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
-              {tags.map((t) => (
-                <button key={t} onClick={() => setTag(t)} className={`shrink-0 rounded-md px-3 py-1.5 transition ${tag === t ? "bg-card text-foreground" : "hover:text-foreground"}`}>{t}</button>
-              ))}
-            </ScrollRow>
+              <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
+                {tags.map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setTag(t)}
+                    className={`shrink-0 rounded-md px-3 py-1.5 transition ${tag === t ? "bg-card text-foreground" : "hover:text-foreground"}`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </ScrollRow>
             )}
 
             {data.stale ? (
-              <p className="mt-4 text-xs">Showing the last saved copy — Notion isn’t answering right now.</p>
+              <p className="mt-4 text-xs">
+                Showing the last saved copy — Notion isn’t answering right now.
+              </p>
             ) : null}
 
             {author ? (
@@ -1549,13 +1757,16 @@ function Index() {
 
             {activeQuery && data.connected ? (
               <p className="mt-4 text-xs">
-                <span className="text-foreground">{list.length}</span> of {data.tweets.length} posts match “{activeQuery}”
-                {filterSummary ? " in this view" : ""}
+                <span className="text-foreground">{list.length}</span> of {data.tweets.length} posts
+                match “{activeQuery}”{filterSummary ? " in this view" : ""}
               </p>
             ) : null}
 
             {!data.connected ? (
-              <Empty title="Connect your Notion database" body="Link Notion and share a database with a column of X / Twitter post links — they'll show up here." />
+              <Empty
+                title="Connect your Notion database"
+                body="Link Notion and share a database with a column of X / Twitter post links — they'll show up here."
+              />
             ) : data.error ? (
               <Empty title="Nothing to show yet" body={data.error} />
             ) : list.length === 0 ? (
@@ -1565,7 +1776,9 @@ function Index() {
                   body={`Search checks post text, author names, @handles, tags and categories, and forgives a single typo.${filterSummary ? ` Narrowed to ${filterSummary}.` : ""} Try fewer or different words.`}
                   actions={[
                     { label: "Clear search", onClick: () => setQuery("") },
-                    ...(filterSummary ? [{ label: "Clear filters", onClick: () => commit({ q: query }) }] : []),
+                    ...(filterSummary
+                      ? [{ label: "Clear filters", onClick: () => commit({ q: query }) }]
+                      : []),
                   ]}
                 />
               ) : (
@@ -1583,8 +1796,19 @@ function Index() {
                     <li
                       key={t.id}
                       className="relative rounded-lg transition hover:bg-card/60"
-                      onMouseEnter={canPreview ? (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY }) : undefined}
-                      onMouseMove={canPreview ? (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)) : undefined}
+                      onMouseEnter={
+                        canPreview
+                          ? (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY })
+                          : undefined
+                      }
+                      onMouseMove={
+                        canPreview
+                          ? (e) =>
+                              setPreview((prev) =>
+                                prev ? { ...prev, x: e.clientX, y: e.clientY } : prev,
+                              )
+                          : undefined
+                      }
                       onMouseLeave={canPreview ? () => setPreview(null) : undefined}
                     >
                       {/* The whole row is one link again. Nothing may sit inside that link, so
@@ -1597,7 +1821,9 @@ function Index() {
                         rel="noreferrer"
                         onClick={() => noteClick(t, "list")}
                         aria-label={
-                          t.degraded || !t.authorName ? "Open this post on X" : `Open ${t.authorName}'s post on X`
+                          t.degraded || !t.authorName
+                            ? "Open this post on X"
+                            : `Open ${t.authorName}'s post on X`
                         }
                         className="absolute inset-0 rounded-lg focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
                       />
@@ -1639,26 +1865,52 @@ function Index() {
             ) : null}
 
             {view === "list" && list.length > visible.length ? (
-              <More shown={visible.length} total={list.length} onMore={() => setShown((n) => n + PAGE_SIZE)} />
+              <More
+                shown={visible.length}
+                total={list.length}
+                onMore={() => setShown((n) => n + PAGE_SIZE)}
+              />
             ) : null}
           </div>
         </main>
       </div>
 
       {!data.error && list.length > 0 && view === "grid" && (
-        <div className="mx-auto mt-10 w-full max-w-[760px] columns-1 gap-4 px-4 sm:columns-2">{gridItems}</div>
+        <div className="mx-auto mt-10 w-full max-w-[760px] columns-1 gap-4 px-4 sm:columns-2">
+          {gridItems}
+        </div>
       )}
 
       {view === "grid" && list.length > visible.length ? (
-        <More shown={visible.length} total={list.length} onMore={() => setShown((n) => n + PAGE_SIZE)} />
+        <More
+          shown={visible.length}
+          total={list.length}
+          onMore={() => setShown((n) => n + PAGE_SIZE)}
+        />
       ) : null}
 
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
 
-      <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} returnFocusTo={submitTriggerRef} />
-      <SponsorOverlay open={sponsorOpen} onClose={() => setSponsorOpen(false)} returnFocusTo={sponsorTriggerRef} />
-      <LegalOverlay open={legalOpen} onClose={() => setLegalOpen(false)} returnFocusTo={legalTriggerRef} />
-      <AboutOverlay open={aboutOpen} onClose={() => setAboutOpen(false)} returnFocusTo={aboutTriggerRef} />
+      <SubmitOverlay
+        open={submitOpen}
+        onClose={() => setSubmitOpen(false)}
+        returnFocusTo={submitTriggerRef}
+      />
+      <SponsorOverlay
+        open={sponsorOpen}
+        onClose={() => setSponsorOpen(false)}
+        returnFocusTo={sponsorTriggerRef}
+      />
+      <LegalOverlay
+        open={legalOpen}
+        onClose={() => setLegalOpen(false)}
+        returnFocusTo={legalTriggerRef}
+      />
+      <AboutOverlay
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        returnFocusTo={aboutTriggerRef}
+      />
     </div>
   );
 }
@@ -1684,7 +1936,10 @@ function More({ shown, total, onMore }: { shown: number; total: number; onMore: 
   }, [onMore]);
 
   return (
-    <div ref={ref} className="mx-auto mt-4 flex max-w-[760px] items-center justify-between gap-4 px-4 pb-32 text-xs">
+    <div
+      ref={ref}
+      className="mx-auto mt-4 flex max-w-[760px] items-center justify-between gap-4 px-4 pb-32 text-xs"
+    >
       <span className="tabular-nums">
         {shown} of {total}
       </span>

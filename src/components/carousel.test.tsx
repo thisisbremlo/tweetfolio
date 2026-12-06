@@ -1,7 +1,8 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CAROUSEL_MS, Carousel, activeIndex } from "@/components/carousel";
+import { Carousel } from "@/components/carousel";
+import { activeIndex, CAROUSEL_MS } from "@/lib/carousel";
 import type { PreviewMedia } from "@/lib/preview-record";
 
 const photo = (name: string): PreviewMedia => ({
@@ -32,7 +33,10 @@ class FakeIntersectionObserver {
   disconnect() {}
 
   report(isIntersecting: boolean) {
-    this.callback([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+    this.callback(
+      [{ isIntersecting } as IntersectionObserverEntry],
+      this as unknown as IntersectionObserver,
+    );
   }
 }
 

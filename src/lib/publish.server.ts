@@ -76,33 +76,53 @@ export function sourceVariant(url: string, reencode: boolean): string {
   return /([?&])name=[^&]+/.test(url) ? url.replace(/([?&])name=[^&]+/, `$1name=${name}`) : url;
 }
 
-async function tweet(id: string): Promise<Record<string, any>> {
+async function tweet(id: string): Promise<Record<string, unknown>> {
   const response = await fetch(`${FX}${id}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(`the preview endpoint answered ${response.status}`);
-  const payload = (await response.json()) as { tweet?: Record<string, any> };
+  const payload = (await response.json()) as { tweet?: Record<string, unknown> };
   if (!payload.tweet) throw new Error("the post could not be read");
   return payload.tweet;
 }
 
 /** The file and its type, after the size ceilings have had their say. */
-async function download(url: string): Promise<{ bytes: Uint8Array; extension: string; type: string }> {
+async function download(
+  url: string,
+): Promise<{ bytes: Uint8Array; extension: string; type: string }> {
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(`the media answered ${response.status}`);
   const declared = Number(response.headers.get("content-length") ?? 0);
   if (declared > MAX_BYTES) {
-    throw new Error(`a file is ${(declared / 1048576).toFixed(1)} MB; jsDelivr takes at most 20 MB`);
+    throw new Error(
+      `a file is ${(declared / 1048576).toFixed(1)} MB; jsDelivr takes at most 20 MB`,
+    );
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.length > MAX_BYTES) {
-    throw new Error(`a file is ${(bytes.length / 1048576).toFixed(1)} MB; jsDelivr takes at most 20 MB`);
+    throw new Error(
+      `a file is ${(bytes.length / 1048576).toFixed(1)} MB; jsDelivr takes at most 20 MB`,
+    );
   }
-  const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+  const type =
+    (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
   const extension = EXTENSIONS[type];
   if (!extension) throw new Error(`a file is ${type || "of no known type"}, which is not hostable`);
   return { bytes, extension, type };
 }
 
-async function notion(path: string, init: RequestInit = {}): Promise<any> {
+/** The few fields of a Notion answer this module reads; the API sends far more. */
+type NotionAnswer = {
+  id?: string;
+  results?: {
+    id?: string;
+    properties?: Record<string, { type?: unknown; url?: unknown; rich_text?: unknown[] }>;
+  }[];
+  has_more?: boolean;
+  next_cursor?: string | null;
+  properties?: Record<string, { type?: string }>;
+  parent?: { database_id?: string };
+};
+
+async function notion(path: string, init: RequestInit = {}): Promise<NotionAnswer> {
   const response = await fetch(`${NOTION}${path}`, {
     ...init,
     headers: {
@@ -132,8 +152,11 @@ export async function dataSource(): Promise<DataSource> {
   const id = await dataSourceId();
   const schema = await notion(`/data_sources/${id}`);
   const properties = (schema.properties ?? {}) as Record<string, { type?: string }>;
-  const ofType = (type: string) => Object.entries(properties).find(([, value]) => value.type === type)?.[0];
-  const named = Object.entries(properties).find(([key, value]) => PREVIEW_PROP_RE.test(key.trim()) && value.type === "rich_text")?.[0];
+  const ofType = (type: string) =>
+    Object.entries(properties).find(([, value]) => value.type === type)?.[0];
+  const named = Object.entries(properties).find(
+    ([key, value]) => PREVIEW_PROP_RE.test(key.trim()) && value.type === "rich_text",
+  )?.[0];
   const source: DataSource = {
     id,
     databaseId: schema.parent?.database_id,
@@ -141,10 +164,14 @@ export async function dataSource(): Promise<DataSource> {
     link: ofType("url"),
     preview: named,
   };
-  if (!source.title) throw new Error("The data source has no title property, so a row cannot be named.");
-  if (!source.link) throw new Error("The data source has no URL property to keep the post link in.");
+  if (!source.title)
+    throw new Error("The data source has no title property, so a row cannot be named.");
+  if (!source.link)
+    throw new Error("The data source has no URL property to keep the post link in.");
   if (!source.preview) {
-    throw new Error(`Add a text property named "Preview" to the data source; that is where the card is kept.`);
+    throw new Error(
+      `Add a text property named "Preview" to the data source; that is where the card is kept.`,
+    );
   }
   return source;
 }
@@ -158,7 +185,10 @@ const cdnUrl = (path: string) => `${CDN}/${REPO}@${BRANCH}/${path}`;
  * the outbound fetch (Pages, where the binding is not available), and X's own `large` variant when
  * neither answered. A post must publish either way, so every step falls through instead of failing.
  */
-async function picture(source: string, reencode: boolean): Promise<{ bytes: Uint8Array; extension: string }> {
+async function picture(
+  source: string,
+  reencode: boolean,
+): Promise<{ bytes: Uint8Array; extension: string }> {
   if (reencode) {
     const raw = await download(sourceVariant(source, true));
     const encoded = await encodeImage({ bytes: raw.bytes, type: raw.type });
@@ -193,8 +223,11 @@ export async function resolvePreview(
   const reencode = imagesBinding() !== null;
 
   const take = async (source: string, role: "photo" | "video" | "poster", position?: number) => {
-    const { bytes, extension } = role === "photo" ? await picture(source, reencode) : await download(source);
-    const fingerprint = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes.slice(0, 65536)))]
+    const { bytes, extension } =
+      role === "photo" ? await picture(source, reencode) : await download(source);
+    const fingerprint = [
+      ...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes.slice(0, 65536))),
+    ]
       .slice(0, 4)
       .map((byte) => byte.toString(16).padStart(2, "0"))
       .join("");
@@ -268,12 +301,16 @@ export async function publish(link: string): Promise<Published> {
         ? { type: "data_source_id", data_source_id: source.id, database_id: source.databaseId }
         : { type: "data_source_id", data_source_id: source.id },
       properties: {
-        [source.title as string]: { title: [{ type: "text", text: { content: resolved.text.slice(0, 1900) } }] },
+        [source.title as string]: {
+          title: [{ type: "text", text: { content: resolved.text.slice(0, 1900) } }],
+        },
         [source.link as string]: { url: resolved.link },
         [source.preview as string]: previewProperty(record),
       },
     }),
   });
+  // The row exists now; an answer without its id could not be filled or linked to later.
+  if (!page.id) throw new Error("Notion created the row without an id.");
   return {
     id: resolved.id,
     link: resolved.link,
@@ -294,17 +331,21 @@ export async function pendingRows(limit: number): Promise<Pending[]> {
   for (let page = 0; page < 10 && out.length < limit; page++) {
     const body: Record<string, unknown> = { page_size: 100 };
     if (cursor) body["start_cursor"] = cursor;
-    const result = await notion(`/data_sources/${source.id}/query`, { method: "POST", body: JSON.stringify(body) });
+    const result = await notion(`/data_sources/${source.id}/query`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
     for (const item of result.results ?? []) {
       const properties = item.properties ?? {};
       const preview = properties[source.preview as string]?.rich_text ?? [];
       if (Array.isArray(preview) && preview.length > 0) continue;
       let link = "";
-      for (const value of Object.values(properties) as Record<string, any>[]) {
-        if (value?.["type"] === "url" && typeof value["url"] === "string") link = value["url"];
+      for (const value of Object.values(properties)) {
+        if (value.type === "url" && typeof value.url === "string") link = value.url;
       }
       const id = link ? statusId(link) : null;
       if (!id) continue;
+      if (!item.id) continue;
       out.push({ pageId: item.id, id, link });
       if (out.length >= limit) break;
     }

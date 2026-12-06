@@ -19,7 +19,12 @@ describe("packages", () => {
   });
 
   it("never drops or reorders a file", () => {
-    const files = [file("a", 6 * 1024 * 1024), file("b", 100), file("c", 6 * 1024 * 1024), file("d", 100)];
+    const files = [
+      file("a", 6 * 1024 * 1024),
+      file("b", 100),
+      file("c", 6 * 1024 * 1024),
+      file("d", 100),
+    ];
     const flat = packages(files).flat();
     expect(flat.map((entry) => entry.path)).toEqual(["a", "b", "c", "d"]);
   });

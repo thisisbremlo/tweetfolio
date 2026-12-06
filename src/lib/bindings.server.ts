@@ -56,8 +56,7 @@ export function isKV(value: unknown): value is KVLike {
  */
 export function waitUntil(work: Promise<unknown>): void {
   const context = (globalThis as Record<string, unknown>)[CONTEXT_KEY] as
-    | { waitUntil?: (promise: Promise<unknown>) => void }
-    | undefined;
+    { waitUntil?: (promise: Promise<unknown>) => void } | undefined;
   if (context && typeof context.waitUntil === "function") {
     try {
       context.waitUntil(work);

@@ -39,7 +39,10 @@ export const Route = createFileRoute("/admin/api")({
         try {
           if (body.action === "add") {
             if (!body.link) return Response.json({ error: "Paste a post link." }, { status: 400 });
-            return Response.json({ published: await publish(body.link) }, { headers: { "cache-control": "no-store" } });
+            return Response.json(
+              { published: await publish(body.link) },
+              { headers: { "cache-control": "no-store" } },
+            );
           }
 
           if (body.action === "fill") {
@@ -60,7 +63,10 @@ export const Route = createFileRoute("/admin/api")({
                 commits += result.commits;
                 done.push(row.id);
               } catch (error) {
-                failed.push({ id: row.id, reason: error instanceof Error ? error.message : String(error) });
+                failed.push({
+                  id: row.id,
+                  reason: error instanceof Error ? error.message : String(error),
+                });
               }
             }
             return Response.json(
@@ -70,9 +76,12 @@ export const Route = createFileRoute("/admin/api")({
           }
 
           if (body.action === "logout") {
-            return Response.json({ signedIn: false }, {
-              headers: { "set-cookie": sessionCookie(null), "cache-control": "no-store" },
-            });
+            return Response.json(
+              { signedIn: false },
+              {
+                headers: { "set-cookie": sessionCookie(null), "cache-control": "no-store" },
+              },
+            );
           }
 
           return Response.json({ error: "Unknown action." }, { status: 400 });

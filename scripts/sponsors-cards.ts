@@ -42,7 +42,9 @@ async function get(url: string): Promise<Fetched> {
       redirect: "follow",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    return response.ok ? { ok: true, response } : { ok: false, reason: `answered ${response.status}` };
+    return response.ok
+      ? { ok: true, response }
+      : { ok: false, reason: `answered ${response.status}` };
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError") {
       return { ok: false, reason: `no answer within ${TIMEOUT_MS / 1000}s` };
@@ -67,7 +69,10 @@ async function snapshot(sponsor: Sponsor): Promise<Found> {
   if (!page.ok) return { kind: "failed", reason: `the page ${page.reason}` };
   const pageType = page.response.headers.get("content-type") ?? "";
   if (!pageType.includes("html")) {
-    return { kind: "failed", reason: `the page answered ${pageType || "without a content type"}, not as html` };
+    return {
+      kind: "failed",
+      reason: `the page answered ${pageType || "without a content type"}, not as html`,
+    };
   }
 
   let source: { url: string; from: string } | null = null;
@@ -106,10 +111,14 @@ async function snapshot(sponsor: Sponsor): Promise<Found> {
   if (!image.ok) return { kind: "failed", reason: `${source.from} ${image.reason}` };
   const imageType = (image.response.headers.get("content-type") ?? "").split(";")[0]?.trim() ?? "";
   if (!imageType.startsWith("image/")) {
-    return { kind: "failed", reason: `${source.from} answered ${imageType || "no type"}, not an image` };
+    return {
+      kind: "failed",
+      reason: `${source.from} answered ${imageType || "no type"}, not an image`,
+    };
   }
   const bytes = new Uint8Array(await image.response.arrayBuffer());
-  if (bytes.byteLength === 0) return { kind: "failed", reason: `${source.from} answered with an empty file` };
+  if (bytes.byteLength === 0)
+    return { kind: "failed", reason: `${source.from} answered with an empty file` };
   return { kind: "card", bytes, ext: EXTENSIONS[imageType] ?? "png", from: source.from };
 }
 
@@ -146,7 +155,9 @@ async function main(): Promise<void> {
     if (previous && previous !== `/sponsors/${file}`) {
       await unlink(join(root, "public", previous)).catch(() => {});
     }
-    console.log(`✓ ${slug}: ${file} from ${found.from} (${Math.round(found.bytes.byteLength / 1024)} kB)`);
+    console.log(
+      `✓ ${slug}: ${file} from ${found.from} (${Math.round(found.bytes.byteLength / 1024)} kB)`,
+    );
   }
 
   // Nothing came of this run and it failed: writing now would replace what the last good run
@@ -173,7 +184,8 @@ async function main(): Promise<void> {
     "",
     "export const SPONSOR_CARDS: Record<string, { src: string }> = {",
   ];
-  for (const [slug, src] of manifest) lines.push(`  ${JSON.stringify(slug)}: { src: ${JSON.stringify(src)} },`);
+  for (const [slug, src] of manifest)
+    lines.push(`  ${JSON.stringify(slug)}: { src: ${JSON.stringify(src)} },`);
   lines.push("};", "");
   await writeFile(manifestPath, lines.join("\n"));
 

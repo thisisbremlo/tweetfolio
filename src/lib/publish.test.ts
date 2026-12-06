@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { PREVIEW_CHAR_LIMIT, previewContent } from "@/lib/publish.server";
 import { type Preview, parsePreview, serializePreview } from "@/lib/preview-record";
 
-const photo = (src: string) => ({ type: "photo" as const, src, poster: null, width: 1200, height: 800 });
+const photo = (src: string) => ({
+  type: "photo" as const,
+  src,
+  poster: null,
+  width: 1200,
+  height: 800,
+});
 
 const card = (items: Preview["items"], authorName = "Studio"): Preview => ({
   items,
@@ -39,7 +45,9 @@ describe("previewContent", () => {
       avatar: `https://pbs.twimg.com/${"x".repeat(300)}.jpg`,
     };
     expect(serializePreview(crowded).length).toBeGreaterThan(PREVIEW_CHAR_LIMIT);
-    expect(serializePreview({ ...crowded, avatar: null }).length).toBeLessThanOrEqual(PREVIEW_CHAR_LIMIT);
+    expect(serializePreview({ ...crowded, avatar: null }).length).toBeLessThanOrEqual(
+      PREVIEW_CHAR_LIMIT,
+    );
 
     const content = previewContent(crowded);
     expect(content.length).toBeLessThanOrEqual(PREVIEW_CHAR_LIMIT);
@@ -54,7 +62,9 @@ describe("previewContent", () => {
     const withoutAvatar = serializePreview({ ...tooLong, avatar: null }).length;
     expect(withoutAvatar).toBeGreaterThan(PREVIEW_CHAR_LIMIT);
     expect(() => previewContent(tooLong)).toThrow(
-      new RegExp(`record is ${serializePreview(tooLong).length} characters \\(${withoutAvatar} without the avatar\\); Notion keeps ${PREVIEW_CHAR_LIMIT}`),
+      new RegExp(
+        `record is ${serializePreview(tooLong).length} characters \\(${withoutAvatar} without the avatar\\); Notion keeps ${PREVIEW_CHAR_LIMIT}`,
+      ),
     );
   });
 });
