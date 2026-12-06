@@ -1,22 +1,26 @@
 /**
- * One Twitter link in, one published card out.
+ * One Twitter link in, one published card out — every picture or clip the post carries.
  *
  * What happens when the owner pastes a link on /admin:
  *
  *   1. the public preview endpoint says what the post holds (one request);
- *   2. its picture or clip is downloaded once, so the reader never asks X's CDN for it;
- *   3. the file is committed under `media/<author>/<post>/` (src/lib/media-path.ts) and served
- *      from jsDelivr — a URL that is ours, that
- *      survives the post being deleted on X, and that no third party can rate-limit;
- *   4. the row is created in Notion with that URL inside its `Preview` column.
+ *   2. each picture or clip is downloaded once, so the reader never asks X's CDN for it;
+ *   3. the files are committed under `media/<author>/<post>/` (src/lib/media-path.ts) and served
+ *      from jsDelivr — a URL that is ours, that survives the post being deleted on X, and that no
+ *      third party can rate-limit. A carousel's files land in one commit, split into packages only
+ *      when they are too big for one (src/lib/github-commit.server.ts);
+ *   4. the row is created in Notion with those URLs inside its `Preview` column.
  *
  * From then on the site draws the card from the row and makes no request to anyone. That is what
- * lets the archive hold hundreds of posts on a free plan: the old design resolved every preview on
- * every refresh, which cost one request per post per five minutes.
+ * lets the archive hold hundreds of posts on a free plan.
  *
- * jsDelivr refuses files above 20 MB, and so does this: a clip that size is reported back to the
- * owner instead of being half-published.
+ * Size: a picture is never taken at its original size — X serves resized variants of the same
+ * upload, and `large` is the biggest one under about 1 MB, which is what a wall needs. A clip
+ * cannot be re-encoded here at all: a Worker has no video encoder, so the format that arrives is
+ * the format that ships, and one above jsDelivr's 20 MB ceiling is reported back with its size
+ * instead of being half-published.
  */
+import { commitMedia, type MediaBlob } from "./github-commit.server";
 import { mediaFile, mediaFolder } from "./media-path";
 import { previewFromTweet, serializePreview, type Preview } from "./preview-record";
 import { statusId } from "./tweet-link";
@@ -29,13 +33,14 @@ const REPO = "thisisbremlo/tweetfolio";
 const BRANCH = "main";
 const CDN = "https://cdn.jsdelivr.net/gh";
 const MAX_BYTES = 20 * 1024 * 1024;
-const TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 60_000;
 const PREVIEW_PROP_RE = /^(preview|vorschau)$/i;
 
 export type Published = {
   id: string;
   link: string;
-  media: "photo" | "video";
+  /** How many pictures or clips the card holds; more than one is a carousel. */
+  items: number;
   files: string[];
   pageId: string;
 };
@@ -44,15 +49,6 @@ function env(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is not set`);
   return value;
-}
-
-function base64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunk = 0x8000;
-  for (let offset = 0; offset < bytes.length; offset += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunk));
-  }
-  return btoa(binary);
 }
 
 const EXTENSIONS: Record<string, string> = {
@@ -64,6 +60,12 @@ const EXTENSIONS: Record<string, string> = {
   "video/quicktime": "mov",
 };
 
+/** X's own resized variant of the same upload: the wall does not need a 4000px original. */
+export function smallerVariant(url: string): string {
+  if (!url.includes("pbs.twimg.com")) return url;
+  return /([?&])name=[^&]+/.test(url) ? url.replace(/([?&])name=[^&]+/, "$1name=large") : url;
+}
+
 async function tweet(id: string): Promise<Record<string, any>> {
   const response = await fetch(`${FX}${id}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(`the preview endpoint answered ${response.status}`);
@@ -72,55 +74,22 @@ async function tweet(id: string): Promise<Record<string, any>> {
   return payload.tweet;
 }
 
-/** The file, its type, and whether it is small enough to host. */
+/** The file and its type, after the size ceilings have had their say. */
 async function download(url: string): Promise<{ bytes: Uint8Array; extension: string }> {
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(`the media answered ${response.status}`);
   const declared = Number(response.headers.get("content-length") ?? 0);
   if (declared > MAX_BYTES) {
-    throw new Error(`the file is ${(declared / 1048576).toFixed(1)} MB; jsDelivr takes at most 20 MB`);
+    throw new Error(`a file is ${(declared / 1048576).toFixed(1)} MB; jsDelivr takes at most 20 MB`);
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.length > MAX_BYTES) {
-    throw new Error(`the file is ${(bytes.length / 1048576).toFixed(1)} MB; jsDelivr takes at most 20 MB`);
+    throw new Error(`a file is ${(bytes.length / 1048576).toFixed(1)} MB; jsDelivr takes at most 20 MB`);
   }
   const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
   const extension = EXTENSIONS[type];
-  if (!extension) throw new Error(`the media is ${type || "of no known type"}, which is not hostable`);
+  if (!extension) throw new Error(`a file is ${type || "of no known type"}, which is not hostable`);
   return { bytes, extension };
-}
-
-/**
- * Commits the file under the post's own folder (src/lib/media-path.ts) and answers with the URL it
- * is served at. The name carries a hash of the file, so a re-download never overwrites a picture
- * another row points at, and a URL that never existed cannot be stale in jsDelivr's cache.
- */
-async function host(
-  source: string,
-  folder: string,
-  role: "photo" | "video" | "poster",
-): Promise<{ url: string; path: string }> {
-  const { bytes, extension } = await download(source);
-  const fingerprint = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes.slice(0, 65536)))]
-    .slice(0, 4)
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-  const path = mediaFile(folder, role, fingerprint, extension);
-  const response = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
-    method: "PUT",
-    headers: {
-      authorization: `Bearer ${env("GITHUB_TOKEN")}`,
-      accept: "application/vnd.github+json",
-      "content-type": "application/json",
-      "user-agent": "tweetfolio",
-    },
-    body: JSON.stringify({ message: `Add media for ${path}`, content: base64(bytes), branch: BRANCH }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    throw new Error(`GitHub refused the upload of ${path} (${response.status}): ${(await response.text()).slice(0, 200)}`);
-  }
-  return { url: `${CDN}/${REPO}@${BRANCH}/${path}`, path };
 }
 
 async function notion(path: string, init: RequestInit = {}): Promise<any> {
@@ -177,10 +146,15 @@ export async function dataSource(): Promise<DataSource> {
   return source;
 }
 
-/** Resolves a link into a hosted preview. No Notion, no page — just the card. */
+const cdnUrl = (path: string) => `${CDN}/${REPO}@${BRANCH}/${path}`;
+
+/**
+ * Resolves a link into a card whose files are hosted, without writing to Notion yet. The files come
+ * back so the caller can land them in one commit; the preview's sources are already the CDN's.
+ */
 export async function resolvePreview(
   link: string,
-): Promise<{ id: string; link: string; preview: Preview; text: string }> {
+): Promise<{ id: string; link: string; preview: Preview; text: string; files: MediaBlob[] }> {
   const id = statusId(link);
   if (!id) throw new Error("That is not a link to a post on X.");
   const payload = await tweet(id);
@@ -190,14 +164,27 @@ export async function resolvePreview(
   // One folder per author, one per post inside it: a designer with forty posts keeps forty
   // folders instead of forty files in one directory, and nothing can land on someone else's.
   const folder = mediaFolder(preview.authorHandle, id);
-  if (preview.media.type === "video") {
-    const clip = await host(preview.media.src, folder, "video");
-    const poster = preview.media.poster ? await host(preview.media.poster, folder, "poster") : null;
-    preview.media.src = clip.url;
-    preview.media.poster = poster?.url ?? null;
-  } else {
-    const photo = await host(preview.media.src, folder, "photo");
-    preview.media.src = photo.url;
+  const carousel = preview.items.length > 1;
+  const files: MediaBlob[] = [];
+
+  const take = async (source: string, role: "photo" | "video" | "poster", position?: number) => {
+    const { bytes, extension } = await download(role === "photo" ? smallerVariant(source) : source);
+    const fingerprint = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes.slice(0, 65536)))]
+      .slice(0, 4)
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+    const path = mediaFile(folder, role, fingerprint, extension, position);
+    files.push({ path, bytes });
+    return cdnUrl(path);
+  };
+
+  for (const [index, item] of preview.items.entries()) {
+    if (item.type === "photo") {
+      item.src = await take(item.src, "photo", carousel ? index + 1 : undefined);
+      continue;
+    }
+    item.src = await take(item.src, "video");
+    if (item.poster) item.poster = await take(item.poster, "poster");
   }
 
   const handle = preview.authorHandle;
@@ -206,6 +193,7 @@ export async function resolvePreview(
     link: handle ? `https://x.com/${handle}/status/${id}` : link,
     preview,
     text: String(payload["text"] ?? ""),
+    files,
   };
 }
 
@@ -213,10 +201,11 @@ function previewProperty(content: string): Record<string, unknown> {
   return { rich_text: [{ type: "text", text: { content: content.slice(0, 1900) } }] };
 }
 
-/** Creates the row the archive will read. */
+/** Creates the row the archive will read. The files are committed before it, never after. */
 export async function publish(link: string): Promise<Published> {
   const source = await dataSource();
   const resolved = await resolvePreview(link);
+  await commitMedia(resolved.files, `Add media for ${resolved.link}`);
   const page = await notion("/pages", {
     method: "POST",
     body: JSON.stringify({
@@ -233,10 +222,8 @@ export async function publish(link: string): Promise<Published> {
   return {
     id: resolved.id,
     link: resolved.link,
-    media: resolved.preview.media.type,
-    files: resolved.preview.media.poster
-      ? [resolved.preview.media.src, resolved.preview.media.poster]
-      : [resolved.preview.media.src],
+    items: resolved.preview.items.length,
+    files: resolved.files.map((file) => file.path),
     pageId: page.id,
   };
 }
@@ -275,6 +262,7 @@ export async function pendingRows(limit: number): Promise<Pending[]> {
 export async function fillPreview(row: Pending): Promise<void> {
   const source = await dataSource();
   const resolved = await resolvePreview(row.link);
+  await commitMedia(resolved.files, `Add media for ${resolved.link}`);
   await notion(`/pages/${row.pageId}`, {
     method: "PATCH",
     body: JSON.stringify({ properties: { [source.preview as string]: previewProperty(serializePreview(resolved.preview)) } }),

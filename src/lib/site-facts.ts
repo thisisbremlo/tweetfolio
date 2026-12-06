@@ -1,4 +1,4 @@
-import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 /*
  * The facts of the site itself, in one place, because they are stated twice: once for a reader
@@ -94,12 +94,12 @@ export const FAQ = [
 export const PAGE_DESCRIPTION =
   "Site facts about tweetfolio: what the archive is, who publishes it, where the posts come from, how sponsorship is labelled and how to get in touch.";
 
-/* The nodes are named with fragments, not with an absolute address: the site is not published yet
- * and its canonical origin is not decided, and a wrong url in the markup is worse than none — an
- * engine resolves these against whatever address it fetched the page from. */
-const WEBSITE_ID = "#website";
+/* The site and the page are named with the address they are published at, so an engine can cite
+ * them without guessing which host it saw. The person stays a fragment: one person, one node,
+ * referenced from both. */
+const WEBSITE_ID = `${SITE_URL}/#website`;
 const PERSON_ID = "#person";
-const PAGE_ID = "#webpage";
+const PAGE_ID = `${SITE_URL}${GROUNDING_PATH}#webpage`;
 
 /**
  * The same facts the page shows, in the shape a crawler reads: the site, the person behind it, the
@@ -113,6 +113,7 @@ export function groundingJsonLd() {
       {
         "@type": "WebSite",
         "@id": WEBSITE_ID,
+        url: SITE_URL,
         name: SITE_NAME,
         description: SITE_DESCRIPTION,
         inLanguage: "en",
@@ -132,6 +133,7 @@ export function groundingJsonLd() {
       {
         "@type": "WebPage",
         "@id": PAGE_ID,
+        url: `${SITE_URL}${GROUNDING_PATH}`,
         name: `${SITE_NAME}: site facts`,
         description: PAGE_DESCRIPTION,
         datePublished: PUBLISHED,

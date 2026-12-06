@@ -69,11 +69,18 @@ day. It is kept for 14 days and then dropped if nothing refreshes it.
 1. **Sign in with GitHub.** The OAuth callback is `<origin>/admin/auth`, and only the
    login `thisisbremlo` is accepted — anyone else is refused before a session exists.
 2. **Paste the post link.** The server resolves it once through the public preview
-   endpoint, downloads the picture or clip, commits it under
-   `media/<author>/<post>/` and creates the row in Notion with the jsDelivr URL inside
+   endpoint, downloads **every** picture or clip the post carries, commits them under
+   `media/<author>/<post>/` and creates the row in Notion with the jsDelivr URLs inside
    the `Preview` column. The post text becomes the row's title. One folder per author,
-   one per post, one file per role (`photo-…`, `video-…`, `poster-…` plus a hash), so
-   an author with forty posts keeps forty folders and no two posts can collide.
+   one per post, one file per medium (`1-photo-…` … `4-photo-…` for a carousel,
+   `video-…` and `poster-…` for a clip, each with a hash), so an author with forty posts
+   keeps forty folders and no two posts can collide. The files of one post land in a
+   single commit; a post too large for one commit is split into packages of at most
+   8 MB, each its own commit, so a push goes through instead of failing.
+   **Size:** a picture is fetched as X's `large` variant of the upload, never the
+   original (the wall does not need 4000px). A clip is **not** re-encoded — a Worker
+   has no video encoder — so it ships as it arrives, and one above 20 MB is refused
+   with its size rather than dropped silently.
 3. **Wait for the refresh** (at most five minutes). From then on the card is drawn
    from the row, with no request to anyone else.
 

@@ -59,11 +59,11 @@ describe("the site's fact page", () => {
       dateModified: FACTS_REVIEWED,
       description: PAGE_DESCRIPTION,
     });
-    // Nothing this page says about itself may claim an address: the site is not published yet,
-    // so the nodes are identified by fragment and resolved against wherever the page is read.
-    expect(site["url"]).toBeUndefined();
-    expect(page["url"]).toBeUndefined();
-    expect(site["@id"]).toBe("#website");
+    // The address is settled, so the nodes name it rather than leave a crawler to guess which host
+    // it read the page from.
+    expect(site["url"]).toBe("https://tweetfolio.fyi");
+    expect(page["url"]).toBe("https://tweetfolio.fyi/grounding");
+    expect(site["@id"]).toBe("https://tweetfolio.fyi/#website");
 
     const questions = (faq["mainEntity"] as { name: string; acceptedAnswer: { text: string } }[]).map((q) => ({
       q: q.name,

@@ -6,7 +6,7 @@ import {
   type StoredArchive,
 } from "./archive-cache.server";
 import { waitUntil } from "./bindings.server";
-import { parsePreview, type Preview } from "./preview-record";
+import { parsePreview, type Preview, type PreviewMedia } from "./preview-record";
 import { TWEET_URL_RE } from "./tweet-link";
 
 export type Tweet = {
@@ -22,7 +22,10 @@ export type Tweet = {
   featured: boolean;
   /** True when the post is in Notion but its preview could not be resolved. */
   degraded: boolean;
-  media: { type: "photo" | "video"; src: string; poster: string | null; width: number; height: number } | null;
+  /** The first picture or clip: what the card's box is laid out for, and what a hover preview shows. */
+  media: PreviewMedia | null;
+  /** Every picture or clip of the post, in its own order. More than one is a carousel. */
+  items: PreviewMedia[];
 };
 
 export type TweetsResult = {
@@ -152,7 +155,7 @@ async function notionRows(): Promise<Row[]> {
 function degradedTweet(row: Row): Tweet {
   return {
     id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
-    text: row.text, authorName: "", authorHandle: "", avatar: null, date: null, media: null,
+    text: row.text, authorName: "", authorHandle: "", avatar: null, date: null, media: null, items: [],
     degraded: true,
   };
 }
@@ -163,7 +166,7 @@ async function loadTweet(row: Row): Promise<Tweet> {
   if (!preview) return degradedTweet(row);
   return {
     id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
-    degraded: false, media: preview.media, text: row.text,
+    degraded: false, media: preview.items[0] ?? null, items: preview.items, text: row.text,
     authorName: preview.authorName, authorHandle: preview.authorHandle,
     avatar: preview.avatar, date: preview.date,
   };

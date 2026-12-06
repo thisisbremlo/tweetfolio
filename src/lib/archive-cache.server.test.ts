@@ -40,6 +40,10 @@ const post: Tweet = {
   featured: false,
   degraded: false,
   media: { type: "photo", src: "a.jpg", poster: null, width: 4, height: 3 },
+  items: [
+    { type: "photo", src: "a.jpg", poster: null, width: 4, height: 3 },
+    { type: "photo", src: "b.jpg", poster: null, width: 4, height: 3 },
+  ],
 };
 
 const entry = (at: number): StoredArchive => ({

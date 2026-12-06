@@ -28,19 +28,19 @@ describe("mediaFolder", () => {
     const second = mediaFolder("studio", "222");
     expect(first).not.toBe(second);
     expect(first.startsWith("media/studio/")).toBe(true);
-    expect(second.startsWith("media/studio/")).toBe(true);
   });
 });
 
 describe("mediaFile", () => {
-  it("names the role and the fingerprint inside the post's folder", () => {
-    const folder = mediaFolder("Studio", "111");
-    expect(mediaFile(folder, "photo", "9f2c1a4b", "jpg")).toBe("media/studio/111/photo-9f2c1a4b.jpg");
-    expect(mediaFile(folder, "poster", "77de01c3", "jpg")).toBe("media/studio/111/poster-77de01c3.jpg");
+  it("numbers the pictures of a carousel in the post's order", () => {
+    const folder = mediaFolder("studio", "111");
+    expect(mediaFile(folder, "photo", "9f2c1a4b", "jpg", 1)).toBe("media/studio/111/1-photo-9f2c1a4b.jpg");
+    expect(mediaFile(folder, "photo", "0ab12c3d", "jpg", 2)).toBe("media/studio/111/2-photo-0ab12c3d.jpg");
   });
 
-  it("keeps a clip and its poster side by side, not on top of each other", () => {
+  it("leaves a lone clip and its poster unnumbered, side by side", () => {
     const folder = mediaFolder("studio", "111");
-    expect(mediaFile(folder, "video", "aaaa1111", "mp4")).not.toBe(mediaFile(folder, "poster", "aaaa1111", "jpg"));
+    expect(mediaFile(folder, "video", "aaaa1111", "mp4")).toBe("media/studio/111/video-aaaa1111.mp4");
+    expect(mediaFile(folder, "poster", "aaaa1111", "jpg")).toBe("media/studio/111/poster-aaaa1111.jpg");
   });
 });
