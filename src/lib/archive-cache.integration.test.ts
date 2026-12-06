@@ -19,6 +19,9 @@ function fakeKV() {
     async put(key: string, value: string) {
       store.set(key, value);
     },
+    async delete(key: string) {
+      store.delete(key);
+    },
   };
 }
 
@@ -72,9 +75,10 @@ const network = () => vi.fn(respond);
 
 const fetchTweets = async () => (await import("@/lib/tweets.server")).fetchTweets();
 
-const stored = (at: number, text = "From the stored copy"): string =>
+const stored = (at: number, text = "From the stored copy", epoch = ""): string =>
   JSON.stringify({
     at,
+    epoch,
     result: {
       tweets: [
         {
@@ -185,6 +189,42 @@ describe("fetchTweets with a KV-backed archive", () => {
     expect(answer.stale).toBe(true);
     expect(answer.asOf).toBeTruthy();
     await Promise.all(pending);
+  });
+
+  it("ignores a copy a late refresh wrote back after an invalidation", async () => {
+    vi.stubGlobal("fetch", network());
+    await fetchTweets();
+    await Promise.all(pending);
+
+    const cache = await import("@/lib/archive-cache.server");
+    const epoch = await cache.invalidateArchive();
+    expect(epoch).toBeTruthy();
+    // The race: a build that started before the invalidation finishes and stores its result.
+    kv.store.set(ARCHIVE_KEY, stored(Date.now(), "Written by the late refresh"));
+
+    vi.resetModules();
+    const net = network();
+    vi.stubGlobal("fetch", net);
+    const answer = await fetchTweets();
+    expect(answer.tweets[0]?.text).toBe("A design post");
+    expect(net).toHaveBeenCalled();
+  });
+
+  it("notices an invalidation from another instance even while its own copy is fresh", async () => {
+    vi.stubGlobal("fetch", network());
+    await fetchTweets();
+    await Promise.all(pending);
+
+    const cache = await import("@/lib/archive-cache.server");
+    await cache.invalidateArchive();
+
+    const net = network();
+    vi.stubGlobal("fetch", net);
+    const answer = await fetchTweets();
+    expect(answer.tweets[0]?.text).toBe("A design post");
+    // A rebuild, not the fresh memory copy: the data source id is already resolved, so this is
+    // the page query alone — and still no third-party request.
+    expect(net).toHaveBeenCalled();
   });
 
   it("still renders the stored copy when Notion fails on a cold start", async () => {

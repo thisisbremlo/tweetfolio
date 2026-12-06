@@ -133,6 +133,12 @@ The resolved archive — every row plus the preview of each post — is one JSON
 (`archive:v1`, binding `ARCHIVE_KV`, and the first of `ARCHIVE_KV`/`CACHE_KV`/`TRENDING_KV`/`KV` the
 runtime finds).
 
+Every copy names the generation it was built under (`archive:epoch`), and a request compares that
+key before trusting either its own memory or KV. Publishing or deleting starts a new generation:
+a refresh that is already running writes its result under the old one and is refused, and a warm
+instance notices the change on its next request — so the first reload after a change shows it. A
+missing generation key means "never invalidated" and copies written under it stay valid.
+
 - Younger than **5 minutes**: served as it is.
 - Older: served while a refresh replaces it behind the response (`ctx.waitUntil`).
 - Older than **6 hours**: the page says it is showing the last saved copy.
@@ -253,9 +259,10 @@ Pasting a link into **Delete an entry** finds the row and the media folder first
 deletes only on the second click: the row is moved to Notion's trash (the API has no permanent
 delete), then its files are removed. The row goes first on purpose — if Notion refuses, no file is
 touched and the card keeps working; files a failed delete leaves behind are found by the leftovers
-scan. As soon as the row is trashed the stored archive is dropped (`clearArchive` in
-`src/lib/archive-cache.server.ts`), so the next request rebuilds the wall without that card instead
-of serving it for another five minutes. A link that matches no row and no folder answers **404**.
+scan. As soon as the row is trashed a new archive generation is written and the stored copy is
+dropped (`invalidateArchive` in `src/lib/archive-cache.server.ts`), so the next request rebuilds the
+wall without that card instead of serving it for another five minutes. A link that matches no row
+and no folder answers **404**.
 
 ---
 

@@ -1,7 +1,8 @@
 import {
   ARCHIVE_STALE_MS,
   ARCHIVE_TTL_MS,
-  clearArchive,
+  archiveEpoch,
+  invalidateArchive,
   readStoredArchive,
   storeArchive,
   type StoredArchive,
@@ -250,25 +251,31 @@ async function loadArchive(): Promise<TweetsResult> {
 // memory for the hot path, and one in KV (src/lib/archive-cache.server.ts) so a fresh
 // instance does not pay for the Notion walk and every fxtwitter request again.
 let cached: StoredArchive | null = null;
-let refreshing: Promise<TweetsResult> | null = null;
+/** The build in flight, and the generation it started under: a newer generation means a new build. */
+let refreshing: { epoch: string | null; run: Promise<TweetsResult> } | null = null;
 
-function refresh(): Promise<TweetsResult> {
-  if (refreshing) return refreshing;
+async function refresh(known?: string | null): Promise<TweetsResult> {
+  const epoch = known === undefined ? await archiveEpoch() : known;
+  // A build that started before an invalidation answers for the old generation and must not be
+  // reused after it: the caller gets a fresh walk instead.
+  if (refreshing && refreshing.epoch === epoch) return refreshing.run;
   const run = loadArchive()
     .then((result) => {
       // Only a real archive is worth keeping: an error page must not replace the copy that
       // still renders, here or in KV.
       if (result.connected && !result.error) {
-        const entry: StoredArchive = { at: Date.now(), result };
+        const entry: StoredArchive = { at: Date.now(), epoch: epoch ?? "", result };
         cached = entry;
         storeArchive(entry);
       }
       return result;
     })
     .finally(() => {
-      refreshing = null;
+      // Only the generation that owns the slot clears it: an older build finishing late must not
+      // wipe the reference to the newer one that replaced it.
+      if (refreshing?.epoch === epoch) refreshing = null;
     });
-  refreshing = run;
+  refreshing = { epoch, run };
   return run;
 }
 
@@ -282,19 +289,31 @@ function revalidate(): void {
  * request rebuilds it from Notion. Called after publishing or deleting an entry: a wall that
  * misses a new card, or keeps a deleted one, for the freshness window reads as a bug to the
  * person who just changed it.
+ *
+ * A build already in flight is deliberately left alone. It stamps its result with the generation
+ * it started under, so its copy is refused instead of resurrecting what was just cleared.
  */
 export async function forgetArchive(): Promise<void> {
   cached = null;
-  await clearArchive();
+  await invalidateArchive();
 }
 
 export async function fetchTweets(): Promise<TweetsResult> {
   const now = Date.now();
-  if (cached && now - cached.at < ARCHIVE_TTL_MS) return cached.result;
+  // One small read per request, and the only way a warm instance learns that a publish or delete
+  // happened somewhere else: its own copy is fresh by age, but no longer the archive.
+  const epoch = await archiveEpoch();
+
+  // Memory is usable only while it names the generation the store agrees on — or when the host has
+  // no store at all, and this instance's copy is the only one there is.
+  if (cached && epoch !== null && cached.epoch !== epoch) cached = null;
+  if (cached && (epoch === null || cached.epoch === epoch)) {
+    if (now - cached.at < ARCHIVE_TTL_MS) return cached.result;
+  }
 
   // A cold instance starts here. The copy the last refresh stored in KV is good enough to
   // answer with, so the very first reader never waits for Notion and fxtwitter.
-  const stored = await readStoredArchive();
+  const stored = await readStoredArchive(epoch);
   if (stored) {
     if (!cached || stored.at > cached.at) cached = stored;
     if (now - stored.at < ARCHIVE_TTL_MS) return stored.result;
@@ -311,7 +330,7 @@ export async function fetchTweets(): Promise<TweetsResult> {
     return cached.result;
   }
 
-  const fresh = await refresh();
+  const fresh = await refresh(epoch);
   // A refresh never overwrites a good copy, so a cold start that fails can still fall
   // back to it: an archive one refresh old beats an empty page. peekArchive re-reads the
   // module copy rather than the narrowed local, which is null after the cold start.

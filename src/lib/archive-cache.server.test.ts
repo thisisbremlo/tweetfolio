@@ -4,7 +4,8 @@ import {
   ARCHIVE_KEY,
   ARCHIVE_STALE_MS,
   ARCHIVE_TTL_MS,
-  clearArchive,
+  archiveEpoch,
+  invalidateArchive,
   readStoredArchive,
   storeArchive,
   type StoredArchive,
@@ -52,8 +53,9 @@ const post: Tweet = {
   ],
 };
 
-const entry = (at: number): StoredArchive => ({
+const entry = (at: number, epoch = ""): StoredArchive => ({
   at,
+  epoch,
   result: { tweets: [post], error: null, connected: true },
 });
 
@@ -73,6 +75,7 @@ describe("archive cache", () => {
       expect(stored?.result.tweets[0]?.text).toBe("A design post");
       const written = kv.store.get(ARCHIVE_KEY);
       expect(written?.expirationTtl).toBe(14 * 24 * 60 * 60);
+      expect(stored?.epoch).toBe("");
     } finally {
       delete (globalThis as Record<string, unknown>)["__cloudflare_bindings__"];
     }
@@ -100,6 +103,10 @@ describe("archive cache", () => {
       expect(await readStoredArchive()).toBeNull();
       kv.store.set(ARCHIVE_KEY, { value: JSON.stringify({ at: "yesterday", result: {} }) });
       expect(await readStoredArchive()).toBeNull();
+      const noEpoch = entry(1) as unknown as Record<string, unknown>;
+      delete noEpoch["epoch"];
+      kv.store.set(ARCHIVE_KEY, { value: JSON.stringify(noEpoch) });
+      expect(await readStoredArchive()).toBeNull();
     } finally {
       delete (globalThis as Record<string, unknown>)["__cloudflare_bindings__"];
     }
@@ -115,24 +122,44 @@ describe("archive cache", () => {
     }
   });
 
-  it("drops the copy so a deleted entry leaves the wall at once", async () => {
+  it("starts a new generation and drops the copy", async () => {
     const kv = fakeKV();
     bind({ TRENDING_KV: kv });
     try {
       storeArchive(entry(4));
       await Promise.resolve();
       expect(await readStoredArchive()).not.toBeNull();
-      await expect(clearArchive()).resolves.toBe(true);
+      const epoch = await invalidateArchive();
+      expect(epoch).toBeTruthy();
+      expect(await archiveEpoch()).toBe(epoch);
       expect(await readStoredArchive()).toBeNull();
+      expect(await readStoredArchive(epoch)).toBeNull();
     } finally {
       delete (globalThis as Record<string, unknown>)["__cloudflare_bindings__"];
     }
   });
 
-  it("has nothing to clear without a store", async () => {
+  /* The race the generation exists for: a refresh that started before the invalidation writes its
+   * copy back afterwards. It names the old generation, so a reader must not serve it. */
+  it("refuses a copy written under an older generation", async () => {
+    const kv = fakeKV();
+    bind({ TRENDING_KV: kv });
+    try {
+      const epoch = await invalidateArchive();
+      kv.store.set(ARCHIVE_KEY, { value: JSON.stringify(entry(Date.now(), "")) });
+      expect(await readStoredArchive(epoch)).toBeNull();
+      // Unchecked it still parses, which is why the caller has to pass the generation.
+      expect(await readStoredArchive()).not.toBeNull();
+    } finally {
+      delete (globalThis as Record<string, unknown>)["__cloudflare_bindings__"];
+    }
+  });
+
+  it("has no generation and nothing to invalidate without a store", async () => {
     bind(null);
     try {
-      await expect(clearArchive()).resolves.toBe(false);
+      expect(await archiveEpoch()).toBeNull();
+      await expect(invalidateArchive()).resolves.toBeNull();
     } finally {
       delete (globalThis as Record<string, unknown>)["__cloudflare_bindings__"];
     }
