@@ -10,6 +10,10 @@ export const SITE_DESCRIPTION =
  * on the site follows it. */
 export const SITE_NAME = "tweetfolio";
 
+/* One spelling of the author for every surface: the meta tag and the JSON-LD both read this,
+ * so the byline cannot end up as "bremlo" in one place and "Benjamin" in another. */
+export const SITE_AUTHOR = "bremlo";
+
 /* The same three facts as the description, in the shape a crawler can read. No `url` here
  * until the site's canonical address is decided: a wrong one is worse than none. */
 export const SITE_JSON_LD = {
@@ -17,5 +21,5 @@ export const SITE_JSON_LD = {
   "@type": "WebSite",
   name: SITE_NAME,
   description: SITE_DESCRIPTION,
-  author: { "@type": "Person", name: "Benjamin" },
+  author: { "@type": "Person", name: SITE_AUTHOR },
 };

@@ -26,7 +26,7 @@ import {
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import signatureArt from "@/assets/signature.svg?raw";
 import { FAN_TILES, type HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/")({
       { property: "og:site_name", content: SITE_NAME },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "author", content: "bremlo" },
+      { name: "author", content: SITE_AUTHOR },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(tweetsQuery),
@@ -616,7 +616,7 @@ function AboutOverlay({
         overlayClassName="bg-background/70 backdrop-blur-sm"
         /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
            the overlay and a downward swipe are the ways out. */
-        className="sheet inset-x-0 bottom-0 top-auto h-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
+        className="sheet inset-x-0 bottom-0 top-auto h-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-6 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-8 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
@@ -638,16 +638,20 @@ function AboutOverlay({
             the note would be label on a label. It stays in the markup, unrendered, because a
             dialog without an accessible name announces itself as just "dialog". */}
         <DialogTitle className="sr-only">About</DialogTitle>
-        <div className="mt-2">
-          <DialogDescription className="space-y-3 text-sm leading-relaxed">
+        {/* The note is a column, not a banner: pinned to a comfortable measure so the lines
+            never run the width of a laptop, with the pointer's photo tracking anywhere over it. */}
+        <div
+          className="mx-auto mt-4 w-full max-w-[34rem]"
+          onMouseEnter={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
+          onMouseMove={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
+          onMouseLeave={() => setPhoto(null)}
+        >
+          <DialogDescription className="space-y-4 text-sm leading-relaxed">
             <span className="block">
               I'm{" "}
               <button
                 type="button"
                 aria-expanded={photo !== null}
-                onMouseEnter={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
-                onMouseMove={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
-                onMouseLeave={() => setPhoto(null)}
                 onFocus={(event) => {
                   const box = event.currentTarget.getBoundingClientRect();
                   setPhoto({ x: box.right, y: box.top });
@@ -678,7 +682,7 @@ function AboutOverlay({
         </div>
         {/* The note closes with the handwriting itself, inlined rather than linked so there is
             no file to right-click, save or open on its own. */}
-        <div className="mt-3 flex justify-end">
+        <div className="mx-auto mt-6 flex w-full max-w-[34rem] justify-end">
           <span
             role="img"
             aria-label="Benjamin's signature"
