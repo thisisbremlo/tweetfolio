@@ -61,7 +61,12 @@ const PLACEHOLDER = [
 ];
 
 function Fan({ tweets }: { tweets: Tweet[] }) {
-  const media = tweets.filter((t) => t.media).slice(0, 5);
+  // Curated posts lead the fan; the remaining slots come from the newest media.
+  const withMedia = tweets.filter((t) => t.media && !t.degraded);
+  const media = [
+    ...withMedia.filter((t) => t.featured),
+    ...withMedia.filter((t) => !t.featured),
+  ].slice(0, 5);
   // left-to-right: far, near, center, near, far (center sits on top, landscape)
   const slots = [
     { x: -215, y: 18, r: -6, w: 92, h: 130, z: 1 },
