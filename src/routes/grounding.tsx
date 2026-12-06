@@ -21,7 +21,7 @@ import {
 const LINK =
   "text-foreground underline decoration-foreground decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-[color:var(--link-hover)] hover:decoration-current focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
-export const Route = createFileRoute("/legal/grounding")({
+export const Route = createFileRoute("/grounding")({
   head: () => ({
     meta: [
       { title: `${SITE_NAME}: site facts` },

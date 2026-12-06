@@ -11,9 +11,9 @@ import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 
 export const SITE_URL = "https://directoryyy.com";
 
-/** Where the facts live. Under legal, because that is where a reader looks for the site speaking
- *  about itself rather than about design. */
-export const GROUNDING_PATH = "/legal/grounding";
+/** Where the facts live. A short address of its own, because this page is meant to be quoted and a
+ *  citation should be as short as the fact it carries. The legal sheet links to it. */
+export const GROUNDING_PATH = "/grounding";
 
 /** The name the project was built under. A second name in the world is the first source of entity
  *  confusion, so it is named here rather than left to be discovered in a repository. */

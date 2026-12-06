@@ -10,43 +10,43 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as LegalGroundingRouteImport } from './routes/legal/grounding'
+import { Route as GroundingRouteImport } from './routes/grounding'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LegalGroundingRoute = LegalGroundingRouteImport.update({
-  id: '/legal/grounding',
-  path: '/legal/grounding',
+const GroundingRoute = GroundingRouteImport.update({
+  id: '/grounding',
+  path: '/grounding',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/legal/grounding': typeof LegalGroundingRoute
+  '/grounding': typeof GroundingRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/legal/grounding': typeof LegalGroundingRoute
+  '/grounding': typeof GroundingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/legal/grounding': typeof LegalGroundingRoute
+  '/grounding': typeof GroundingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/legal/grounding'
+  fullPaths: '/' | '/grounding'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/legal/grounding'
-  id: '__root__' | '/' | '/legal/grounding'
+  to: '/' | '/grounding'
+  id: '__root__' | '/' | '/grounding'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  LegalGroundingRoute: typeof LegalGroundingRoute
+  GroundingRoute: typeof GroundingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,11 +58,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/legal/grounding': {
-      id: '/legal/grounding'
-      path: '/legal/grounding'
-      fullPath: '/legal/grounding'
-      preLoaderRoute: typeof LegalGroundingRouteImport
+    '/grounding': {
+      id: '/grounding'
+      path: '/grounding'
+      fullPath: '/grounding'
+      preLoaderRoute: typeof GroundingRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -70,7 +70,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  LegalGroundingRoute: LegalGroundingRoute,
+  GroundingRoute: GroundingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

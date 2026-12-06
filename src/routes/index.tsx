@@ -385,7 +385,7 @@ const LEGAL_LINKS = [
   { label: "Terms of use", href: "/terms" },
   // The site's own fact sheet, one click from the same sheet: a page that only a crawler finds is
   // an isolated page.
-  { label: "Site facts", href: "/legal/grounding" },
+  { label: "Site facts", href: "/grounding" },
 ] as const;
 
 /* The profiles and the other things he builds. They live in the note rather than in a nav:

@@ -1,13 +1,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { GroundingPage } from "@/routes/legal/grounding";
+import { GroundingPage } from "@/routes/grounding";
 import { SITE_AUTHOR } from "@/lib/seo";
 import {
   CORE_FACTS,
   FACTS_REVIEWED,
   FACTS_REVIEWED_LABEL,
   FAQ,
+  GROUNDING_PATH,
   PAGE_DESCRIPTION,
   SITE_ALTERNATE_NAME,
   SITE_CONTACT,
@@ -64,7 +65,7 @@ describe("the site's fact page", () => {
       dateModified: FACTS_REVIEWED,
       description: PAGE_DESCRIPTION,
     });
-    expect(page["url"]).toBe(`${SITE_URL}/legal/grounding`);
+    expect(page["url"]).toBe(`${SITE_URL}${GROUNDING_PATH}`);
 
     const questions = (faq["mainEntity"] as { name: string; acceptedAnswer: { text: string } }[]).map((q) => ({
       q: q.name,
