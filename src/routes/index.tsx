@@ -546,6 +546,9 @@ function AboutOverlay({
   /* The drag keeps the element it started on, so the three handlers need one guard, not
      two. A drag only starts at the top of the content, so a note that scrolls still scrolls. */
   const drag = useRef<{ el: HTMLDivElement; startY: number; dy: number } | null>(null);
+  /* Hover is the invitation, not the only way in: the same toggle answers a tap and a
+     keyboard focus, so the portrait is reachable without a pointer. */
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.scrollTop > 0) return;
@@ -588,6 +591,9 @@ function AboutOverlay({
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        /* Nothing in the note needs focus on open; leaving it alone keeps the portrait closed
+           and the keyboard ring off until someone actually tabs in. */
+        onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => {
           const trigger = returnFocusTo.current;
           if (!trigger) return;
@@ -614,9 +620,28 @@ function AboutOverlay({
           />
           <DialogDescription className="space-y-3 text-sm leading-relaxed">
             <span className="block">
-              I'm Benjamin, and design has been my thing since I was a teenager: first sketching,
-              then screens, now whole products. What still gets me is the small stuff, a label that
-              finally says the right thing, a flow that stops making people think.
+              I'm{" "}
+              <button
+                type="button"
+                aria-expanded={photoOpen}
+                onClick={() => setPhotoOpen((openPhoto) => !openPhoto)}
+                className="group relative inline-block cursor-default rounded-sm text-left text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
+              >
+                Benjamin
+                <span className="text-[13px] tracking-tight text-muted-foreground/85">
+                  {" "}(hover for photo)
+                </span>
+                <img
+                  src="/benjamin.jpg"
+                  alt=""
+                  aria-hidden="true"
+                  width={72}
+                  height={72}
+                  draggable={false}
+                  className={`pointer-events-none absolute -top-2.5 -left-3 z-10 h-[72px] w-[72px] max-w-none select-none rounded-full object-cover object-[center_22%] shadow-[var(--shadow-card)] ring-1 ring-border transition duration-200 ease-out ${photoOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"}`}
+                />
+              </button>
+              {", and design has been my thing since I was a teenager: first sketching, then screens, now whole products. What still gets me is the small stuff, a label that finally says the right thing, a flow that stops making people think."}
             </span>
             <span className="block">
               I work as a Junior UX/UI designer at{" "}
@@ -633,26 +658,14 @@ function AboutOverlay({
           </DialogDescription>
         </div>
         {/* The note closes with the handwriting itself, inlined rather than linked so there is
-            no file to right-click, save or open on its own. Hovering the name brings the face
-            up beside it: the signature, and the person who wrote it. */}
+            no file to right-click, save or open on its own. */}
         <div className="mt-3 flex justify-end">
-          <span className="group relative inline-flex select-none">
-            <img
-              src="/benjamin.jpg"
-              alt=""
-              aria-hidden="true"
-              width={56}
-              height={56}
-              draggable={false}
-              className="pointer-events-none absolute right-[calc(100%+0.75rem)] bottom-0 h-14 w-14 max-w-none translate-x-2 select-none rounded-full object-cover object-[center_22%] opacity-0 shadow-[var(--shadow-card)] ring-1 ring-border transition duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100"
-            />
-            <span
-              role="img"
-              aria-label="Benjamin's signature"
-              className="signature-art pointer-events-none block select-none [&>svg]:block [&>svg]:h-14 [&>svg]:w-auto"
-              dangerouslySetInnerHTML={{ __html: signatureArt }}
-            />
-          </span>
+          <span
+            role="img"
+            aria-label="Benjamin's signature"
+            className="signature-art pointer-events-none block select-none [&>svg]:block [&>svg]:h-14 [&>svg]:w-auto"
+            dangerouslySetInnerHTML={{ __html: signatureArt }}
+          />
         </div>
       </DialogContent>
     </Dialog>
