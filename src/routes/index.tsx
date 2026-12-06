@@ -29,7 +29,7 @@ import {
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
-import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import signatureArt from "@/assets/signature.svg?raw";
 
 /* The markup object, not a fresh one per render: React re-applies innerHTML when the object
@@ -49,9 +49,14 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: SITE_DESCRIPTION },
       { property: "og:site_name", content: SITE_NAME },
       { property: "og:type", content: "website" },
+      /* The address this page is published at, spelled out. The wall's filters and searches live
+         in the query string, so the canonical points at the bare root: one page, one address, no
+         matter which filter a crawler happened to follow. */
+      { property: "og:url", content: `${SITE_URL}/` },
       { name: "twitter:card", content: "summary" },
       { name: "author", content: SITE_AUTHOR },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(tweetsQuery),
   component: Index,

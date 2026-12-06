@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { SITE_AUTHOR, SITE_NAME } from "@/lib/seo";
+import { SITE_AUTHOR, SITE_NAME, SITE_URL } from "@/lib/seo";
 import {
   CORE_FACTS,
   FACTS_REVIEWED,
   FACTS_REVIEWED_LABEL,
   FAQ,
+  GROUNDING_PATH,
   PAGE_DESCRIPTION,
   SITE_CONTACT,
   SITE_PROFILES,
@@ -27,9 +28,13 @@ export const Route = createFileRoute("/grounding")({
       { property: "og:description", content: PAGE_DESCRIPTION },
       { property: "og:type", content: "article" },
       { property: "og:site_name", content: SITE_NAME },
+      /* Its own address, not the site's: this page is the one an engine should cite, so it says
+         where it lives rather than leaving that to the host the crawler arrived on. */
+      { property: "og:url", content: `${SITE_URL}${GROUNDING_PATH}` },
       { name: "twitter:card", content: "summary" },
       { name: "author", content: SITE_AUTHOR },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}${GROUNDING_PATH}` }],
     /* Served in the HTML, not added by a script: an answer engine that never runs JavaScript
        should still find the same facts the reader sees. */
     scripts: [
