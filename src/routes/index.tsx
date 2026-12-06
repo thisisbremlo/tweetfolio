@@ -551,7 +551,9 @@ function Index() {
               <label className="flex flex-1 items-center gap-2 rounded-lg bg-muted px-3 py-2">
                 <SearchIcon />
                 <input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" aria-label="Search posts"
-                  className="w-full bg-transparent text-foreground outline-hidden placeholder:text-muted-foreground" />
+                  /* 16px on phones for the same reason as the submit field: iOS zooms into a
+                     smaller focused input and never zooms back out. */
+                  className="w-full bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground sm:text-[15px]" />
                 <kbd className="rounded bg-card px-1.5 text-xs shadow-sm">/</kbd>
               </label>
               <div className="flex gap-0.5 rounded-lg bg-muted p-1">
