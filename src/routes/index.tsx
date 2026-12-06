@@ -195,6 +195,77 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
   );
 }
 
+/**
+ * A horizontal strip that hides its scrollbar and fades the edge it can still be
+ * scrolled towards, so the overflow is discoverable without a visible scrollbar.
+ */
+function ScrollRow({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const left = el.scrollLeft > 2;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+      setEdges((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    };
+
+    // The strip can start out fitting and only overflow once the web font or the
+    // filter data lands, which does not resize the element, so measure on all of them.
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    // Children resize when the web font swaps in; the strip itself does not, so watch both.
+    const watchChildren = () => {
+      if (!resizeObserver) return;
+      resizeObserver.disconnect();
+      resizeObserver.observe(el);
+      for (const child of Array.from(el.children)) resizeObserver.observe(child);
+    };
+    const observer = new MutationObserver(() => {
+      watchChildren();
+      update();
+    });
+
+    update();
+    watchChildren();
+    const frame = requestAnimationFrame(update);
+    const timers = [setTimeout(update, 250), setTimeout(update, 1200)];
+
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    observer.observe(el, { childList: true, subtree: true, characterData: true });
+    if (typeof document.fonts !== "undefined") void document.fonts.ready.then(update);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      timers.forEach(clearTimeout);
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      observer.disconnect();
+      resizeObserver?.disconnect();
+    };
+  }, []);
+
+  const fade = edges.left && edges.right
+    ? "linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)"
+    : edges.right
+      ? "linear-gradient(to right, black calc(100% - 24px), transparent)"
+      : edges.left
+        ? "linear-gradient(to right, transparent, black 24px)"
+        : undefined;
+
+  return (
+    <div
+      ref={ref}
+      className={`no-scrollbar ${className}`}
+      style={fade ? { maskImage: fade, WebkitMaskImage: fade } : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
 const DEFAULT_TAGS = ["Minimal", "Thoughtful", "Playful", "Creative", "Showcase"];
 const DEFAULT_CATS = ["UI", "Motion", "3D", "Brand"];
 const SUBMIT_EMAIL = "hi@bremlo.uk";
@@ -416,16 +487,16 @@ function Index() {
                 ))}
               </div>
             </div>
-            <div className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
+            <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
               {cats.map((k) => (
                 <button key={k} onClick={() => setCat(k)} className={`min-w-[56px] flex-1 truncate whitespace-nowrap rounded-md px-3 py-1.5 transition ${cat === k ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{k}</button>
               ))}
-            </div>
-            <div className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm md:hidden">
+            </ScrollRow>
+            <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm md:hidden">
               {tags.map((t) => (
                 <button key={t} onClick={() => setTag(t)} className={`shrink-0 rounded-md px-3 py-1.5 transition ${tag === t ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{t}</button>
               ))}
-            </div>
+            </ScrollRow>
 
             {activeQuery && data.connected && !data.error ? (
               <p className="mt-4 text-xs">
