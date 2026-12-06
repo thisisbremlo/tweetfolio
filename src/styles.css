@@ -8,6 +8,9 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* Allo, the project typeface: variable weight and optical size, roundness fixed at 50
+ * (the default) so the webfont is about half the size. */
+@import "allo-font/friendly";
 
 /* Kept for the shadcn primitives that still carry dark: utilities. The token
  * values below are dark already, so the variant changes nothing on its own. */
@@ -33,7 +36,7 @@
  */
 
 @theme inline {
-  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Allo", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
