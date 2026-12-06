@@ -375,7 +375,7 @@ function SaveButton({
         saved ? "text-foreground" : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
       } ${className}`}
     >
-      <BookmarkIcon size={14} filled={saved} />
+      <BookmarkIcon size={18} filled={saved} />
     </button>
   );
 }
