@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { parseOgImage, screenshotFor } from "@/lib/sponsor-card.server";
+import { parseOgImage, screenshotFor, sponsorImage } from "@/lib/sponsor-card.server";
 
 const page = (head: string) => `<!doctype html><html><head>${head}</head><body></body></html>`;
+const origin = "https://tweetfolio.test";
+const site = (html: string) => new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
+const image = () => new Response(new Uint8Array([137, 80, 78, 71]), { headers: { "content-type": "image/png" } });
 
 describe("parseOgImage", () => {
   it("reads the card a page publishes for link previews", () => {
@@ -57,5 +60,75 @@ describe("screenshotFor", () => {
   it("refuses an address a renderer could not open", () => {
     expect(screenshotFor("lunicons.app")).toBeNull();
     expect(screenshotFor("javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("sponsorImage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const failing = async () => new Response("no", { status: 500 });
+
+  it("draws a plate, not a cropped favicon, for a site with no card", async () => {
+    vi.stubGlobal("fetch", async (input: string | URL) =>
+      String(input).endsWith("/sponsors/acme.png") ? image() : failing(),
+    );
+    const answer = await sponsorImage({ name: "Acme Plate", url: "https://acme.test/", icon: "/sponsors/acme.png" }, origin);
+    expect(answer.type).toContain("svg");
+    expect(String(answer.body)).toContain("<rect");
+    expect(String(answer.body)).toContain("data:image/png;base64,");
+    // Minutes, not the week a real card gets: the next visitor should try again before long.
+    expect(answer.maxAge).toBeLessThan(3_600);
+  });
+
+  it("falls back to initials when even the icon cannot be read", async () => {
+    vi.stubGlobal("fetch", failing);
+    const answer = await sponsorImage({ name: "North Star", url: "https://north.test/", icon: "/sponsors/north.png" }, origin);
+    expect(String(answer.body)).toContain(">NS<");
+  });
+
+  it("does not pay for an unreadable site on every request", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (input: string | URL) => {
+      asked.push(String(input));
+      return failing();
+    });
+    const sponsor = { name: "Quiet Co", url: "https://quiet.test/", icon: "/sponsors/quiet.png" };
+    const first = await sponsorImage(sponsor, origin);
+    const askedOnce = asked.length;
+    const second = await sponsorImage(sponsor, origin);
+    expect(asked.length).toBe(askedOnce);
+    expect(second).toBe(first);
+  });
+
+  it("tries again once the short memory of a miss has passed", async () => {
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (input: string | URL) => {
+      asked.push(String(input));
+      return failing();
+    });
+    const sponsor = { name: "Later Co", url: "https://later.test/", icon: "/sponsors/later.png" };
+    await sponsorImage(sponsor, origin);
+    const askedOnce = asked.length;
+    now += 11 * 60_000;
+    await sponsorImage(sponsor, origin);
+    expect(asked.length).toBeGreaterThan(askedOnce);
+  });
+
+  it("hands out a real card's bytes and keeps them for hours", async () => {
+    vi.stubGlobal("fetch", async (input: string | URL) => {
+      const url = String(input);
+      if (url === "https://acme.test/") return site(page('<meta property="og:image" content="https://acme.test/card.png">'));
+      if (url === "https://acme.test/card.png") return image();
+      return failing();
+    });
+    const answer = await sponsorImage({ name: "Acme Card", url: "https://acme.test/", icon: "/sponsors/acme.png" }, origin);
+    expect(answer.type).toBe("image/png");
+    expect(answer.body).toBeInstanceOf(ArrayBuffer);
+    expect(answer.maxAge).toBeGreaterThan(86_400);
   });
 });
