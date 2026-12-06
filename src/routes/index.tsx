@@ -600,24 +600,26 @@ function AboutOverlay({
       >
         {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
             down without spelling it out. */}
-        <span aria-hidden="true" className="mx-auto mb-4 block h-px w-11 rounded-full bg-foreground/25" />
+        <span aria-hidden="true" className="mx-auto mb-4 block h-0.5 w-11 rounded-full bg-foreground/45" />
         <DialogHeader className="space-y-1 pr-6 text-left">
           <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
         </DialogHeader>
         <DialogDescription className="mt-3 space-y-3 text-sm leading-relaxed">
           <span className="block">
-            I'm bremlo, a designer. I keep this archive by hand: whenever design work stops me
+            I'm Benjamin, a UX/UI and product designer in Germany. I work on structure, usability
+            and visual clarity — and I keep this archive by hand: whenever design work stops me
             mid-scroll on X, it ends up here.
           </span>
           <span className="block">
-            It is one person's taste, not a feed — it grows as slowly as my scrolling does. If
-            something belongs here, the submit button is right on the page.
+            By day that is product design at Syndicate Design AG, alongside a dual degree in media
+            design at IU Hamburg. One person's taste, not a feed — if something belongs here, the
+            submit button is right on the page.
           </span>
         </DialogDescription>
         {/* A signature, not a headline: the name is the last thing in the note. */}
         {/* Inline so the wipe runs over the word and not across the empty half of a block. */}
         <p className="mt-6 text-right">
-          <span className="signature inline-block text-4xl leading-none">bremlo</span>
+          <span className="signature inline-block text-4xl leading-none">Benjamin</span>
         </p>
       </DialogContent>
     </Dialog>
