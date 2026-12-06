@@ -592,7 +592,7 @@ function AboutOverlay({
       >
         {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
             down without spelling it out. */}
-        <span aria-hidden="true" className="mx-auto mb-4 block h-0.5 w-11 rounded-full bg-foreground/45" />
+        <span aria-hidden="true" className="mx-auto mb-4 block h-0.5 w-[132px] rounded-full bg-foreground/45" />
         <div className="flex items-start justify-between gap-4">
           <DialogHeader className="space-y-1 text-left">
             <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
