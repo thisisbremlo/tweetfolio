@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildHero, HERO_SLOTS, HERO_SLOT_ORDER, type HeroPost } from "@/lib/hero";
+import { buildHero, HERO_SLOTS, type HeroPost } from "@/lib/hero";
 import type { Sponsor } from "@/lib/sponsors";
 
 function post(n: number, overrides: Partial<HeroPost> = {}): HeroPost {
@@ -29,25 +29,41 @@ const sponsor: Sponsor = {
   icon: "/sponsors/lunicons.png",
 };
 
+const keys = (fan: (unknown | undefined)[]) =>
+  fan.map((item) => (item as { key: string } | undefined)?.key);
+const filled = (fan: (unknown | undefined)[]) => fan.filter(Boolean).length;
+
 describe("buildHero", () => {
-  it("fills the fan with posts that have a picture", () => {
-    const hero = buildHero({ posts, sponsors: [] });
-    expect(hero).toHaveLength(HERO_SLOTS);
-    expect(hero.every((h) => h.kind === "post")).toBe(true);
-    expect(new Set(hero.map((h) => h.key)).size).toBe(HERO_SLOTS);
+  it("fills every tile with a post that has a picture", () => {
+    const fan = buildHero({ posts, sponsors: [] });
+    expect(fan).toHaveLength(HERO_SLOTS);
+    expect(filled(fan)).toBe(HERO_SLOTS);
+    expect(new Set(keys(fan)).size).toBe(HERO_SLOTS);
   });
 
-  it("ignores text-only and degraded posts", () => {
+  it("skips text-only and degraded posts", () => {
     const mixed = [post(1), post(2, { media: null }), post(3, { degraded: true })];
-    const hero = buildHero({ posts: mixed, sponsors: [] });
-    expect(hero).toHaveLength(1);
-    expect(hero.at(0)?.key).toBe("post-1");
+    const fan = buildHero({ posts: mixed, sponsors: [] });
+    expect(filled(fan)).toBe(1);
+    expect(keys(fan)[2]).toBe("post-1");
+  });
+
+  it("fills a short archive from the middle outward", () => {
+    const fan = buildHero({ posts: posts.slice(0, 3), sponsors: [] });
+    expect(filled(fan)).toBe(3);
+    expect(fan[0]).toBeUndefined();
+    expect(fan[4]).toBeUndefined();
+    expect(fan[2]).toBeDefined();
   });
 
   it("shows a different fan for a different roll of the dice", () => {
     const first = buildHero({ posts, sponsors: [], random: sequence([0.1, 0.9, 0.35, 0.7, 0.2]) });
-    const second = buildHero({ posts, sponsors: [], random: sequence([0.8, 0.05, 0.6, 0.15, 0.95]) });
-    expect(first.map((h) => h.key)).not.toEqual(second.map((h) => h.key));
+    const second = buildHero({
+      posts,
+      sponsors: [],
+      random: sequence([0.8, 0.05, 0.6, 0.15, 0.95]),
+    });
+    expect(keys(first)).not.toEqual(keys(second));
   });
 
   it("draws the same fan twice from the same roll", () => {
@@ -56,43 +72,62 @@ describe("buildHero", () => {
     expect(a).toEqual(b);
   });
 
-  it("keeps the pinned sponsor at the index the fan renders in its centre", () => {
-    expect(HERO_SLOT_ORDER[2]).toBe(0);
+  it("pins a sponsor into the middle tile", () => {
+    const fan = buildHero({ posts, sponsors: [{ ...sponsor, hero: true }] });
+    expect(fan[2]).toMatchObject({
+      kind: "sponsor",
+      href: sponsor.url,
+      image: sponsor.icon,
+      label: sponsor.name,
+    });
+    expect(filled(fan)).toBe(HERO_SLOTS);
+    expect(fan[2]?.kind).toBe("sponsor");
   });
 
-  it("pins a sponsor into the first, middle slot", () => {
-    const hero = buildHero({ posts, sponsors: [{ ...sponsor, hero: true }] });
-    expect(hero).toHaveLength(HERO_SLOTS);
-    expect(hero[0]).toMatchObject({ kind: "sponsor", href: sponsor.url, image: sponsor.icon, label: sponsor.name });
-    expect(hero.slice(1).every((h) => h.kind === "post")).toBe(true);
+  it("steps further pins outward from the middle", () => {
+    const sponsors = ["A", "B"].map((name) => ({ ...sponsor, name, hero: true }));
+    const fan = buildHero({ posts, sponsors });
+    expect(keys(fan)[2]).toBe("sponsor-A");
+    expect(keys(fan)[1]).toBe("sponsor-B");
+    expect(filled(fan)).toBe(HERO_SLOTS);
   });
 
   it("uses a sponsor's own artwork when it has one", () => {
-    const hero = buildHero({ posts, sponsors: [{ ...sponsor, hero: true, heroImage: "/sponsors/hero.jpg" }] });
-    expect(hero.at(0)?.image).toBe("/sponsors/hero.jpg");
+    const fan = buildHero({
+      posts,
+      sponsors: [{ ...sponsor, hero: true, heroImage: "/sponsors/hero.jpg" }],
+    });
+    expect(fan[2]?.image).toBe("/sponsors/hero.jpg");
   });
 
-  it("leaves sponsors out of the fan unless they are marked hero", () => {
-    const hero = buildHero({ posts, sponsors: [sponsor] });
-    expect(hero.every((h) => h.kind === "post")).toBe(true);
+  it("leaves sponsors out unless they are marked hero", () => {
+    const fan = buildHero({ posts, sponsors: [sponsor] });
+    expect(fan.every((item) => item === undefined || item.kind === "post")).toBe(true);
   });
 
   it("does not overflow when pinned sponsors fill the fan", () => {
-    const sponsors = Array.from({ length: 7 }, (_, i) => ({ ...sponsor, name: `S${i}`, hero: true }));
-    const hero = buildHero({ posts, sponsors });
-    expect(hero).toHaveLength(HERO_SLOTS);
-    expect(hero.every((h) => h.kind === "sponsor")).toBe(true);
+    const sponsors = Array.from({ length: 7 }, (_, i) => ({
+      ...sponsor,
+      name: `S${i}`,
+      hero: true,
+    }));
+    const fan = buildHero({ posts, sponsors });
+    expect(fan).toHaveLength(HERO_SLOTS);
+    expect(fan.every((item) => item?.kind === "sponsor")).toBe(true);
+    expect(keys(fan)[2]).toBe("sponsor-S0");
   });
 
   it("uses a video's poster frame when it has one", () => {
-    const hero = buildHero({
+    const fan = buildHero({
       posts: [post(1, { media: { src: "https://video/1.mp4", poster: "https://img/poster.jpg" } })],
       sponsors: [],
     });
-    expect(hero.at(0)?.image).toBe("https://img/poster.jpg");
+    expect(fan[2]?.image).toBe("https://img/poster.jpg");
   });
 
-  it("renders nothing when the archive is empty", () => {
-    expect(buildHero({ posts: [], sponsors: [] })).toEqual([]);
+  it("leaves every tile empty when the archive is empty", () => {
+    const fan = buildHero({ posts: [], sponsors: [] });
+    expect(fan).toHaveLength(HERO_SLOTS);
+    expect(filled(fan)).toBe(0);
   });
 });

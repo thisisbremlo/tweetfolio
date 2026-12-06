@@ -17,7 +17,7 @@ import {
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
-import { HERO_SLOT_ORDER, type HeroItem } from "@/lib/hero";
+import type { HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -57,7 +57,7 @@ const PLACEHOLDER = [
  * posts, plus any sponsor pinned into the hero — and the first item takes the middle
  * slot, so a fixed entry sits under the title.
  */
-function Fan({ items }: { items: HeroItem[] }) {
+function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
   // left-to-right: far, near, center, near, far (center sits on top, landscape)
   const slots = [
     { x: -215, y: 18, r: -6, w: 92, h: 130, z: 1 },
@@ -69,19 +69,38 @@ function Fan({ items }: { items: HeroItem[] }) {
   return (
     <div className="relative mx-auto h-[170px] w-full max-w-[540px] overflow-hidden [perspective:800px]">
       {slots.map((s, i) => {
-        const item = items[HERO_SLOT_ORDER[i] ?? 0];
+        const item = items[i];
         const style = { width: s.w, height: s.h, zIndex: s.z, transform: `translateX(calc(-50% + ${s.x}px)) translateY(${s.y}px) rotate(${s.r}deg)` };
         const cls = "absolute left-1/2 top-0 overflow-hidden rounded-[6px] border-[5px] border-card bg-card shadow-[var(--shadow-card)] transition-transform duration-300 hover:-translate-y-3";
         return item ? (
-          <a key={i} href={item.href} target="_blank" rel="noreferrer" aria-label={item.kind === "sponsor" ? `${item.label} — sponsored` : item.label} className={cls} style={style}>
+          <a
+            key={i}
+            href={item.href}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={item.kind === "sponsor" ? `${item.label} — sponsored` : item.label}
+            onClick={
+              item.kind === "sponsor"
+                ? () => track("sponsor_click", { name: item.label, slot: "hero" })
+                : undefined
+            }
+            className={cls}
+            style={style}
+          >
             <img
               src={item.image}
               alt=""
-              className={item.kind === "sponsor" ? "h-full w-full bg-card object-contain p-3" : "h-full w-full object-cover"}
+              className={
+                item.kind === "sponsor"
+                  ? "h-full w-full bg-card object-contain p-3"
+                  : "h-full w-full object-cover"
+              }
               fetchPriority="high"
             />
             {item.kind === "sponsor" ? (
-              <span className="absolute left-1.5 top-1.5 rounded bg-background/85 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-foreground backdrop-blur">Sponsored</span>
+              <span className="absolute left-1.5 top-1.5 rounded bg-background/85 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-foreground backdrop-blur">
+                Sponsored
+              </span>
             ) : null}
           </a>
         ) : (
