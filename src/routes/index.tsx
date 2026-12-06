@@ -127,7 +127,7 @@ function SponsorRow({ s }: { s: Sponsor }) {
       <Img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
       <span className="min-w-0 truncate"><span className="text-foreground link-ink">{s.name}</span>: {s.tagline}</span>
       <AdLabel className="ml-auto" />
-      <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+      <ArrowUpRightIcon className="opacity-60" />
     </a>
   );
 }
@@ -962,7 +962,7 @@ function AboutOverlay({
                     </span>
                   )}
                   <span className="min-w-0 truncate text-foreground link-ink">{project.name}</span>
-                  <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRightIcon className="opacity-60" />
                 </a>
               </li>
             ))}
