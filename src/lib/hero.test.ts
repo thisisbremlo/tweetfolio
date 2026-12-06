@@ -68,7 +68,13 @@ describe("buildHero", () => {
 
   it("shows a tile for every slot", () => {
     expect(FAN_TILES).toHaveLength(HERO_SLOTS);
-    expect(FAN_TILES[2]).toMatchObject({ w: 210, z: 5 });
+    expect(FAN_TILES[2]).toMatchObject({ w: 260, z: 5 });
+  });
+
+  it("draws every tile in a 16:9 card", () => {
+    for (const tile of FAN_TILES) {
+      expect(tile.w / tile.h).toBeCloseTo(16 / 9, 1);
+    }
   });
 
   it("fills a short archive from the middle outward", () => {
@@ -122,6 +128,9 @@ describe("buildHero", () => {
       sponsors: [{ ...sponsor, hero: true, heroImage: "/sponsors/hero.jpg" }],
     });
     expect(fan[2]?.image).toBe("/sponsors/hero.jpg");
+    // A picture of a screen fills the card; only a bare icon is centred on it.
+    expect(fan[2]?.fit).toBe("cover");
+    expect(buildHero({ posts, sponsors: [{ ...sponsor, hero: true }] })[2]?.fit).toBe("contain");
   });
 
   it("leaves sponsors out unless they are marked hero", () => {

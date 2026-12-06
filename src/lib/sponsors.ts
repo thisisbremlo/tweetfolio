@@ -8,7 +8,10 @@ export type Sponsor = {
    * of a random post. Leave it off and the sponsor only appears in the list/card slots.
    */
   hero?: boolean;
-  /** Artwork for the fan slot; falls back to `icon` when unset. */
+  /**
+   * A 16:9 screenshot of the sponsor's own hero section, used for the fan slot. Without it the
+   * tile falls back to `icon`, centred on the card's ground instead of filling it.
+   */
   heroImage?: string;
 };
 
@@ -36,12 +39,15 @@ export function sponsorHref(sponsor: Sponsor, slot: SponsorSlot): string {
   }
 }
 
-// One sponsor for now. The icon is their favicon, copied into public/sponsors.
+// One sponsor for now. The icon is their favicon and the hero image a screenshot of their
+// own first screen, both copied into public/sponsors.
 export const sponsors: Sponsor[] = [
   {
     name: "Lunicons",
     tagline: "2,400+ SVG icons for your next project",
     url: "https://lunicons.app/",
     icon: "/sponsors/lunicons.png",
+    hero: true,
+    heroImage: "/sponsors/lunicons-hero.jpg",
   },
 ];

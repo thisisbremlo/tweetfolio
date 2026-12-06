@@ -79,13 +79,22 @@ const PLACEHOLDER = [
  */
 function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
   return (
-    // clip, not hidden: the tilted tiles carry transforms past this box, and clip keeps
-    // them out of the page's scrollable width instead of only hiding them.
-    <div className="relative mx-auto h-[170px] w-full max-w-[540px] overflow-clip [perspective:800px]">
+    // Only the horizontal axis is clipped: the tilted cards must not widen the page, but a
+    // card that lifts on hover has to be allowed to leave the box at the top.
+    <div className="relative mx-auto h-[146px] w-full max-w-[640px] overflow-x-clip [perspective:800px]">
       {FAN_TILES.map((s, i) => {
         const item = items[i];
-        const style = { width: s.w, height: s.h, zIndex: s.z, transform: `translateX(calc(-50% + ${s.x}px)) translateY(${s.y}px) rotate(${s.r}deg)` };
-        const cls = "absolute left-1/2 top-0 overflow-hidden rounded-[6px] border-[5px] border-card bg-card shadow-[var(--shadow-card)] transition-transform duration-300 hover:-translate-y-3";
+        // The stacking order travels as a variable, not as an inline z-index: an inline
+        // value would outrank the hover rule that brings a lifted card to the front.
+        const style = {
+          width: s.w,
+          height: s.h,
+          "--fan-z": s.z,
+          transform: `translateX(calc(-50% + ${s.x}px)) translateY(${s.y}px) rotate(${s.r}deg)`,
+        } as React.CSSProperties;
+        const cls =
+          "fan-tile absolute left-1/2 top-0 overflow-hidden rounded-[6px] border-[5px] border-card bg-card shadow-[var(--shadow-card)] transition-transform duration-300";
+        const lift = " hover:-translate-y-3 focus-visible:-translate-y-3";
         return item ? (
           <a
             key={i}
@@ -98,14 +107,14 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
                 ? () => track("sponsor_click", { name: item.label, slot: "hero" })
                 : undefined
             }
-            className={cls}
+            className={cls + lift}
             style={style}
           >
             <Img
               src={item.image}
               alt=""
               className={
-                item.kind === "sponsor"
+                item.fit === "contain"
                   ? "h-full w-full bg-card object-contain p-3"
                   : "h-full w-full object-cover"
               }
@@ -114,7 +123,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
             {item.kind === "sponsor" ? <AdLabel onImage /> : null}
           </a>
         ) : (
-          <div key={i} className={cls.replace(" hover:-translate-y-3", "")} style={style}><div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} /></div>
+          <div key={i} className={cls} style={style}><div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} /></div>
         );
       })}
     </div>
@@ -673,30 +682,31 @@ function DemoTile({ size = 28 }: { size?: number }) {
   );
 }
 
-/** The fan, small: five tilted pictures, the middle one the advertiser's. */
+/** The fan, small, in the same 16:9 cards as the one on the page: five tilted pictures, the
+ *  middle one the advertiser's. */
 function DemoFan() {
   const tiles = [
-    { x: -104, y: 18, r: -13, z: 1 },
-    { x: -54, y: 8, r: -6.5, z: 2 },
-    { x: 0, y: 0, r: 0, z: 3 },
-    { x: 54, y: 8, r: 6.5, z: 2 },
-    { x: 104, y: 18, r: 13, z: 1 },
+    { x: -124, y: 16, r: -8, z: 1, w: 78, h: 44 },
+    { x: -72, y: 7, r: -4, z: 2, w: 100, h: 56 },
+    { x: 0, y: 0, r: 0, z: 3, w: 140, h: 79 },
+    { x: 72, y: 7, r: 4, z: 2, w: 100, h: 56 },
+    { x: 124, y: 16, r: 8, z: 1, w: 78, h: 44 },
   ];
   return (
-    <div aria-hidden="true" className="relative h-[142px] w-full max-w-[336px]">
+    <div aria-hidden="true" className="relative h-[96px] w-full max-w-[340px]">
       {tiles.map((t, i) => (
         <div
           key={i}
-          className="absolute top-0 left-1/2 flex h-[104px] w-[72px] flex-col items-center justify-center overflow-hidden rounded-[7px] border-[5px] border-background bg-card shadow-[var(--shadow-card)]"
-          style={{ zIndex: t.z, transform: `translateX(calc(-50% + ${t.x}px)) translateY(${t.y}px) rotate(${t.r}deg)` }}
+          className="absolute top-0 left-1/2 flex flex-col items-center justify-center overflow-hidden rounded-[5px] border-[4px] border-background bg-card shadow-[var(--shadow-card)]"
+          style={{ width: t.w, height: t.h, zIndex: t.z, transform: `translateX(calc(-50% + ${t.x}px)) translateY(${t.y}px) rotate(${t.r}deg)` }}
         >
           {i === 2 ? (
             <>
-              <span className="absolute top-1.5 left-1.5 rounded-[3px] bg-foreground/12 px-1 py-0.5 text-[8px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground">
+              <span className="absolute top-1 left-1 rounded-[3px] bg-foreground/12 px-1 py-0.5 text-[7px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground">
                 Ad
               </span>
-              <DemoTile size={24} />
-              <span className="mt-2.5 w-full text-center text-[9px] leading-[1.15] font-semibold text-foreground/75">
+              <DemoTile size={18} />
+              <span className="mt-1.5 w-full text-center text-[8px] leading-[1.15] font-semibold text-foreground/75">
                 Your product
               </span>
             </>
@@ -829,7 +839,7 @@ function SponsorOverlay({
             <SponsorSlot
               n="01"
               title="The fan"
-              copy="The five tilted pictures at the top are the whole first screen. Your mark takes the middle tile — the one the eye lands on before it reads a word."
+              copy="The five tilted pictures at the top are the whole first screen. Your own hero section takes the middle tile — the one the eye lands on before it reads a word."
             >
               <DemoFan />
             </SponsorSlot>

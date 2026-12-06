@@ -303,6 +303,19 @@ a[href]:is(:hover, :focus-visible) .link-ink {
   }
 }
 
+/*
+ * The fan's stacking order travels as --fan-z, because an inline z-index would outrank
+ * every hover rule. On hover a card comes to the front as well as lifting, so all five
+ * respond and not only the middle one, which sits on top from the start.
+ */
+.fan-tile {
+  z-index: var(--fan-z, 1);
+}
+
+.fan-tile:is(:hover, :focus-visible) {
+  z-index: 9;
+}
+
 .pill {
   transition:
     color 150ms ease,

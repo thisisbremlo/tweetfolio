@@ -13,13 +13,19 @@
  */
 import { sponsorHref, type Sponsor } from "./sponsors";
 
-/** The fan's tiles, left to right: offset, tilt, size and stacking. */
+/**
+ * The fan's tiles, left to right: offset, tilt, size and stacking.
+ *
+ * Every tile is 16:9, because every tile holds a screen: an archive post's media, or the
+ * sponsor's own hero section. The middle card is the largest and sits on top; its
+ * neighbours step out, down and back.
+ */
 export const FAN_TILES = [
-  { x: -215, y: 18, r: -6, w: 92, h: 130, z: 1 },
-  { x: -125, y: 8, r: -3, w: 100, h: 134, z: 2 },
-  { x: 0, y: 0, r: 0, w: 210, h: 132, z: 5 },
-  { x: 125, y: 8, r: 3, w: 100, h: 134, z: 2 },
-  { x: 215, y: 18, r: 6, w: 92, h: 130, z: 1 },
+  { x: -232, y: 26, r: -8, w: 148, h: 83, z: 1 },
+  { x: -132, y: 11, r: -4, w: 186, h: 105, z: 2 },
+  { x: 0, y: 0, r: 0, w: 260, h: 146, z: 5 },
+  { x: 132, y: 11, r: 4, w: 186, h: 105, z: 2 },
+  { x: 232, y: 26, r: 8, w: 148, h: 83, z: 1 },
 ] as const;
 
 export const HERO_SLOTS = FAN_TILES.length;
@@ -47,6 +53,8 @@ export type HeroItem = {
   href: string;
   image: string;
   label: string;
+  /** `contain` centres a sponsor's icon on the card; `cover` fills it with a picture. */
+  fit: "cover" | "contain";
 };
 
 export function buildHero(input: {
@@ -69,6 +77,9 @@ export function buildHero(input: {
         href: sponsorHref(s, "hero"),
         image: s.heroImage ?? s.icon,
         label: s.name,
+        // A screenshot is a picture of a screen and fills the card; a bare icon has to sit
+        // on the card's own ground instead of being cropped into it.
+        fit: s.heroImage ? "cover" : "contain",
       };
     });
 
@@ -108,6 +119,7 @@ export function buildHero(input: {
       href: p.url,
       image: p.media.poster ?? p.media.src,
       label: p.authorName,
+      fit: "cover",
     };
   });
 
