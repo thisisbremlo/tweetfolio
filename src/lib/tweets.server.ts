@@ -8,6 +8,9 @@ export type Tweet = {
   date: string | null;
   tags: string[];
   category: string | null;
+  featured: boolean;
+  /** True when the post is in Notion but its preview could not be resolved. */
+  degraded: boolean;
   media: { type: "photo" | "video"; src: string; poster: string | null; width: number; height: number } | null;
 };
 
@@ -15,8 +18,13 @@ export type TweetsResult = { tweets: Tweet[]; error: string | null; connected: b
 
 const GATEWAY = "https://connector-gateway.lovable.dev/notion/v1";
 const TWEET_RE = /https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]+)\/status(?:es)?\/(\d+)/;
+const PAGE_SIZE = 100;
+const MAX_PAGES = 10;
+const CACHE_TTL_MS = 5 * 60_000;
+const LOAD_CONCURRENCY = 8;
+const FEATURED_PROP_RE = /^(featured|pinned|pin)$/i;
 
-type Row = { url: string; id: string; tags: string[]; category: string | null };
+type Row = { url: string; id: string; tags: string[]; category: string | null; featured: boolean };
 
 function richToText(arr: unknown): string {
   if (!Array.isArray(arr)) return "";
@@ -28,7 +36,8 @@ function rowFromPage(page: { properties?: Record<string, Record<string, unknown>
   let url = "";
   const tags: string[] = [];
   let category: string | null = null;
-  for (const p of Object.values(props)) {
+  let featured = false;
+  for (const [name, p] of Object.entries(props)) {
     const t = p["type"];
     let v = "";
     if (t === "url") v = (p["url"] as string | null) ?? "";
@@ -36,11 +45,12 @@ function rowFromPage(page: { properties?: Record<string, Record<string, unknown>
     else if (t === "rich_text") v = richToText(p["rich_text"]);
     else if (t === "multi_select") for (const o of (p["multi_select"] as { name: string }[]) ?? []) tags.push(o.name);
     else if (t === "select") { const s = p["select"] as { name: string } | null; if (s) category = s.name; }
+    else if (t === "checkbox" && FEATURED_PROP_RE.test(name.trim())) featured = p["checkbox"] === true;
     if (!url && TWEET_RE.test(v)) url = v;
   }
   const m = url.match(TWEET_RE);
   if (!m || !m[2]) return null;
-  return { url: m[0], id: m[2], tags, category };
+  return { url: m[0], id: m[2], tags, category, featured };
 }
 
 async function notionRows(): Promise<Row[]> {
@@ -58,8 +68,8 @@ async function notionRows(): Promise<Row[]> {
   }
   const rows: Row[] = [];
   let cursor: string | undefined;
-  for (let i = 0; i < 10; i++) {
-    const body: Record<string, unknown> = { page_size: 100 };
+  for (let i = 0; i < MAX_PAGES; i++) {
+    const body: Record<string, unknown> = { page_size: PAGE_SIZE };
     if (cursor) body["start_cursor"] = cursor;
     const r = await fetch(`${GATEWAY}/data_sources/${dsId}/query`, { method: "POST", headers, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(`Notion query failed [${r.status}]: ${await r.text()}`);
@@ -71,13 +81,22 @@ async function notionRows(): Promise<Row[]> {
   return rows;
 }
 
-async function loadTweet(row: Row): Promise<Tweet | null> {
+/** A row whose preview failed still belongs in the archive; it just renders without media. */
+function degradedTweet(row: Row): Tweet {
+  return {
+    id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
+    text: "", authorName: "", authorHandle: "", avatar: null, date: null, media: null,
+    degraded: true,
+  };
+}
+
+async function loadTweet(row: Row): Promise<Tweet> {
   try {
     const r = await fetch(`https://api.fxtwitter.com/status/${row.id}`);
-    if (!r.ok) return null;
+    if (!r.ok) return degradedTweet(row);
     const j = (await r.json()) as { tweet?: Record<string, any> };
     const t = j.tweet;
-    if (!t) return null;
+    if (!t) return degradedTweet(row);
     const v = t["media"]?.videos?.[0];
     const ph = t["media"]?.photos?.[0];
     const media: Tweet["media"] = v
@@ -86,7 +105,8 @@ async function loadTweet(row: Row): Promise<Tweet | null> {
         ? { type: "photo", src: ph.url, poster: null, width: ph.width ?? 4, height: ph.height ?? 3 }
         : null;
     return {
-      id: row.id, url: row.url, tags: row.tags, category: row.category, media,
+      id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
+      degraded: false, media,
       text: t["text"] ?? "",
       authorName: t["author"]?.name ?? "",
       authorHandle: t["author"]?.screen_name ?? "",
@@ -94,14 +114,30 @@ async function loadTweet(row: Row): Promise<Tweet | null> {
       date: t["created_timestamp"] ? new Date(t["created_timestamp"] * 1000).toISOString() : null,
     };
   } catch {
-    return null;
+    return degradedTweet(row);
   }
 }
 
-export async function fetchTweets(): Promise<TweetsResult> {
+/** Resolves previews with a small worker pool so a long archive does not open hundreds of sockets at once. */
+async function loadTweets(rows: Row[]): Promise<Tweet[]> {
+  const out: Tweet[] = new Array(rows.length);
+  let next = 0;
+  const worker = async () => {
+    for (;;) {
+      const index = next++;
+      const row = rows[index];
+      if (!row) return;
+      out[index] = await loadTweet(row);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(LOAD_CONCURRENCY, rows.length) }, worker));
+  return out.filter((t): t is Tweet => Boolean(t));
+}
+
+async function loadArchive(): Promise<TweetsResult> {
   try {
     const rows = await notionRows();
-    const tweets = (await Promise.all(rows.slice(0, 200).map(loadTweet))).filter((t): t is Tweet => t !== null);
+    const tweets = await loadTweets(rows);
     return { tweets, error: null, connected: true };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -110,4 +146,30 @@ export async function fetchTweets(): Promise<TweetsResult> {
     if (msg === "NO_DATABASE") return { tweets: [], error: "No Notion database is shared with the app yet.", connected: true };
     return { tweets: [], error: "Couldn't load posts from Notion right now.", connected: true };
   }
+}
+
+// The archive is public and changes at curation speed, so one instance-level copy is enough.
+// Fresh hits skip Notion and fxtwitter entirely; stale hits are served while a refresh runs.
+let cached: { at: number; result: TweetsResult } | null = null;
+let refreshing: Promise<TweetsResult> | null = null;
+
+function refresh(): Promise<TweetsResult> {
+  if (refreshing) return refreshing;
+  const run = loadArchive()
+    .then((result) => {
+      if (result.connected) cached = { at: Date.now(), result };
+      return result;
+    })
+    .finally(() => { refreshing = null; });
+  refreshing = run;
+  return run;
+}
+
+export async function fetchTweets(): Promise<TweetsResult> {
+  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.result;
+  if (cached) {
+    void refresh().catch((e) => console.error(e));
+    return cached.result;
+  }
+  return refresh();
 }
