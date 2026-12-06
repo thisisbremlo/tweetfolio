@@ -455,9 +455,12 @@ const SOCIALS = [
   { label: "X", href: "https://x.com/bremlo_", Icon: XIcon },
 ] as const;
 
+/* studenta has no favicon anyone can fetch: its host answers every icon path with a Cloudflare
+ * challenge, and the icon services only know a generic globe. A tile with the site's initial
+ * beats a globe, and beats a broken image. */
 const PROJECTS = [
   { name: "savault.de", href: "https://savault.de", icon: "/projects/savault.png" },
-  { name: "studenta.bremlo.uk", href: "https://studenta.bremlo.uk/", icon: "/projects/studenta.png" },
+  { name: "studenta.bremlo.uk", href: "https://studenta.bremlo.uk/", icon: null },
 ] as const;
 
 /** The hand-off to the owner's inbox. Kept as a value so the sent state can offer the
@@ -888,6 +891,17 @@ function AboutOverlay({
             </span>
           </DialogDescription>
         </div>
+        {/* The handwriting signs the note itself, so it sits where a signature belongs: under
+            the words, above the list of where else to find him. Inlined rather than linked so
+            there is no file to right-click, save or open on its own. */}
+        <div className="mx-auto mt-7 flex w-full max-w-[34rem] justify-start">
+          <span
+            role="img"
+            aria-label="Benjamin's signature"
+            className="signature-art pointer-events-none block select-none [&>svg]:block [&>svg]:h-14 [&>svg]:w-auto"
+            dangerouslySetInnerHTML={SIGNATURE_HTML}
+          />
+        </div>
         <div className="mx-auto mt-8 w-full max-w-[34rem]">
           <h3 className="text-[11px] uppercase tracking-wider text-muted-foreground">Elsewhere</h3>
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -914,7 +928,16 @@ function AboutOverlay({
                   rel="noreferrer"
                   className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-card/70"
                 >
-                  <Img src={project.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
+                  {project.icon ? (
+                    <Img src={project.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-[13px] leading-none font-semibold text-foreground/80 ring-1 ring-border"
+                    >
+                      {project.name.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
                   <span className="min-w-0 truncate text-foreground link-ink">{project.name}</span>
                   <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </a>
@@ -923,16 +946,6 @@ function AboutOverlay({
           </ul>
         </div>
 
-        {/* The note closes with the handwriting itself, inlined rather than linked so there is
-            no file to right-click, save or open on its own. */}
-        <div className="mx-auto mt-7 flex w-full max-w-[34rem] justify-start">
-          <span
-            role="img"
-            aria-label="Benjamin's signature"
-            className="signature-art pointer-events-none block select-none [&>svg]:block [&>svg]:h-14 [&>svg]:w-auto"
-            dangerouslySetInnerHTML={SIGNATURE_HTML}
-          />
-        </div>
         {photo ? <AboutPhoto x={photo.x} y={photo.y} /> : null}
       </DialogContent>
     </Dialog>
