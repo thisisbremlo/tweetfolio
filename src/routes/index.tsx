@@ -3,20 +3,25 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
-import { ArrowUpRightIcon, BookmarkIcon, GlobeIcon, GridIcon, ListIcon, SearchIcon } from "@/components/icons";
+import { ArrowUpRightIcon, BookmarkIcon, GlobeIcon, GridIcon, ListIcon, SearchIcon, SortIcon } from "@/components/icons";
 import { sampleTweet } from "@/lib/sample";
 import { recordPostClick } from "@/lib/tweets.functions";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
 import {
+  cleanAuthor,
   cleanSearch,
   highlightSnippet,
   isPostLink,
+  matchesAuthor,
+  orderPosts,
   parseSearch,
   scorePost,
+  SORT_OPTIONS,
   type Search,
   type SnippetPart,
+  type Sort,
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
@@ -34,6 +39,7 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "A hand-picked archive of the coolest design posts on X." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "author", content: "bremlo" },
     ],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(tweetsQuery),
@@ -169,6 +175,7 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
 function Card({
   t,
   onOpen,
+  onAuthor,
   snippet,
   saved,
   onSave,
@@ -176,6 +183,8 @@ function Card({
 }: {
   t: Tweet;
   onOpen?: () => void;
+  /** Shows only this handle's posts; the author is a filter, not just a label. */
+  onAuthor: (handle: string) => void;
   snippet?: SnippetPart[];
   saved: boolean;
   onSave: () => void;
@@ -224,9 +233,14 @@ function Card({
         </a>
         <div className="mt-3 flex items-start gap-2 px-1">
           {t.authorName ? (
-            <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="min-w-0 flex-1">
-              <h3 className="truncate text-lg text-foreground link-ink">{t.authorName}</h3>
-            </a>
+            <button
+              type="button"
+              onClick={() => onAuthor(t.authorHandle)}
+              title={`Only posts by ${t.authorName}`}
+              className="min-w-0 flex-1 truncate text-left text-lg text-foreground link-ink"
+            >
+              {t.authorName}
+            </button>
           ) : (
             <span className="min-w-0 flex-1" />
           )}
@@ -258,22 +272,33 @@ function Card({
       </div>
       </a>
       <div className="mt-3 flex items-start gap-2 px-1">
-        <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="block min-w-0 flex-1">
-          <h3 className="truncate text-lg text-foreground link-ink">{t.authorName}</h3>
-          {snippet?.length ? (
-            <p className="mt-1 line-clamp-2 text-[12px] leading-snug">
-              {snippet.map((part, index) =>
-                part.match ? (
-                  <strong key={index} className="font-semibold text-foreground link-ink">
-                    {part.text}
-                  </strong>
-                ) : (
-                  part.text
-                ),
-              )}
-            </p>
+        <div className="min-w-0 flex-1">
+          {t.authorName ? (
+            <button
+              type="button"
+              onClick={() => onAuthor(t.authorHandle)}
+              title={`Only posts by ${t.authorName}`}
+              className="block max-w-full truncate text-left text-lg text-foreground link-ink"
+            >
+              {t.authorName}
+            </button>
           ) : null}
-        </a>
+          {snippet?.length ? (
+            <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="mt-1 block">
+              <p className="line-clamp-2 text-[12px] leading-snug">
+                {snippet.map((part, index) =>
+                  part.match ? (
+                    <strong key={index} className="font-semibold text-foreground link-ink">
+                      {part.text}
+                    </strong>
+                  ) : (
+                    part.text
+                  ),
+                )}
+              </p>
+            </a>
+          ) : null}
+        </div>
         {trending ? <TrendingTag /> : null}
         {save}
       </div>
@@ -523,7 +548,10 @@ function Index() {
   const cat = search.cat ?? "All";
   const view: View = search.view ?? "grid";
   const urlQuery = search.q ?? "";
+  const author = search.author ?? "";
+  const sort = search.sort;
   const [query, setQuery] = useState(urlQuery);
+  const [sortOpen, setSortOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const pushedQuery = useRef(urlQuery);
 
@@ -532,7 +560,7 @@ function Index() {
   useEffect(() => {
     setPreview(null);
     setShown(PAGE_SIZE);
-  }, [query, tag, cat, view]);
+  }, [query, tag, cat, view, author, sort]);
 
   // resetScroll stays off: changing a filter, the view or the query is not navigation,
   // and the router's default scroll-to-top made the page jump under the pointer.
@@ -621,6 +649,42 @@ function Index() {
     track("filter", { kind: "view", value });
     commit({ ...search, view: value, q: query });
   };
+  const setSort = (value: Sort | undefined) => {
+    track("filter", { kind: "sort", value: value ?? "curated" });
+    const next: Search = { ...search, q: query };
+    if (value) next.sort = value;
+    else delete next.sort;
+    commit(next);
+  };
+  // Every entry carries the handle it was posted under, so the author is a filter like a
+  // tag: one click shows the rest of their work.
+  const setAuthor = (handle: string) => {
+    const wanted = cleanAuthor(handle);
+    track("filter", { kind: "author", value: wanted });
+    const next: Search = { ...search, q: query };
+    if (wanted) next.author = wanted;
+    else delete next.author;
+    commit(next);
+  };
+
+  // A menu floating over the rows closes the way a menu should: a click anywhere else, or
+  // Escape.
+  useEffect(() => {
+    if (!sortOpen) return;
+    const close = (event: Event) => {
+      const viaKeyboard = event instanceof KeyboardEvent;
+      if (viaKeyboard && event.key !== "Escape") return;
+      const target = event.target as HTMLElement | null;
+      if (!viaKeyboard && target?.closest("[data-sort-menu]")) return;
+      setSortOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [sortOpen]);
 
   // An archive with nothing in it looks broken rather than early, so one labelled sample
   // entry stands in and says so. A real error keeps its own message: a picture that is not
@@ -638,16 +702,20 @@ function Index() {
   const filterSummary = [
     tag !== "All" ? `the ${tag} tag` : "",
     cat !== "All" ? `the ${cat} category` : "",
+    author ? `posts by @${author}` : "",
     shelfOn ? "your shelf" : "",
   ].filter(Boolean).join(" and ");
 
+  const trending = new Set(data.trending);
   // Filters narrow the archive; the query then ranks what is left, so the post that best
-  // answers it comes first instead of whichever one Notion happened to list first.
+  // answers it comes first. Without a query the reader's order decides, and the default is
+  // still the curator's own order.
   const filtered = archive.filter(
     (t) =>
       (tag === "All" || t.tags.includes(tag)) &&
       (cat === "All" || t.category === cat) &&
-      (!shelfOn || shelfSet.has(t.id)),
+      (!shelfOn || shelfSet.has(t.id)) &&
+      matchesAuthor(t, author),
   );
   const list = activeQuery
     ? filtered
@@ -655,10 +723,9 @@ function Index() {
         .filter(({ score }) => score > 0)
         .sort((a, b) => b.score - a.score || (b.t.date ?? "").localeCompare(a.t.date ?? ""))
         .map(({ t }) => t)
-    : filtered;
+    : orderPosts(filtered, sort, trending);
 
   const visible = list.slice(0, shown);
-  const trending = new Set(data.trending);
   const gridItems: React.ReactNode[] = [];
   visible.forEach((t, i) => {
     gridItems.push(
@@ -667,6 +734,7 @@ function Index() {
         t={t}
         snippet={activeQuery && t.media ? highlightSnippet(t.text, activeQuery) : []}
         onOpen={() => noteClick(t)}
+        onAuthor={setAuthor}
         saved={savedSet.has(t.id)}
         onSave={() => savePost(t.id)}
         trending={trending.has(t.id)}
@@ -695,6 +763,10 @@ function Index() {
                   <GlobeIcon size={13} />
                   bremlo.uk
                 </a>
+              </p>
+              <p className="text-sm">
+                Every entry is picked by hand by <span className="font-medium text-foreground">bremlo</span>, one designer reading X —
+                {" "}no algorithm and no queue to get into. If a post is here, it earned the spot.
               </p>
             </div>
             <p className="pt-4">
@@ -743,6 +815,54 @@ function Index() {
                   </button>
                 ))}
               </div>
+              {/* The order control. It floats a menu instead of a native select so the three
+                  options can say what they mean and the active one is visible. */}
+              <div className="relative" data-sort-menu>
+                <button
+                  type="button"
+                  aria-label={`Order: ${SORT_OPTIONS.find((option) => option.value === (sort ?? "curated"))?.label}`}
+                  aria-haspopup="menu"
+                  aria-expanded={sortOpen}
+                  onClick={() => setSortOpen((open) => !open)}
+                  className={`grid w-9 place-items-center rounded-lg transition ${
+                    sort
+                      ? "bg-foreground/15 text-foreground"
+                      : "bg-muted text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                  }`}
+                >
+                  <SortIcon size={16} />
+                </button>
+                {sortOpen ? (
+                  <div
+                    role="menu"
+                    aria-label="Order"
+                    className="absolute right-0 z-30 mt-1 w-40 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]"
+                  >
+                    {SORT_OPTIONS.map((option) => {
+                      const chosen = (sort ?? "curated") === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={chosen}
+                          onClick={() => {
+                            setSortOpen(false);
+                            setSort(option.value === "curated" ? undefined : option.value);
+                          }}
+                          className={`block w-full truncate rounded-md px-2 py-1.5 text-left transition ${
+                            chosen
+                              ? "bg-foreground/12 text-foreground"
+                              : "text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
               <button
                 aria-label={`Your shelf, ${saved.length} saved`}
                 aria-pressed={shelfOn}
@@ -777,6 +897,17 @@ function Index() {
 
             {data.stale ? (
               <p className="mt-4 text-xs">Showing the last saved copy — Notion isn’t answering right now.</p>
+            ) : null}
+
+            {author ? (
+              <p className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                <span>
+                  Posts by <span className="text-foreground">@{author}</span>
+                </span>
+                <button onClick={() => setAuthor("")} className={PILL}>
+                  show everyone
+                </button>
+              </p>
             ) : null}
 
             {shelfOn ? (
@@ -835,7 +966,21 @@ function Index() {
                 {visible.map((t) => {
                   const canPreview = !t.degraded && t.media !== null;
                   return (
-                    <li key={t.id} className="flex items-center gap-1">
+                    <li key={t.id} className="flex items-center gap-2 rounded-lg px-3 py-3.5 transition hover:bg-card/60">
+                      {/* The name is a filter of its own, so it cannot sit inside the row's
+                          link: one click shows the rest of this person's posts. */}
+                      {t.degraded || !t.authorName ? (
+                        <span className="w-[38%] shrink-0 truncate text-[17px] text-foreground">Preview unavailable</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setAuthor(t.authorHandle)}
+                          title={`Only posts by ${t.authorName}`}
+                          className="w-[38%] shrink-0 truncate text-left text-[17px] text-foreground link-ink"
+                        >
+                          {t.authorName}
+                        </button>
+                      )}
                       <a
                         href={t.url}
                         target="_blank"
@@ -845,17 +990,14 @@ function Index() {
                         onMouseMove={canPreview ? (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)) : undefined}
                         onMouseLeave={canPreview ? () => setPreview(null) : undefined}
                         onFocus={() => setPreview(null)}
-                        className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
+                        className="min-w-0 flex-1 truncate text-[17px] text-muted-foreground"
                       >
-                        <span className="min-w-0 truncate text-[17px]">
-                          <span className="text-foreground link-ink">{t.degraded ? "Preview unavailable" : t.authorName}</span>
-                          {t.degraded || !t.text ? null : <span className="text-muted-foreground">{"  "}{t.text}</span>}
-                        </span>
-                        <span className="flex shrink-0 items-baseline gap-2 text-xs tabular-nums text-muted-foreground">
-                          {trending.has(t.id) ? <TrendingTag /> : null}
-                          {fmt(t.date)}
-                        </span>
+                        {t.degraded ? "" : t.text}
                       </a>
+                      <span className="flex shrink-0 items-baseline gap-2 pl-2 text-xs tabular-nums text-muted-foreground">
+                        {trending.has(t.id) ? <TrendingTag /> : null}
+                        {fmt(t.date)}
+                      </span>
                       <SaveButton
                         saved={savedSet.has(t.id)}
                         label={`${savedSet.has(t.id) ? "Remove" : "Add"} ${t.authorName || "this post"} ${savedSet.has(t.id) ? "from" : "to"} your shelf`}

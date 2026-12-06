@@ -1,7 +1,16 @@
 export type View = "grid" | "list";
+export type Sort = "newest" | "trending";
 import { parseShelf, shelfParam } from "./shelf";
 
-export type Search = { tag?: string; cat?: string; q?: string; view?: View; shelf?: string };
+export type Search = {
+  tag?: string;
+  cat?: string;
+  q?: string;
+  view?: View;
+  shelf?: string;
+  author?: string;
+  sort?: Sort;
+};
 
 const MAX_QUERY_LENGTH = 120;
 
@@ -16,6 +25,10 @@ export function cleanSearch(search: Search): Search {
   if (search.cat && search.cat !== "All") out.cat = search.cat;
   if (search.q) out.q = search.q;
   if (search.view === "list") out.view = "list";
+  // The curator's own order is the default, so it never needs to be in the URL.
+  if (search.sort === "newest" || search.sort === "trending") out.sort = search.sort;
+  const author = cleanAuthor(search.author ?? "");
+  if (author) out.author = author;
   const shelf = parseShelf(search.shelf);
   if (shelf.length > 0) out.shelf = shelfParam(shelf);
   return out;
@@ -23,13 +36,55 @@ export function cleanSearch(search: Search): Search {
 
 /** Turns raw route params into the filter schema, discarding anything off-schema. */
 export function parseSearch(raw: Record<string, unknown>): Search {
-  return cleanSearch({
+  const parsed: Search = cleanSearch({
     tag: readString(raw["tag"]),
     cat: readString(raw["cat"]),
     q: readString(raw["q"]).slice(0, MAX_QUERY_LENGTH),
     view: raw["view"] === "list" ? "list" : "grid",
     shelf: readString(raw["shelf"]),
+    author: readString(raw["author"]),
   });
+  if (raw["sort"] === "newest" || raw["sort"] === "trending") parsed.sort = raw["sort"];
+  return parsed;
+}
+
+/** What the search bar's order control offers, in the order it shows them. */
+export const SORT_OPTIONS: { value: Sort | "curated"; label: string }[] = [
+  { value: "curated", label: "Curated order" },
+  { value: "newest", label: "Newest first" },
+  { value: "trending", label: "Trending first" },
+];
+
+/** Handles match without the @ people type along with them. */
+export function cleanAuthor(value: string): string {
+  return value.trim().replace(/^@+/, "").slice(0, 40);
+}
+
+/** True when the post is by `author`, or when nobody is being filtered out. */
+export function matchesAuthor(post: { authorHandle: string }, author: string): boolean {
+  const wanted = cleanAuthor(author).toLowerCase();
+  if (!wanted) return true;
+  return post.authorHandle.toLowerCase() === wanted;
+}
+
+export type SortablePost = { id: string; date: string | null };
+
+/**
+ * Reorders the archive. "newest" puts the most recent post first and undated ones last;
+ * "trending" lifts today's marked posts to the top, each group keeping its own order.
+ * Without a sort the archive keeps the curator's order — which is the reason to call it
+ * curated, so that stays the default.
+ */
+export function orderPosts<T extends SortablePost>(
+  posts: T[],
+  sort: Sort | undefined,
+  trending: ReadonlySet<string>,
+): T[] {
+  if (sort === "newest") return [...posts].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  if (sort === "trending") {
+    return [...posts.filter((post) => trending.has(post.id)), ...posts.filter((post) => !trending.has(post.id))];
+  }
+  return posts;
 }
 
 const POST_HOST_RE = /^(?:[a-z0-9-]+\.)?(?:x|twitter)\.com$/i;
