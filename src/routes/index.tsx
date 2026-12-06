@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Img, Video } from "@/components/media";
-import { BehanceIcon, GithubIcon, LinkedinIcon, XIcon } from "@/components/brand-icons";
+import { BehanceIcon, GithubIcon, LinkedinIcon, StudentaMark, XIcon } from "@/components/brand-icons";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import { ArrowUpRightIcon, GlobeIcon, GridIcon, HeartIcon, ListIcon, SearchIcon, SortIcon } from "@/components/icons";
@@ -459,8 +459,8 @@ const SOCIALS = [
  * challenge, and the icon services only know a generic globe. A tile with the site's initial
  * beats a globe, and beats a broken image. */
 const PROJECTS = [
-  { name: "savault.de", href: "https://savault.de", icon: "/projects/savault.png" },
-  { name: "studenta.bremlo.uk", href: "https://studenta.bremlo.uk/", icon: null },
+  { name: "savault.de", href: "https://savault.de", icon: "/projects/savault.png", mark: null },
+  { name: "studenta.bremlo.uk", href: "https://studenta.bremlo.uk/", icon: null, mark: StudentaMark },
 ] as const;
 
 /** The hand-off to the owner's inbox. Kept as a value so the sent state can offer the
@@ -925,7 +925,8 @@ function AboutOverlay({
           <ul className="mt-2">
             {PROJECTS.map((project) => (
               <li key={project.href}>
-                {/* The site's own favicon, the same way the sponsor rows introduce themselves. */}
+                {/* Each project introduces itself with its own mark: savault's favicon, studenta's
+                    logo, drawn inline so it tints with the row. */}
                 <a
                   href={project.href}
                   target="_blank"
@@ -937,9 +938,9 @@ function AboutOverlay({
                   ) : (
                     <span
                       aria-hidden="true"
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-[13px] leading-none font-semibold text-foreground/80 ring-1 ring-border"
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-foreground/80 ring-1 ring-border"
                     >
-                      {project.name.slice(0, 1).toUpperCase()}
+                      {project.mark ? <project.mark size={15} /> : null}
                     </span>
                   )}
                   <span className="min-w-0 truncate text-foreground link-ink">{project.name}</span>

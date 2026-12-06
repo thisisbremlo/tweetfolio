@@ -26,6 +26,16 @@ export function LinkedinIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+/* studenta's own mark, taken from the logo the site ships (256x256, two chevrons). It is a
+ * single flat glyph, so it tints like the rest: no file, no fixed grey. */
+export function StudentaMark({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+      <path d="M256 256L128 256L0 128L128 128ZM256 128L128 128L0 0L128 0Z" />
+    </svg>
+  );
+}
+
 export function BehanceIcon({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
