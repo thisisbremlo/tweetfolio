@@ -1483,7 +1483,9 @@ function Index() {
                 aria-pressed={shelfOn}
                 disabled={!shelfOn && saved.length === 0}
                 onClick={toggleShelfView}
-                className={`relative grid w-11 place-items-center rounded-lg transition ${
+                // Square, like the view chips beside it: the row is 40px, so 40px is the whole
+                // height and the heart sits in a box of its own rather than in a wide one.
+                className={`relative grid size-10 shrink-0 place-items-center self-center rounded-lg transition ${
                   shelfOn ? "bg-foreground/15 text-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
                 } disabled:cursor-default disabled:bg-muted disabled:text-muted-foreground/60`}
               >
