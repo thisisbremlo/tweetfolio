@@ -168,12 +168,21 @@
  * Link ink. Deliberately unlayered: the anchors and titles that need it also carry
  * text-* utilities, which live in the utilities layer and would otherwise win.
  * A title or label that sets its own colour opts in with .link-ink.
+ * Chips (.pill) opt out: their hover is a lift and a lighter fill, so the label stays
+ * white and reads as a button rather than as text.
  */
-a[href]:is(:hover, :focus-visible),
+a[href]:is(:hover, :focus-visible):not(.pill),
 a[href]:is(:hover, :focus-visible) .link-ink {
   color: var(--link-hover);
 }
 
 .link-ink {
   transition: color 150ms ease;
+}
+
+.pill {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    translate 150ms ease;
 }

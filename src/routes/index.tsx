@@ -306,11 +306,12 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
 
 const SUBMIT_EMAIL = "hi@bremlo.uk";
 
-/** The small pills in the intro — credit, sponsor, submit — share one weight of white
- *  and one hover: a hair of lift, the chip catching a little more light, and the site's
- *  pink ink. card and muted are the same grey here, so the lift needs foreground alpha. */
+/** The small pills in the intro — credit, sponsor, submit — share one weight of white and
+ *  one hover: a hair of lift and the chip catching a little more light. They carry .pill so
+ *  the site's pink link ink, which is for text, leaves their labels alone; card and muted
+ *  are the same grey here, so the lift needs foreground alpha. */
 const PILL =
-  "inline-flex cursor-pointer items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-foreground transition duration-200 hover:-translate-y-0.5 hover:bg-foreground/12 hover:text-[var(--link-hover)] focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+  "pill inline-flex cursor-pointer items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-foreground hover:-translate-y-0.5 hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
 function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
   const [link, setLink] = useState("");
