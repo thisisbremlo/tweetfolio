@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { sponsors, type Sponsor } from "@/lib/sponsors";
-import { GridIcon, ListIcon, SearchIcon } from "@/components/icons";
+import { ArrowUpRightIcon, GridIcon, ListIcon, SearchIcon } from "@/components/icons";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
@@ -90,7 +90,7 @@ function SponsorRow({ s }: { s: Sponsor }) {
     <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group flex items-center gap-3 py-1.5">
       <img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
       <span className="min-w-0 truncate"><span className="text-foreground">{s.name}</span>: {s.tagline}</span>
-      <span className="text-xs opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5">↗</span>
+      <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
     </a>
   );
 }
@@ -101,7 +101,7 @@ function SponsorCard({ s }: { s: Sponsor }) {
       <span className="text-[11px] uppercase tracking-wider">Sponsor</span>
       <img src={s.icon} alt="" width={48} height={48} className="mt-6 h-12 w-12 rounded-xl" />
       <p className="mt-4 text-foreground">{s.name}</p>
-      <p className="text-sm">{s.tagline} ↗</p>
+      <p className="flex items-center gap-1 text-sm">{s.tagline}<ArrowUpRightIcon /></p>
     </a>
   );
 }
@@ -250,6 +250,7 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
 
 const DEFAULT_TAGS = ["Minimal", "Thoughtful", "Playful", "Creative", "Showcase"];
 const DEFAULT_CATS = ["UI", "Motion", "3D", "Brand"];
+
 const SUBMIT_EMAIL = "hi@bremlo.uk";
 
 function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
@@ -451,7 +452,7 @@ function Index() {
               </label>
               <div className="flex gap-0.5 rounded-lg bg-muted p-1">
                 {(["list", "grid"] as const).map((v) => (
-                  <button key={v} aria-label={`${v} view`} onClick={() => setView(v)} className={`grid w-8 place-items-center rounded-md ${view === v ? "bg-card text-foreground shadow-sm" : ""}`}>
+                  <button key={v} aria-label={`${v} view`} onClick={() => setView(v)} className={`grid w-8 place-items-center rounded-md transition ${view === v ? "bg-card text-foreground" : "hover:bg-card/50 hover:text-foreground"}`}>
                     {v === "list"
                       ? <ListIcon />
                       : <GridIcon />}
@@ -461,12 +462,12 @@ function Index() {
             </div>
             <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
               {cats.map((k) => (
-                <button key={k} onClick={() => setCat(k)} className={`min-w-[56px] flex-1 truncate whitespace-nowrap rounded-md px-3 py-1.5 transition ${cat === k ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{k}</button>
+                <button key={k} onClick={() => setCat(k)} className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 transition ${cat === k ? "bg-card text-foreground" : "hover:text-foreground"}`}>{k}</button>
               ))}
             </ScrollRow>
             <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
               {tags.map((t) => (
-                <button key={t} onClick={() => setTag(t)} className={`shrink-0 rounded-md px-3 py-1.5 transition ${tag === t ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{t}</button>
+                <button key={t} onClick={() => setTag(t)} className={`shrink-0 rounded-md px-3 py-1.5 transition ${tag === t ? "bg-card text-foreground" : "hover:text-foreground"}`}>{t}</button>
               ))}
             </ScrollRow>
 
