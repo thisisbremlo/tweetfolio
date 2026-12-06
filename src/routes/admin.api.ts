@@ -11,7 +11,7 @@ import { fillPreview, pendingRows, publish } from "@/lib/publish.server";
  * A POST must come from this origin: the session cookie is SameSite=Lax, and this check means a
  * form on someone else's page cannot publish into the archive either.
  */
-export const Route = createFileRoute("/admin.api")({
+export const Route = createFileRoute("/admin/api")({
   server: {
     handlers: {
       GET: async ({ request }) => {

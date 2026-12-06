@@ -15,7 +15,7 @@ import {
  * the only URL to register with GitHub is this one. Anything that is not the owner's login is
  * refused here, before a session exists.
  */
-export const Route = createFileRoute("/admin.auth")({
+export const Route = createFileRoute("/admin/auth")({
   server: {
     handlers: {
       GET: async ({ request }) => {

@@ -11,12 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AdminDotapiRouteImport } from './routes/admin[.]api'
-import { Route as AdminDotauthRouteImport } from './routes/admin[.]auth'
 import { Route as GroundingRouteImport } from './routes/grounding'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SubmitDotapiRouteImport } from './routes/submit[.]api'
+import { Route as AdminApiRouteImport } from './routes/admin.api'
+import { Route as AdminAuthRouteImport } from './routes/admin.auth'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -26,16 +26,6 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminDotapiRoute = AdminDotapiRouteImport.update({
-  id: '/admin.api',
-  path: '/admin.api',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminDotauthRoute = AdminDotauthRouteImport.update({
-  id: '/admin.auth',
-  path: '/admin.auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroundingRoute = GroundingRouteImport.update({
@@ -58,76 +48,84 @@ const SubmitDotapiRoute = SubmitDotapiRouteImport.update({
   path: '/submit.api',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminApiRoute = AdminApiRouteImport.update({
+  id: '/api',
+  path: '/api',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAuthRoute = AdminAuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
-  '/admin.api': typeof AdminDotapiRoute
-  '/admin.auth': typeof AdminDotauthRoute
+  '/admin': typeof AdminRouteWithChildren
   '/grounding': typeof GroundingRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit.api': typeof SubmitDotapiRoute
+  '/admin/api': typeof AdminApiRoute
+  '/admin/auth': typeof AdminAuthRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
-  '/admin.api': typeof AdminDotapiRoute
-  '/admin.auth': typeof AdminDotauthRoute
+  '/admin': typeof AdminRouteWithChildren
   '/grounding': typeof GroundingRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit.api': typeof SubmitDotapiRoute
+  '/admin/api': typeof AdminApiRoute
+  '/admin/auth': typeof AdminAuthRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
-  '/admin.api': typeof AdminDotapiRoute
-  '/admin.auth': typeof AdminDotauthRoute
+  '/admin': typeof AdminRouteWithChildren
   '/grounding': typeof GroundingRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit.api': typeof SubmitDotapiRoute
+  '/admin/api': typeof AdminApiRoute
+  '/admin/auth': typeof AdminAuthRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/admin'
-    | '/admin.api'
-    | '/admin.auth'
     | '/grounding'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/submit.api'
+    | '/admin/api'
+    | '/admin/auth'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
-    | '/admin.api'
-    | '/admin.auth'
     | '/grounding'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/submit.api'
+    | '/admin/api'
+    | '/admin/auth'
   id:
     | '__root__'
     | '/'
     | '/admin'
-    | '/admin.api'
-    | '/admin.auth'
     | '/grounding'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/submit.api'
+    | '/admin/api'
+    | '/admin/auth'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
-  AdminDotapiRoute: typeof AdminDotapiRoute
-  AdminDotauthRoute: typeof AdminDotauthRoute
+  AdminRoute: typeof AdminRouteWithChildren
   GroundingRoute: typeof GroundingRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -148,20 +146,6 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin.api': {
-      id: '/admin.api'
-      path: '/admin.api'
-      fullPath: '/admin.api'
-      preLoaderRoute: typeof AdminDotapiRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin.auth': {
-      id: '/admin.auth'
-      path: '/admin.auth'
-      fullPath: '/admin.auth'
-      preLoaderRoute: typeof AdminDotauthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/grounding': {
@@ -192,14 +176,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SubmitDotapiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/api': {
+      id: '/admin/api'
+      path: '/api'
+      fullPath: '/admin/api'
+      preLoaderRoute: typeof AdminApiRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/auth': {
+      id: '/admin/auth'
+      path: '/auth'
+      fullPath: '/admin/auth'
+      preLoaderRoute: typeof AdminAuthRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
+interface AdminRouteChildren {
+  AdminApiRoute: typeof AdminApiRoute
+  AdminAuthRoute: typeof AdminAuthRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminApiRoute: AdminApiRoute,
+  AdminAuthRoute: AdminAuthRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
-  AdminDotapiRoute: AdminDotapiRoute,
-  AdminDotauthRoute: AdminDotauthRoute,
+  AdminRoute: AdminRouteWithChildren,
   GroundingRoute: GroundingRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
