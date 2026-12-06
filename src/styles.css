@@ -23,6 +23,17 @@
   font-display: swap;
 }
 
+/* Monsieur La Doulaise, the one script face on the site: it signs the about note and
+ * nothing else. Declared from its @fontsource package for the same reason as Allo — the
+ * build resolves the file, and no stylesheet is fetched from another server. */
+@font-face {
+  font-family: "Monsieur La Doulaise";
+  src: url("@fontsource/monsieur-la-doulaise/files/monsieur-la-doulaise-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Kept for the shadcn primitives that still carry dark: utilities. The token
  * values below are dark already, so the variant changes nothing on its own. */
 @custom-variant dark (&:is(.dark *));
@@ -162,6 +173,12 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+
+  /* Tailwind's preflight hands kbd (and code, samp, pre) the monospace stack, which left the
+   * search field's "/" as the one glyph on the site not set in Allo. */
+  kbd {
+    font-family: var(--font-sans);
+  }
 }
 
 @layer utilities {
@@ -190,6 +207,16 @@ a[href]:is(:hover, :focus-visible) .link-ink {
 
 .link-ink {
   transition: color 150ms ease;
+}
+
+/* The signature under the about note: the script face in the link hover colour, which is
+ * the only accent this site has. Unlayered, so it beats any text-* utility on the same
+ * element rather than starting a colour fight with one. */
+.signature {
+  font-family: "Monsieur La Doulaise", cursive;
+  font-weight: 400;
+  font-style: normal;
+  color: var(--link-hover);
 }
 
 .pill {

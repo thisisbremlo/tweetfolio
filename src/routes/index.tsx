@@ -586,7 +586,7 @@ function AboutOverlay({
         overlayClassName="bg-background/70 backdrop-blur-sm"
         /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
            the overlay and a downward swipe are the ways out. */
-        className="inset-x-0 bottom-0 top-auto left-0 h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 touch-pan-y overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8 sm:w-full sm:max-w-none sm:rounded-t-2xl sm:rounded-b-none"
+        className="inset-x-0 bottom-0 top-auto left-0 h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 touch-pan-y overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 outline-none pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8 sm:w-full sm:max-w-none sm:rounded-t-2xl sm:rounded-b-none"
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
@@ -598,6 +598,9 @@ function AboutOverlay({
           trigger.focus();
         }}
       >
+        {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
+            down without spelling it out. */}
+        <span aria-hidden="true" className="mx-auto mb-4 block h-px w-11 rounded-full bg-foreground/25" />
         <DialogHeader className="space-y-1 pr-6 text-left">
           <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
         </DialogHeader>
@@ -612,7 +615,7 @@ function AboutOverlay({
           </span>
         </DialogDescription>
         {/* A signature, not a headline: the name is the last thing in the note. */}
-        <p className="mt-8 text-right text-2xl leading-none font-light italic tracking-tight text-foreground">bremlo</p>
+        <p className="signature mt-6 text-right text-4xl leading-none">bremlo</p>
       </DialogContent>
     </Dialog>
   );
