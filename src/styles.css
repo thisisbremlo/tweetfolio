@@ -305,15 +305,33 @@ a[href]:is(:hover, :focus-visible) .link-ink {
 
 /*
  * The fan's stacking order travels as --fan-z, because an inline z-index would outrank
- * every hover rule. On hover a card comes to the front as well as lifting, so all five
- * respond and not only the middle one, which sits on top from the start.
+ * every hover rule. Hover lifts a card over its own neighbours but never over the middle one:
+ * that is the card the reader is meant to read, and after a click moves a card into the middle the
+ * pointer is still where the card used to be, resting on the one that took its place there.
+ */
+/*
+ * A card the reader brings into the middle has to travel there rather than jump: the position, the
+ * size and the tilt all ease on one curve, so the fan rearranges as a single movement. The hover
+ * lift is the `translate` property, which gets its own, quicker timing.
  */
 .fan-tile {
   z-index: var(--fan-z, 1);
+  transition:
+    left 480ms cubic-bezier(0.32, 0.72, 0, 1),
+    top 480ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 480ms cubic-bezier(0.32, 0.72, 0, 1),
+    transform 480ms cubic-bezier(0.32, 0.72, 0, 1),
+    translate 300ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fan-tile {
+    transition: none;
+  }
 }
 
 .fan-tile:is(:hover, :focus-visible) {
-  z-index: 9;
+  z-index: 4;
 }
 
 /*

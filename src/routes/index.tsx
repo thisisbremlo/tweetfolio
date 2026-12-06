@@ -80,19 +80,41 @@ const PLACEHOLDER = [
  * The stage keeps the fan's proportions, not its pixels: every offset is a share of it, so a
  * phone draws all five cards smaller instead of clipping the outer two away. The widths and
  * heights in FAN_TILES are the design's own 612×146, and they stay the one source of the shape.
+ *
+ * A click on a card at the edge moves the fan, not the page: that card travels into the middle and
+ * the one that was there takes its place, so a reader can bring a picture close enough to read
+ * before opening it. A second click on the card that has arrived opens the post. Keyboard
+ * activation skips the move — someone who never saw the card travel should not have to press
+ * Enter twice.
  */
 const STAGE_W = 612;
 const STAGE_H = 146;
 const share = (value: number, of: number) => `${(value / of) * 100}%`;
 
 function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
+  // The card the reader brought forward, by key: the fan is drawn around that one choice, and a new
+  // set of tiles from the server simply drops it if the card is no longer in the archive.
+  const [brought, setBrought] = useState<string | null>(null);
+  const broughtAt = brought === null ? -1 : items.findIndex((item) => item?.key === brought);
+
+  /** Which entry is drawn in this slot: the brought card in the middle, the middle one in the slot
+   *  it just left, everything else where it was. */
+  const entryAt = (slot: number) => {
+    if (broughtAt < 0) return slot;
+    if (slot === CENTER_TILE) return broughtAt;
+    if (slot === broughtAt) return CENTER_TILE;
+    return slot;
+  };
+
   return (
     // The clip sits a little outside the stage: the tilted cards must not widen the page, but
     // their corners have to fit, and a card that lifts on hover has to leave the box at the top.
     <div className="relative mx-auto w-full max-w-[628px] overflow-x-clip">
       <div className="relative mx-auto aspect-[612/146] w-[calc(100%-16px)] max-w-[612px] [perspective:800px]">
-        {FAN_TILES.map((s, i) => {
-          const item = items[i];
+        {FAN_TILES.map((s, slot) => {
+          const index = entryAt(slot);
+          const item = items[index];
+          const centered = slot === CENTER_TILE;
           // The stacking order travels as a variable, not as an inline z-index: an inline
           // value would outrank the hover rule that brings a lifted card to the front.
           const style = {
@@ -103,22 +125,28 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
             transform: `translateX(-50%) rotate(${s.r}deg)`,
           } as React.CSSProperties;
           const cls =
-            "fan-tile absolute aspect-[16/9] overflow-hidden rounded-[6px] border-[3px] border-card bg-card shadow-[var(--shadow-card)] transition-transform duration-300 sm:border-[5px]";
+            "fan-tile absolute aspect-[16/9] overflow-hidden rounded-[6px] border-[3px] border-card bg-card shadow-[var(--shadow-card)] sm:border-[5px]";
           const lift = " hover:-translate-y-3 focus-visible:-translate-y-3";
           // Everything but the middle card sits back a touch; the CSS blurs its picture.
-          const focus = i === CENTER_TILE ? { "data-center": "" } : {};
+          const focus = centered ? { "data-center": "" } : {};
           return item ? (
             <a
-              key={i}
+              key={item.key}
               href={item.href}
               target="_blank"
               rel="noreferrer"
               aria-label={item.kind === "sponsor" ? `${item.label} — ${AD_LABEL}` : item.label}
-              onClick={
-                item.kind === "sponsor"
-                  ? () => track("sponsor_click", { name: item.label, slot: "hero" })
-                  : undefined
-              }
+              onClick={(event) => {
+                // Opening: the card is already the one in front, or the reader activated it from
+                // the keyboard. Either way the click is the click, and only an opening is counted.
+                if (centered || event.detail === 0) {
+                  if (item.kind === "sponsor") track("sponsor_click", { name: item.label, slot: "hero" });
+                  return;
+                }
+                // A click on a card at the edge asks to read it, not to leave the page.
+                event.preventDefault();
+                setBrought(item.key);
+              }}
               className={cls + lift}
               style={style}
               {...focus}
@@ -138,8 +166,8 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
               {item.kind === "sponsor" ? <AdLabel onImage corner="right" /> : null}
             </a>
           ) : (
-            <div key={i} className={cls} style={style}>
-              <div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} />
+            <div key={`empty-${index}`} className={cls} style={style}>
+              <div className="h-full w-full" style={{ background: PLACEHOLDER[index % PLACEHOLDER.length] }} />
             </div>
           );
         })}
