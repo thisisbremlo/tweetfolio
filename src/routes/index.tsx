@@ -482,10 +482,14 @@ const PILL =
 const SHEET =
   "sheet inset-x-0 bottom-0 top-auto h-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:px-10";
 
-/** The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled down. */
-function Grabber() {
+/** The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled down.
+ *  The sheets with a title keep 48px below it; the note has no title, so it wants less air. */
+function Grabber({ className = "mb-12" }: { className?: string }) {
   return (
-    <span aria-hidden="true" className="mx-auto mb-12 block h-1 w-[198px] rounded-full bg-foreground/75" />
+    <span
+      aria-hidden="true"
+      className={`mx-auto block h-1 w-[198px] rounded-full bg-foreground/75 ${className}`}
+    />
   );
 }
 
@@ -832,7 +836,7 @@ function AboutOverlay({
           trigger.focus();
         }}
       >
-        <Grabber />
+        <Grabber className="mb-6" />
         {/* No visible title: the sheet only opens when someone asks for it, so a heading over
             the note would be label on a label. It stays in the markup, unrendered, because a
             dialog without an accessible name announces itself as just "dialog". */}
@@ -840,7 +844,7 @@ function AboutOverlay({
         {/* The note is a column, not a banner: pinned to a comfortable measure so the lines
             never run the width of a laptop, with the pointer's photo tracking anywhere over it. */}
         <div
-          className="mx-auto mt-8 w-full max-w-[34rem]"
+          className="mx-auto w-full max-w-[34rem]"
           onMouseEnter={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
           onMouseMove={(event) => setPhoto({ x: event.clientX, y: event.clientY })}
           onMouseLeave={() => setPhoto(null)}
