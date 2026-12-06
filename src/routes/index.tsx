@@ -81,10 +81,11 @@ const PLACEHOLDER = [
  * phone draws all five cards smaller instead of clipping the outer two away. The widths and
  * heights in FAN_TILES are the design's own 612×146, and they stay the one source of the shape.
  *
- * Hovering a card at the edge moves the fan, not the page: that card travels into the middle and
- * the one that was there takes its place, so a reader can read a picture that was drawn too small
- * without leaving the site. A click always opens the post, and keyboard activation does too —
- * hovering is the only thing that rearranges anything.
+ * Hovering a tile at the edge moves the fan, not the page: that tile travels into the middle and
+ * the one that was there takes its place, so a reader can look at a picture that was drawn too
+ * small without leaving the site. An empty tile does the same — the fan moves as a whole, and a
+ * tile that refused to would read as broken next to four that do. A click always opens the post,
+ * and keyboard activation does too: hovering is the only thing that rearranges anything.
  */
 const STAGE_W = 612;
 const STAGE_H = 146;
@@ -98,10 +99,10 @@ const HOVER_DWELL = 140;
 const SWAP_QUIET = 400;
 
 function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
-  // The card the reader brought forward, by key: the fan is drawn around that one choice, and a new
-  // set of tiles from the server simply drops it if the card is no longer in the archive.
-  const [brought, setBrought] = useState<string | null>(null);
-  const broughtAt = brought === null ? -1 : items.findIndex((item) => item?.key === brought);
+  // The tile the reader brought forward, by its place in `items`: a tile with nothing in it has no
+  // key of its own, and hovering one should rearrange the fan like any other.
+  const [brought, setBrought] = useState<number | null>(null);
+  const broughtAt = brought ?? -1;
   const dwell = useRef<number | null>(null);
   const swappedAt = useRef(0);
 
@@ -113,14 +114,14 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
   };
   useEffect(() => stopDwell, []);
 
-  /** A hover on a card that is not in the middle, once the pointer has rested on it. */
-  const bringForward = (item: HeroItem, slot: number) => {
+  /** A hover on a tile that is not in the middle, once the pointer has rested on it. */
+  const bringForward = (index: number, slot: number) => {
     if (slot === CENTER_TILE || Date.now() - swappedAt.current < SWAP_QUIET) return;
     stopDwell();
     dwell.current = window.setTimeout(() => {
       dwell.current = null;
       swappedAt.current = Date.now();
-      setBrought(item.key);
+      setBrought(index);
     }, HOVER_DWELL);
   };
 
@@ -170,7 +171,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
               }
               // Only a mouse hovers: a tap on a card is a click, and the click is the opening.
               onPointerEnter={(event) => {
-                if (event.pointerType === "mouse") bringForward(item, slot);
+                if (event.pointerType === "mouse") bringForward(index, slot);
               }}
               onPointerLeave={stopDwell}
               className={cls + lift}
@@ -192,7 +193,18 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
               {item.kind === "sponsor" ? <AdLabel onImage corner="right" /> : null}
             </a>
           ) : (
-            <div key={`empty-${index}`} className={cls} style={style}>
+            // An empty tile has nothing to open, but it still lifts and still takes the middle:
+            // the fan is one arrangement, and one tile that ignored the pointer would look broken.
+            <div
+              key={`empty-${index}`}
+              className={cls + lift}
+              style={style}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") bringForward(index, slot);
+              }}
+              onPointerLeave={stopDwell}
+              {...(centered ? { "data-center": "" } : {})}
+            >
               <div className="h-full w-full" style={{ background: PLACEHOLDER[index % PLACEHOLDER.length] }} />
             </div>
           );
