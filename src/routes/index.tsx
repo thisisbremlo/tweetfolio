@@ -188,8 +188,8 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
   if (t.degraded) {
     return (
       <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-5 block break-inside-avoid">
-        <div className="overflow-hidden rounded-2xl bg-card p-2 ring-1 ring-border transition group-hover:ring-foreground/25">
-          <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-xl bg-muted px-4 text-center">
+        <div className="overflow-hidden rounded-2xl bg-card">
+          <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 bg-muted px-4 text-center">
             <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
             <span className="flex items-center gap-1 text-[13px] text-foreground link-ink">Open on X<ArrowUpRightIcon /></span>
           </div>
@@ -201,8 +201,8 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
 
   return (
     <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-5 block break-inside-avoid">
-      <div className="overflow-hidden rounded-2xl bg-card p-2 ring-1 ring-border transition group-hover:ring-foreground/25">
-        <div className="relative overflow-hidden rounded-xl bg-muted">
+      <div className="overflow-hidden rounded-2xl bg-card">
+        <div className="relative overflow-hidden bg-muted">
         {m ? (
           m.type === "video" ? (
             <>
