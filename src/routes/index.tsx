@@ -114,13 +114,15 @@ function SponsorCard({ s }: { s: Sponsor }) {
  */
 function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
   const media = tweet.media;
-  const { left, top, width, mediaHeight } = placePreview({
+  if (!media) return null;
+  const { left, top, width, mediaHeight, visible } = placePreview({
     x,
     y,
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
     media,
   });
+  if (!visible) return null;
 
   return (
     <div
@@ -128,16 +130,12 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
       className="pointer-events-none fixed z-40 overflow-hidden rounded-xl bg-card p-2 ring-1 ring-border shadow-[var(--shadow-card)]"
       style={{ left, top, width }}
     >
-      {media ? (
-        <img
-          src={media.type === "video" ? media.poster ?? media.src : media.src}
-          alt=""
-          className="block w-full rounded-lg object-cover"
-          style={{ height: mediaHeight }}
-        />
-      ) : (
-        <p className="line-clamp-5 rounded-lg bg-muted p-3 text-[13px] leading-snug text-foreground">{tweet.text}</p>
-      )}
+      <img
+        src={media.type === "video" ? media.poster ?? media.src : media.src}
+        alt=""
+        className="block w-full rounded-lg object-cover"
+        style={{ height: mediaHeight }}
+      />
       <p className="mt-2 flex items-center justify-between gap-2 px-1 pb-0.5 text-[11px]">
         <span className="truncate text-foreground">{tweet.authorName}</span>
         <span className="shrink-0 font-mono">{fmt(tweet.date)}</span>
@@ -373,6 +371,18 @@ function Index() {
   const navigate = Route.useNavigate();
   const [submitOpen, setSubmitOpen] = useState(false);
   const [preview, setPreview] = useState<{ tweet: Tweet; x: number; y: number } | null>(null);
+
+  // The panel is fixed to client coordinates, so any scroll or resize would leave it
+  // floating beside a pointer that is no longer over the row it describes.
+  useEffect(() => {
+    const dismiss = () => setPreview(null);
+    window.addEventListener("scroll", dismiss, { passive: true, capture: true });
+    window.addEventListener("resize", dismiss);
+    return () => {
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+  }, []);
   const submitTriggerRef = useRef<HTMLButtonElement>(null);
   const tag = search.tag ?? "All";
   const cat = search.cat ?? "All";
@@ -551,9 +561,9 @@ function Index() {
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => track("post_click", { id: t.id, tag, cat, view: "list" })}
-                      onMouseEnter={t.degraded ? undefined : (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY })}
-                      onMouseMove={t.degraded ? undefined : (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev))}
-                      onMouseLeave={t.degraded ? undefined : () => setPreview(null)}
+                      onMouseEnter={t.degraded || !t.media ? undefined : (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY })}
+                      onMouseMove={t.degraded || !t.media ? undefined : (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev))}
+                      onMouseLeave={t.degraded || !t.media ? undefined : () => setPreview(null)}
                       onFocus={() => setPreview(null)}
                       className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
                     >
