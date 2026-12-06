@@ -10,33 +10,43 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SponsorCardSlugRouteImport } from './routes/sponsor-card.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SponsorCardSlugRoute = SponsorCardSlugRouteImport.update({
+  id: '/sponsor-card/$slug',
+  path: '/sponsor-card/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/sponsor-card/$slug': typeof SponsorCardSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/sponsor-card/$slug': typeof SponsorCardSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/sponsor-card/$slug': typeof SponsorCardSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/sponsor-card/$slug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/sponsor-card/$slug'
+  id: '__root__' | '/' | '/sponsor-card/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SponsorCardSlugRoute: typeof SponsorCardSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +58,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sponsor-card/$slug': {
+      id: '/sponsor-card/$slug'
+      path: '/sponsor-card/$slug'
+      fullPath: '/sponsor-card/$slug'
+      preLoaderRoute: typeof SponsorCardSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SponsorCardSlugRoute: SponsorCardSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

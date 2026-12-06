@@ -110,16 +110,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
             className={cls + lift}
             style={style}
           >
-            <Img
-              src={item.image}
-              alt=""
-              className={
-                item.fit === "contain"
-                  ? "h-full w-full bg-card object-contain p-3"
-                  : "h-full w-full object-cover"
-              }
-              fetchPriority="high"
-            />
+            <Img src={item.image} alt="" className="h-full w-full object-cover" fetchPriority="high" />
             {item.kind === "sponsor" ? <AdLabel onImage /> : null}
           </a>
         ) : (
@@ -1416,7 +1407,7 @@ function Index() {
                   }}
                   className={PILL}
                 >
-                  become one
+                  <span className="wave-text">become one</span>
                 </button>
               </p>
               <div className="mt-2">{sponsors.map((s) => <SponsorRow key={s.name} s={s} />)}</div>

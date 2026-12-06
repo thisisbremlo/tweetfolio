@@ -316,6 +316,48 @@ a[href]:is(:hover, :focus-visible) .link-ink {
   z-index: 9;
 }
 
+/*
+ * The one pill that asks for money carries the site's link colour and keeps it moving: a
+ * gradient from the text colour through --link-hover (the teal a title takes on hover) and back,
+ * as wide as three labels, drifting one full turn so the loop has no seam. It sits on a span
+ * inside the pill, not on the pill, because background-clip: text would swallow the pill's own
+ * hover ground.
+ */
+.wave-text {
+  background-image: linear-gradient(
+    90deg,
+    var(--foreground) 0%,
+    var(--link-hover) 25%,
+    var(--foreground) 50%,
+    var(--link-hover) 75%,
+    var(--foreground) 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: repeat;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: wave-text 5s linear infinite;
+}
+
+@keyframes wave-text {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: -200% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-text {
+    background-image: none;
+    color: var(--foreground);
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
 .pill {
   transition:
     color 150ms ease,

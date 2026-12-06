@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseOgImage, screenshotFor } from "@/lib/og.server";
+import { parseOgImage, screenshotFor } from "@/lib/sponsor-card.server";
 
 const page = (head: string) => `<!doctype html><html><head>${head}</head><body></body></html>`;
 

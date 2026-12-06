@@ -11,7 +11,7 @@
  * three pictures fills the middle and its two neighbours and leaves the outer tiles
  * empty, which the fan renders as placeholders.
  */
-import { sponsorHref, type Sponsor } from "./sponsors";
+import { sponsorCardPath, sponsorHref, type Sponsor } from "./sponsors";
 
 /**
  * The fan's tiles, left to right: offset, tilt, size and stacking.
@@ -53,8 +53,6 @@ export type HeroItem = {
   href: string;
   image: string;
   label: string;
-  /** `contain` centres a sponsor's icon on the card; `cover` fills it with a picture. */
-  fit: "cover" | "contain";
 };
 
 export function buildHero(input: {
@@ -89,11 +87,9 @@ export function buildHero(input: {
         key: `sponsor-${s.name}`,
         kind: "sponsor",
         href: sponsorHref(s, "hero"),
-        image: s.heroImage ?? s.icon,
+        // Our own address: the browser never asks the sponsor's site or a renderer for a pixel.
+        image: sponsorCardPath(s),
         label: s.name,
-        // The site's og:image is a picture of a screen and fills the card; a bare icon has to
-        // sit on the card's own ground instead of being cropped into it.
-        fit: s.heroImage ? "cover" : "contain",
       };
     });
 
@@ -121,7 +117,6 @@ export function buildHero(input: {
       href: p.url,
       image: p.media.poster ?? p.media.src,
       label: p.authorName,
-      fit: "cover",
     };
   });
 

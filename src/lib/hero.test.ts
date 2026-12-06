@@ -105,8 +105,9 @@ describe("buildHero", () => {
     const fan = buildHero({ posts, sponsors: [{ ...sponsor, hero: true }] });
     expect(fan[2]).toMatchObject({
       kind: "sponsor",
-      image: sponsor.icon,
       label: sponsor.name,
+      // The picture is served by us, not by the sponsor's site or a renderer.
+      image: "/sponsor-card/lunicons",
     });
     // The pinned tile is a measured slot too, so its link carries the hero tag.
     expect(fan[2]?.href).toContain("utm_content=hero");
@@ -131,15 +132,12 @@ describe("buildHero", () => {
     expect(pinned(first)).toEqual(pinned(second));
   });
 
-  it("uses a sponsor's own artwork when it has one", () => {
+  it("names the card route of the sponsor, in slug form", () => {
     const fan = buildHero({
       posts,
-      sponsors: [{ ...sponsor, hero: true, heroImage: "/sponsors/hero.jpg" }],
+      sponsors: [{ ...sponsor, name: "Acme Design Co.", hero: true }],
     });
-    expect(fan[2]?.image).toBe("/sponsors/hero.jpg");
-    // A picture of a screen fills the card; only a bare icon is centred on it.
-    expect(fan[2]?.fit).toBe("cover");
-    expect(buildHero({ posts, sponsors: [{ ...sponsor, hero: true }] })[2]?.fit).toBe("contain");
+    expect(fan[2]?.image).toBe("/sponsor-card/acme-design-co");
   });
 
   it("leaves sponsors out unless they are marked hero", () => {
