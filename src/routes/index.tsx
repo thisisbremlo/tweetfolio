@@ -189,6 +189,7 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
             <>
               <video ref={ref} src={m.src} poster={m.poster ?? undefined} muted loop playsInline preload="none"
                 className="block w-full" style={{ aspectRatio: `${m.width} / ${m.height}` }} />
+              {/* A badge over the media, not part of the entry's text, so it keeps its own white. */}
               <span className="absolute right-2 top-2 rounded-full bg-background/80 px-2 py-0.5 text-[11px] text-foreground backdrop-blur">▶ video</span>
             </>
           ) : (

@@ -91,16 +91,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary" },
     ],
     links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
+      /* First, so the face starts downloading before the blocking stylesheet is parsed. */
       {
         rel: "preload",
         href: alloWoff,
         as: "font",
         type: "font/woff2",
         crossOrigin: "anonymous",
+      },
+      {
+        rel: "stylesheet",
+        href: appCss,
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
