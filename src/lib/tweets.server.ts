@@ -33,7 +33,10 @@ export function isVisualPost(post: { media: unknown; degraded: boolean }): boole
   return post.media != null || post.degraded;
 }
 
-const GATEWAY = "https://connector-gateway.lovable.dev/notion/v1";
+const NOTION = "https://api.notion.com/v1";
+// 2025-09-03 introduced data sources: rows and their schema live on the data source, and the
+// database is only the container. Queries go to /data_sources/{id}/query.
+const NOTION_VERSION = "2025-09-03";
 const TWEET_RE = /https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]+)\/status(?:es)?\/(\d+)/;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
@@ -73,13 +76,13 @@ function rowFromPage(page: { properties?: Record<string, Record<string, unknown>
 }
 
 async function notionRows(): Promise<Row[]> {
-  const lk = process.env["LOVABLE_API_KEY"];
-  const nk = process.env["NOTION_API_KEY"];
-  if (!lk || !nk) throw new Error("NOT_CONNECTED");
-  const headers = { Authorization: `Bearer ${lk}`, "X-Connection-Api-Key": nk, "Notion-Version": "2025-09-03", "Content-Type": "application/json" };
+  // One integration secret, and the database has to be shared with that integration.
+  const token = process.env["NOTION_API_KEY"];
+  if (!token) throw new Error("NOT_CONNECTED");
+  const headers = { Authorization: `Bearer ${token}`, "Notion-Version": NOTION_VERSION, "Content-Type": "application/json" };
   let dsId = process.env["NOTION_DATA_SOURCE_ID"];
   if (!dsId) {
-    const s = await fetch(`${GATEWAY}/search`, { method: "POST", headers, body: JSON.stringify({ filter: { property: "object", value: "data_source" }, page_size: 20 }) });
+    const s = await fetch(`${NOTION}/search`, { method: "POST", headers, body: JSON.stringify({ filter: { property: "object", value: "data_source" }, page_size: 20 }) });
     if (!s.ok) throw new Error(`Notion search failed [${s.status}]: ${await s.text()}`);
     const sj = (await s.json()) as { results: { id: string }[] };
     dsId = sj.results[0]?.id;
@@ -90,7 +93,7 @@ async function notionRows(): Promise<Row[]> {
   for (let i = 0; i < MAX_PAGES; i++) {
     const body: Record<string, unknown> = { page_size: PAGE_SIZE };
     if (cursor) body["start_cursor"] = cursor;
-    const r = await fetch(`${GATEWAY}/data_sources/${dsId}/query`, { method: "POST", headers, body: JSON.stringify(body) });
+    const r = await fetch(`${NOTION}/data_sources/${dsId}/query`, { method: "POST", headers, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(`Notion query failed [${r.status}]: ${await r.text()}`);
     const j = (await r.json()) as { results: never[]; has_more: boolean; next_cursor: string | null };
     for (const p of j.results) { const row = rowFromPage(p); if (row) rows.push(row); }

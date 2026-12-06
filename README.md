@@ -2,27 +2,37 @@
 
 https://directoryyy.com/
 
+A curated archive of the coolest design posts on X: a Notion database of post
+links, rendered as a masonry wall of pictures and clips. Clicking a card opens
+the post on X.
 
+## Where the data comes from
 
-Copy this design exactly I have the permission but make it link to a notion database where twitter post links are. I want to convert it into a twitter post archive which show cool designs. Like from the link the post should appear there like the video or thumbnail in a mansory grid
+- **Posts** — a Notion database queried server-side through the Notion API. Any
+  property holding an x.com/twitter.com status URL is the post link, a
+  `multi_select` shapes the tag row and a `select` the category tabs.
+- **Media** — resolved through the public `api.fxtwitter.com` endpoint, so no X
+  API key is needed.
 
-This project was built with [Lovable](https://lovable.dev).
+### Environment
 
-## Build with Lovable
+| Variable | Needed | Meaning |
+| --- | --- | --- |
+| `NOTION_API_KEY` | yes | Secret of a Notion internal integration. The database must be shared with that integration. |
+| `NOTION_DATA_SOURCE_ID` | no | Pins one data source. Without it the first data source the integration can see is used. |
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/c24f0512-b723-4967-b00f-a212aa2f8bf4).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+Set them in the hosting environment (or a local, untracked `.env` for dev).
+Without `NOTION_API_KEY` the site says it is not connected and shows one sample
+entry instead of an empty page.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Needs [Bun](https://bun.sh).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev      # http://localhost:8080
 ```
+
+Other scripts: `bun run build` (client + Cloudflare-ready server into `.output`),
+`bunx vitest run` (tests), `bun run lint`.
