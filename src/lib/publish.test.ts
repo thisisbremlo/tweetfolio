@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchPost,
   pageParent,
+  planOption,
   PREVIEW_CHAR_LIMIT,
   previewContent,
   rowProperties,
@@ -55,6 +56,21 @@ const row = (overrides: Partial<Parameters<typeof rowProperties>[0]> = {}) =>
     now: new Date("2026-12-06T23:30:00.000Z"),
     ...overrides,
   });
+
+describe("planOption", () => {
+  it("trims the name and collapses the spaces inside it", () => {
+    expect(planOption([], "  Motion   design ")).toEqual({ name: "Motion design", created: true });
+  });
+
+  it("reuses an option the column already has, whatever the case", () => {
+    expect(planOption(["UI", "Motion"], "ui")).toEqual({ name: "UI", created: false });
+  });
+
+  it("refuses a name that is empty or longer than Notion keeps", () => {
+    expect(() => planOption([], "   ")).toThrow(/name/);
+    expect(() => planOption([], "x".repeat(101))).toThrow(/100/);
+  });
+});
 
 describe("titleFor", () => {
   it("names the row after the handle, with one @ whether or not X gave one", () => {

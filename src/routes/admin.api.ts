@@ -9,7 +9,7 @@ import {
   scanLeftovers,
 } from "@/lib/cleanup.server";
 import { statusId } from "@/lib/tweet-link";
-import { dataSource, publish } from "@/lib/publish.server";
+import { addOption, dataSource, publish } from "@/lib/publish.server";
 
 /**
  * The admin page's only door: it says whether the visitor is signed in, publishes one pasted
@@ -32,7 +32,14 @@ export const Route = createFileRoute("/admin/api")({
         try {
           const source = await dataSource();
           return Response.json(
-            { signedIn, categories: source.options.categories, tags: source.options.tags },
+            {
+              signedIn,
+              categories: source.options.categories,
+              tags: source.options.tags,
+              // A column with no options yet still gets its "+ new" control.
+              hasCategory: Boolean(source.category),
+              hasTags: Boolean(source.tags),
+            },
             { headers },
           );
         } catch (error) {
@@ -41,6 +48,8 @@ export const Route = createFileRoute("/admin/api")({
               signedIn,
               categories: [],
               tags: [],
+              hasCategory: false,
+              hasTags: false,
               optionsError: error instanceof Error ? error.message : String(error),
             },
             { headers },
@@ -63,6 +72,8 @@ export const Route = createFileRoute("/admin/api")({
           link?: string;
           category?: unknown;
           tags?: unknown;
+          kind?: unknown;
+          name?: unknown;
         };
         try {
           body = (await request.json()) as typeof body;
@@ -129,6 +140,24 @@ export const Route = createFileRoute("/admin/api")({
               }
               throw error;
             }
+          }
+
+          // Adding a category or tag writes the data source schema, so the next publish can use
+          // it — the same authority the publish itself needs, and nothing more.
+          if (body.action === "option") {
+            const kind = body.kind === "category" || body.kind === "tag" ? body.kind : null;
+            if (!kind) {
+              return Response.json(
+                { error: "Say whether it is a category or a tag." },
+                { status: 400 },
+              );
+            }
+            if (typeof body.name !== "string") {
+              return Response.json({ error: "Give the new option a name." }, { status: 400 });
+            }
+            return Response.json(await addOption(kind, body.name), {
+              headers: { "cache-control": "no-store" },
+            });
           }
 
           if (body.action === "logout") {

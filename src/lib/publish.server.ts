@@ -231,6 +231,61 @@ export async function dataSource(): Promise<DataSource> {
   return source;
 }
 
+export type OptionKind = "category" | "tag";
+
+/**
+ * The option as it will be stored: trimmed, inner runs of spaces collapsed, matched against the
+ * schema without regard to case. Notion matches option names the same way, so adding a duplicate
+ * would silently reuse the old one; `created` says which happened, so the page can stay honest.
+ */
+export function planOption(existing: string[], raw: string): { name: string; created: boolean } {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) throw new Error("Give the new option a name.");
+  if (name.length > 100) throw new Error("Notion keeps an option name to 100 characters.");
+  const match = existing.find((option) => option.toLowerCase() === name.toLowerCase());
+  return { name: match ?? name, created: !match };
+}
+
+/**
+ * Adds a category or tag to the data source itself, so the next publish can write it.
+ *
+ * Notion wants the complete option list on a schema update — an option left out is removed — so
+ * every existing name goes back with the new one appended. Names alone are enough: Notion matches
+ * them case-insensitively and keeps the option's id and colour.
+ */
+export async function addOption(
+  kind: OptionKind,
+  raw: string,
+): Promise<{ options: string[]; option: string }> {
+  const source = await dataSource();
+  const property = kind === "category" ? source.category : source.tags;
+  if (!property) {
+    throw new Error(
+      kind === "category"
+        ? "The data source has no select property for categories."
+        : "The data source has no multi-select property for tags.",
+    );
+  }
+  const schema = await notion(`/data_sources/${source.id}`);
+  const key = kind === "category" ? "select" : "multi_select";
+  const options = (schema.properties?.[property]?.[key]?.options ?? [])
+    .map((option) => option.name)
+    .filter((name): name is string => Boolean(name));
+  const plan = planOption(options, raw);
+  if (!plan.created) return { options, option: plan.name };
+  await notion(`/data_sources/${source.id}`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      properties: {
+        [property]: {
+          [key]: { options: [...options, plan.name].map((name) => ({ name })) },
+        },
+      },
+    }),
+  });
+  return { options: [...options, plan.name], option: plan.name };
+}
+
 const cdnUrl = (path: string) => `${CDN}/${REPO}@${BRANCH}/${path}`;
 
 /**

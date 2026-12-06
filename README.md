@@ -119,8 +119,9 @@ property or a second checkbox is ignored, not merged.
 |              |              |              | them when the column exists (`content`, `text`, `post`, `tweet`, …).         |
 | `Featured`   | Checkbox     | no           | Marks a post for the hero fan (`Pinned`/`Pin` accepted too).                 |
 | `Tags`       | Multi-select | no           | The card's tag row and the tags a reader can filter by. `/admin` offers      |
-|              |              |              | the options the column has.                                                  |
-| `Category`   | Select       | no           | The category tabs above the wall. `/admin` offers its options.               |
+|              |              |              | the options the column has; **+ new** adds one to the column.                |
+| `Category`   | Select       | no           | The category tabs above the wall. `/admin` offers its options; **+ new**     |
+|              |              |              | adds one to the column.                                                      |
 | `Added date` | Date         | no           | Sits on the timeline; falls back to the post's own date. `/admin` stamps     |
 |              |              |              | the day it publishes, in UTC.                                                |
 
@@ -232,7 +233,9 @@ changing that line and nothing else.
    is accepted — anyone else is refused before a session exists. The session is a signed cookie
    (`tf_admin`, 7 days, HttpOnly, Secure, SameSite=Lax) signed with the OAuth client secret.
 2. **Paste the post link, pick a category and tags.** The form offers only the options the data
-   source has. The server resolves the link, downloads every picture or clip, commits under
+   source has; its **+ new** buttons add a category or tag to the column itself (the complete option
+   list is written back, so no existing option is lost), which is what lets the next publish use it.
+   The server resolves the link, downloads every picture or clip, commits under
    `media/<author>/<post>/` and creates the row with the jsDelivr URLs in `Preview`. The title is the
    author's `@handle` (the post's words go into a content column when the database has one), the
    picked category and tags are written, and `Added date` is stamped with today in UTC.

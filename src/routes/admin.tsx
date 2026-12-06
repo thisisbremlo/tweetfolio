@@ -92,7 +92,9 @@ function cleanupSummary(cleanup: Cleanup): string {
 function AdminPage() {
   const [status, setStatus] = useState<Status>("checking");
   const [link, setLink] = useState("");
-  const [busy, setBusy] = useState<"add" | "scan" | "clean" | "find" | "delete" | null>(null);
+  const [busy, setBusy] = useState<
+    "add" | "scan" | "clean" | "find" | "delete" | "category" | "tag" | null
+  >(null);
   const [published, setPublished] = useState<Published | null>(null);
   const [cleanup, setCleanup] = useState<Cleanup | null>(null);
   const [deleteLink, setDeleteLink] = useState("");
@@ -106,6 +108,13 @@ function AdminPage() {
   const [optionsNote, setOptionsNote] = useState<string | null>(null);
   const [category, setCategory] = useState("");
   const [chosenTags, setChosenTags] = useState<string[]>([]);
+  /* Whether the data source has the column at all — a column with no options still needs its
+   * "+ new" control, so the list being empty cannot be the test. */
+  const [hasCategory, setHasCategory] = useState(false);
+  const [hasTags, setHasTags] = useState(false);
+  const [adding, setAdding] = useState<"category" | "tag" | null>(null);
+  const [categoryDraft, setCategoryDraft] = useState("");
+  const [tagDraft, setTagDraft] = useState("");
 
   useEffect(() => {
     const failure = new URLSearchParams(window.location.search).get("error");
@@ -123,6 +132,8 @@ function AdminPage() {
             signedIn?: boolean;
             categories?: string[];
             tags?: string[];
+            hasCategory?: boolean;
+            hasTags?: boolean;
             optionsError?: string;
           }>,
       )
@@ -131,6 +142,8 @@ function AdminPage() {
         setCategories(data.categories ?? []);
         setTags(data.tags ?? []);
         setOptionsNote(data.optionsError ?? null);
+        setHasCategory(Boolean(data.hasCategory));
+        setHasTags(Boolean(data.hasTags));
       })
       .catch(() => setStatus("out"));
   }, []);
@@ -234,6 +247,35 @@ function AdminPage() {
     }
   }
 
+  async function addOption(kind: "category" | "tag") {
+    setBusy(kind);
+    setError(null);
+    try {
+      const data = await send({
+        action: "option",
+        kind,
+        name: kind === "category" ? categoryDraft : tagDraft,
+      });
+      const options = (data["options"] as string[]) ?? [];
+      const option = data["option"] as string;
+      if (kind === "category") {
+        setCategories(options);
+        setCategory(option);
+        setCategoryDraft("");
+      } else {
+        setTags(options);
+        // The new tag is the reason the field was opened, so it starts picked.
+        setChosenTags((current) => (current.includes(option) ? current : [...current, option]));
+        setTagDraft("");
+      }
+      setAdding(null);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function signOut() {
     await send({ action: "logout" }).catch(() => undefined);
     setStatus("out");
@@ -282,11 +324,21 @@ function AdminPage() {
                 className={`${INPUT} mt-2`}
               />
 
-              {categories.length > 0 ? (
+              {hasCategory ? (
                 <>
-                  <label htmlFor="category" className="mt-5 block text-foreground">
-                    Category
-                  </label>
+                  <div className="mt-5 flex items-center justify-between gap-3">
+                    <label htmlFor="category" className="text-foreground">
+                      Category
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setAdding(adding === "category" ? null : "category")}
+                      disabled={busy !== null}
+                      className={LINK}
+                    >
+                      + new
+                    </button>
+                  </div>
                   <div className="relative mt-2">
                     <select
                       id="category"
@@ -317,10 +369,35 @@ function AdminPage() {
                       />
                     </svg>
                   </div>
+                  {adding === "category" ? (
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        value={categoryDraft}
+                        onChange={(event) => setCategoryDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          void addOption("category");
+                        }}
+                        placeholder="New category"
+                        aria-label="New category"
+                        autoComplete="off"
+                        className={INPUT}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void addOption("category")}
+                        disabled={busy !== null || categoryDraft.trim() === ""}
+                        className={QUIET_BUTTON}
+                      >
+                        {busy === "category" ? "Adding…" : "Add"}
+                      </button>
+                    </div>
+                  ) : null}
                 </>
               ) : null}
 
-              {tags.length > 0 ? (
+              {hasTags ? (
                 <fieldset className="mt-5">
                   <legend className="text-foreground">Tags</legend>
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -347,6 +424,41 @@ function AdminPage() {
                       );
                     })}
                   </div>
+                  <div className="mt-1.5 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setAdding(adding === "tag" ? null : "tag")}
+                      disabled={busy !== null}
+                      className={LINK}
+                    >
+                      + new
+                    </button>
+                  </div>
+                  {adding === "tag" ? (
+                    <div className="mt-2 flex items-center gap-2">
+                      <input
+                        value={tagDraft}
+                        onChange={(event) => setTagDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          void addOption("tag");
+                        }}
+                        placeholder="New tag"
+                        aria-label="New tag"
+                        autoComplete="off"
+                        className={INPUT}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void addOption("tag")}
+                        disabled={busy !== null || tagDraft.trim() === ""}
+                        className={QUIET_BUTTON}
+                      >
+                        {busy === "tag" ? "Adding…" : "Add"}
+                      </button>
+                    </div>
+                  ) : null}
                 </fieldset>
               ) : null}
 
