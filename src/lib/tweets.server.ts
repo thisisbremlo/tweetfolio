@@ -6,6 +6,7 @@ import {
   type StoredArchive,
 } from "./archive-cache.server";
 import { waitUntil } from "./bindings.server";
+import { CONTENT_PROP_RE, PREVIEW_PROP_RE } from "./notion-props";
 import { dataSourceId, NOTION, NOTION_VERSION } from "./notion-source.server";
 import { parsePreview, type Preview, type PreviewMedia } from "./preview-record";
 import { TWEET_URL_RE } from "./tweet-link";
@@ -54,12 +55,8 @@ const LOAD_CONCURRENCY = 8;
 // The Notion checkbox (featured / pinned / pin) marks a post the curator wants kept in
 // the hero fan; src/lib/hero.ts gives those posts a tile before the random draw.
 const FEATURED_PROP_RE = /^(featured|pinned|pin)$/i;
-// The owner's own copy of the post text, which the list teaser and the search read. A property
-// named for it wins over any other text property in the row.
-const CONTENT_PROP_RE = /^(content|text|post|post ?text|tweet|caption|body|inhalt)$/i;
-// The column /admin writes the resolved card into. One JSON value, because the picture, its size,
-// the author, the avatar and the date are one thing and five columns drift apart.
-const PREVIEW_PROP_RE = /^(preview|vorschau)$/i;
+// CONTENT_PROP_RE and PREVIEW_PROP_RE live in ./notion-props: the pipeline that writes a row and
+// the archive that reads it have to name the same columns.
 
 type Row = {
   url: string;

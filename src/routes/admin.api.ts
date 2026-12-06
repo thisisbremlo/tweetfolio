@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { cookieValue, sessionCookie, verifySession } from "@/lib/admin-auth.server";
-import { fillPreview, pendingRows, publish } from "@/lib/publish.server";
+import { dataSource, fillPreview, pendingRows, publish } from "@/lib/publish.server";
 
 /**
  * The admin page's only door: it says whether the visitor is signed in, publishes one pasted
@@ -16,7 +16,28 @@ export const Route = createFileRoute("/admin/api")({
     handlers: {
       GET: async ({ request }) => {
         const signedIn = await verifySession(cookieValue(request.headers.get("cookie")));
-        return Response.json({ signedIn }, { headers: { "cache-control": "no-store" } });
+        const headers = { "cache-control": "no-store" };
+        if (!signedIn) return Response.json({ signedIn }, { headers });
+        /* The form offers the categories and tags the data source actually has, so the page never
+         * invents an option Notion would refuse. A schema that cannot be read leaves the form
+         * without them rather than without a form. */
+        try {
+          const source = await dataSource();
+          return Response.json(
+            { signedIn, categories: source.options.categories, tags: source.options.tags },
+            { headers },
+          );
+        } catch (error) {
+          return Response.json(
+            {
+              signedIn,
+              categories: [],
+              tags: [],
+              optionsError: error instanceof Error ? error.message : String(error),
+            },
+            { headers },
+          );
+        }
       },
 
       POST: async ({ request }) => {
@@ -29,7 +50,13 @@ export const Route = createFileRoute("/admin/api")({
           return Response.json({ error: "Not signed in." }, { status: 401 });
         }
 
-        let body: { action?: string; link?: string; limit?: number };
+        let body: {
+          action?: string;
+          link?: string;
+          limit?: number;
+          category?: unknown;
+          tags?: unknown;
+        };
         try {
           body = (await request.json()) as typeof body;
         } catch {
@@ -39,8 +66,15 @@ export const Route = createFileRoute("/admin/api")({
         try {
           if (body.action === "add") {
             if (!body.link) return Response.json({ error: "Paste a post link." }, { status: 400 });
+            const category =
+              typeof body.category === "string" && body.category.trim()
+                ? body.category.trim()
+                : undefined;
+            const tags = Array.isArray(body.tags)
+              ? body.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 20)
+              : undefined;
             return Response.json(
-              { published: await publish(body.link) },
+              { published: await publish(body.link, { category, tags }) },
               { headers: { "cache-control": "no-store" } },
             );
           }

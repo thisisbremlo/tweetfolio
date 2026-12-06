@@ -49,6 +49,13 @@ function AdminPage() {
   const [published, setPublished] = useState<Published | null>(null);
   const [filled, setFilled] = useState<Filled | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /* The options the data source offers, read with the session check: the form can only pick a
+   * category or tag Notion already knows, because a select cannot be set to a value it lacks. */
+  const [categories, setCategories] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [optionsNote, setOptionsNote] = useState<string | null>(null);
+  const [category, setCategory] = useState("");
+  const [chosenTags, setChosenTags] = useState<string[]>([]);
 
   useEffect(() => {
     const failure = new URLSearchParams(window.location.search).get("error");
@@ -60,8 +67,21 @@ function AdminPage() {
       );
     }
     fetch("/admin/api", { credentials: "same-origin" })
-      .then((response) => response.json() as Promise<{ signedIn?: boolean }>)
-      .then((data) => setStatus(data.signedIn ? "in" : "out"))
+      .then(
+        (response) =>
+          response.json() as Promise<{
+            signedIn?: boolean;
+            categories?: string[];
+            tags?: string[];
+            optionsError?: string;
+          }>,
+      )
+      .then((data) => {
+        setStatus(data.signedIn ? "in" : "out");
+        setCategories(data.categories ?? []);
+        setTags(data.tags ?? []);
+        setOptionsNote(data.optionsError ?? null);
+      })
       .catch(() => setStatus("out"));
   }, []);
 
@@ -88,7 +108,12 @@ function AdminPage() {
     setError(null);
     setPublished(null);
     try {
-      const data = await send({ action: "add", link });
+      const data = await send({
+        action: "add",
+        link,
+        category: category || undefined,
+        tags: chosenTags,
+      });
       setPublished(data["published"] as Published);
       setLink("");
     } catch (problem) {
@@ -159,6 +184,60 @@ function AdminPage() {
                 spellCheck={false}
                 className={INPUT}
               />
+
+              {categories.length > 0 ? (
+                <>
+                  <label htmlFor="category" className="mt-5 block text-foreground">
+                    Category
+                  </label>
+                  <select
+                    id="category"
+                    value={category}
+                    onChange={(event) => setCategory(event.target.value)}
+                    className={`${INPUT} bg-background`}
+                  >
+                    <option value="">No category</option>
+                    {categories.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : null}
+
+              {tags.length > 0 ? (
+                <fieldset className="mt-5">
+                  <legend className="text-foreground">Tags</legend>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {tags.map((name) => {
+                      const picked = chosenTags.includes(name);
+                      return (
+                        <button
+                          key={name}
+                          type="button"
+                          aria-pressed={picked}
+                          onClick={() =>
+                            setChosenTags((current) =>
+                              picked ? current.filter((tag) => tag !== name) : [...current, name],
+                            )
+                          }
+                          className={`border px-2 py-1 text-xs transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden ${
+                            picked
+                              ? "border-foreground/60 bg-foreground/10 text-foreground"
+                              : "border-border text-muted-foreground hover:bg-border/40 hover:text-foreground"
+                          }`}
+                        >
+                          {name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              ) : null}
+
+              {optionsNote ? <p className="mt-3 text-sm">{optionsNote}</p> : null}
+
               <div className="mt-3 flex items-center gap-3">
                 <button
                   type="submit"

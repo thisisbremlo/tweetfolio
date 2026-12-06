@@ -85,7 +85,7 @@ the delivery network that serves the media.
 | `/copyright`   | Page    | Copyright policy: authorship, hosted previews, permitted use                |
 | `/takedown`    | Page    | How an author gets a card removed                                           |
 | `/terms`       | Page    | Terms of use                                                                |
-| `/admin`       | Page    | Publisher-only: paste a link, resolve media, write the row                  |
+| `/admin`       | Page    | Publisher-only: paste a link, pick category and tags, write the row         |
 | `/admin/auth`  | Handler | GitHub OAuth callback (only `thisisbremlo` is accepted)                     |
 | `/admin/api`   | Handler | Admin actions used by the page                                              |
 | `/submit.api`  | Handler | Same-origin door for the submission form                                    |
@@ -111,13 +111,17 @@ property or a second checkbox is ignored, not merged.
 
 | Property     | Type         | Needed       | Read as                                                                      |
 | ------------ | ------------ | ------------ | ---------------------------------------------------------------------------- |
-| `Name`       | Title        | yes          | The card's title. `/admin` fills it from the post text.                      |
+| `Name`       | Title        | yes          | The card's title. `/admin` fills it with the author's `@handle`.             |
 | `Link`       | URL          | yes          | The post. Any `url` property holding an x.com/twitter.com status link works. |
 | `Preview`    | Rich text    | for `/admin` | The published card: jsDelivr URLs of the downloaded media.                   |
+| `Content`    | Rich text    | no           | The post's words, read by the search and the list teaser. `/admin` writes    |
+|              |              |              | them when the column exists (`content`, `text`, `post`, `tweet`, …).         |
 | `Featured`   | Checkbox     | no           | Marks a post for the hero fan (`Pinned`/`Pin` accepted too).                 |
-| `Tags`       | Multi-select | no           | The card's tag row and the tags a reader can filter by.                      |
-| `Category`   | Select       | no           | The category tabs above the wall.                                            |
-| `Added date` | Date         | no           | Sits on the timeline; falls back to the post's own date.                     |
+| `Tags`       | Multi-select | no           | The card's tag row and the tags a reader can filter by. `/admin` offers      |
+|              |              |              | the options the column has.                                                  |
+| `Category`   | Select       | no           | The category tabs above the wall. `/admin` offers its options.               |
+| `Added date` | Date         | no           | Sits on the timeline; falls back to the post's own date. `/admin` stamps     |
+|              |              |              | the day it publishes, in UTC.                                                |
 
 The database must be shared with the integration (**···** → **Connections**), or every id answers
 `404 object_not_found` and the site says it cannot load posts.
@@ -220,9 +224,11 @@ changing that line and nothing else.
 1. **Sign in with GitHub.** The callback is `<origin>/admin/auth`, and only the login `thisisbremlo`
    is accepted — anyone else is refused before a session exists. The session is a signed cookie
    (`tf_admin`, 7 days, HttpOnly, Secure, SameSite=Lax) signed with the OAuth client secret.
-2. **Paste the post link.** The server resolves it, downloads every picture or clip, commits under
-   `media/<author>/<post>/` and creates the row with the jsDelivr URLs in `Preview`. The post text
-   becomes the title.
+2. **Paste the post link, pick a category and tags.** The form offers only the options the data
+   source has. The server resolves the link, downloads every picture or clip, commits under
+   `media/<author>/<post>/` and creates the row with the jsDelivr URLs in `Preview`. The title is the
+   author's `@handle` (the post's words go into a content column when the database has one), the
+   picked category and tags are written, and `Added date` is stamped with today in UTC.
 3. **Wait for the refresh** (at most five minutes). From then on the card is drawn from the row.
 
 Rows that predate `/admin` have no stored card: **Fill five** works through them, one invocation per

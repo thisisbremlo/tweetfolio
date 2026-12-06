@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { fetchPost, pageParent, PREVIEW_CHAR_LIMIT, previewContent } from "@/lib/publish.server";
+import {
+  fetchPost,
+  pageParent,
+  PREVIEW_CHAR_LIMIT,
+  previewContent,
+  rowProperties,
+  titleFor,
+  type DataSource,
+} from "@/lib/publish.server";
 import { type Preview, parsePreview, serializePreview } from "@/lib/preview-record";
 
 const photo = (src: string) => ({
@@ -24,6 +32,78 @@ const hosted = (position: number) =>
   photo(
     `https://cdn.jsdelivr.net/gh/thisisbremlo/tweetfolio@main/media/studio/1893456789012345678/${position}-photo-9f2c1a4b.jpg`,
   );
+
+const source: DataSource = {
+  id: "2f26ee68-df30-4251-aad4-8ddc420cba3d",
+  title: "Name",
+  link: "Link",
+  preview: "Preview",
+  content: "Content",
+  category: "Category",
+  tags: "Tags",
+  date: "Added date",
+  options: { categories: ["UI", "Motion"], tags: ["Minimal", "Bold"] },
+};
+
+const row = (overrides: Partial<Parameters<typeof rowProperties>[0]> = {}) =>
+  rowProperties({
+    source,
+    handle: "studio",
+    link: "https://x.com/studio/status/123",
+    preview: '{"items":[]}',
+    text: "A quiet onboarding flow",
+    now: new Date("2026-12-06T23:30:00.000Z"),
+    ...overrides,
+  });
+
+describe("titleFor", () => {
+  it("names the row after the handle, with one @ whether or not X gave one", () => {
+    expect(titleFor("studio", "words")).toBe("@studio");
+    expect(titleFor("@studio", "words")).toBe("@studio");
+  });
+
+  it("falls back to the words when the author could not be read", () => {
+    expect(titleFor("", "A quiet onboarding flow")).toBe("A quiet onboarding flow");
+  });
+});
+
+describe("rowProperties", () => {
+  it("puts the handle in the title and the words in the content column", () => {
+    const properties = row();
+    const name = (properties["Name"] as { title: { text: { content: string } }[] }).title;
+    expect(name[0]?.text.content).toBe("@studio");
+    expect(properties["Content"]).toEqual({
+      rich_text: [{ type: "text", text: { content: "A quiet onboarding flow" } }],
+    });
+  });
+
+  it("writes the day the row was made, as a UTC date", () => {
+    expect(row()["Added date"]).toEqual({ date: { start: "2026-12-06" } });
+  });
+
+  it("writes nothing about a choice the curator did not make", () => {
+    const properties = row();
+    expect(properties["Category"]).toBeUndefined();
+    expect(properties["Tags"]).toBeUndefined();
+  });
+
+  it("writes the picked category and tags", () => {
+    const properties = row({ choices: { category: "Motion", tags: ["Bold"] } });
+    expect(properties["Category"]).toEqual({ select: { name: "Motion" } });
+    expect(properties["Tags"]).toEqual({ multi_select: [{ name: "Bold" }] });
+  });
+
+  it("drops a tag the column does not offer, and refuses an unknown category", () => {
+    const properties = row({ choices: { category: "UI", tags: ["Minimal", "Gone"] } });
+    expect(properties["Tags"]).toEqual({ multi_select: [{ name: "Minimal" }] });
+    expect(() => row({ choices: { category: "Gone" } })).toThrow(/not a category/);
+  });
+
+  it("leaves out a text column the database does not have", () => {
+    const properties = row({ source: { ...source, content: undefined } });
+    expect(properties["Content"]).toBeUndefined();
+  });
+});
 
 /* The 400 that sent a post back: the parent named the data source and the database at once, so
  * Notion validated the database branch and refused the data source type. */
