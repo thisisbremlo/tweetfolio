@@ -94,25 +94,6 @@ function SponsorRow({ s }: { s: Sponsor }) {
   );
 }
 
-function SponsorRail() {
-  return (
-    <aside className="hidden lg:block">
-      <div className="sticky top-24 mt-14 w-[180px] rounded-xl bg-card p-3 ring-1 ring-border">
-        <p className="text-[11px] uppercase tracking-wider">Sponsored</p>
-        <div className="mt-3 space-y-3">
-          {sponsors.map((s) => (
-            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "rail" })} className="flex items-center gap-2 text-[13px] hover:text-foreground">
-              <span className="grid h-6 w-6 shrink-0 place-items-center rounded bg-muted text-xs font-semibold text-foreground">{s.mark}</span>
-              <span className="min-w-0"><span className="block truncate text-foreground">{s.name}</span><span className="block truncate text-[12px]">{s.tagline}</span></span>
-            </a>
-          ))}
-        </div>
-        <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className="mt-4 block rounded-md bg-muted py-1.5 text-center text-xs text-foreground">Your brand here</a>
-      </div>
-    </aside>
-  );
-}
-
 function SponsorCard({ s }: { s: Sponsor }) {
   return (
     <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
@@ -442,18 +423,8 @@ function Index() {
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-10 bg-linear-to-b from-background to-transparent" />
       <div className="mx-auto mt-16 px-4"><Fan tweets={data.tweets} /></div>
 
-      <div className="mx-auto mt-14 grid max-w-[1100px] px-4 md:grid-cols-[180px_minmax(0,520px)] md:justify-center md:gap-10 lg:grid-cols-[180px_minmax(0,520px)_180px]">
-        <aside className="hidden md:block">
-          <nav className="sticky top-24 mt-14 flex flex-col gap-3">
-            {tags.map((t) => (
-              <button key={t} onClick={() => setTag(t)} className={`flex items-center gap-2 text-left transition ${tag === t ? "text-foreground" : "hover:text-foreground"}`}>
-                {t}{tag === t && <span className="h-1.5 w-1.5 rounded-full bg-foreground" />}
-              </button>
-            ))}
-          </nav>
-        </aside>
-
-        <main className="min-w-0">
+      <div className="mx-auto mt-14 w-full max-w-[560px] px-4">
+        <main>
           <div className="space-y-6 px-2">
             <p>Hey,</p>
             <h1 className="leading-relaxed">
@@ -492,7 +463,7 @@ function Index() {
                 <button key={k} onClick={() => setCat(k)} className={`min-w-[56px] flex-1 truncate whitespace-nowrap rounded-md px-3 py-1.5 transition ${cat === k ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{k}</button>
               ))}
             </ScrollRow>
-            <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm md:hidden">
+            <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
               {tags.map((t) => (
                 <button key={t} onClick={() => setTag(t)} className={`shrink-0 rounded-md px-3 py-1.5 transition ${tag === t ? "bg-card text-foreground shadow-sm" : "hover:text-foreground"}`}>{t}</button>
               ))}
@@ -540,8 +511,6 @@ function Index() {
             ) : null}
           </div>
         </main>
-
-        <SponsorRail />
       </div>
 
       {data.connected && !data.error && list.length > 0 && view === "grid" && (
