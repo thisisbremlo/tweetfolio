@@ -5,7 +5,9 @@ import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import { ArrowUpRightIcon, BookmarkIcon, GlobeIcon, GridIcon, ListIcon, SearchIcon } from "@/components/icons";
 import { sampleTweet } from "@/lib/sample";
+import { recordPostClick } from "@/lib/tweets.functions";
 import { tweetsQuery } from "@/lib/tweets.queries";
+import { isTrending } from "@/lib/trending";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
 import {
@@ -171,12 +173,14 @@ function Card({
   snippet,
   saved,
   onSave,
+  trending,
 }: {
   t: Tweet;
   onOpen?: () => void;
   snippet?: SnippetPart[];
   saved: boolean;
   onSave: () => void;
+  trending: boolean;
 }) {
   // The shelf button sits on the card's own line of text, beside the author, so it never
   // covers the picture a reader came for.
@@ -227,6 +231,7 @@ function Card({
           ) : (
             <span className="min-w-0 flex-1" />
           )}
+          {trending ? <TrendingTag /> : null}
           {save}
         </div>
       </div>
@@ -270,6 +275,7 @@ function Card({
             </p>
           ) : null}
         </a>
+        {trending ? <TrendingTag /> : null}
         {save}
       </div>
     </div>
@@ -348,6 +354,16 @@ function ScrollRow({ children, className = "" }: { children: React.ReactNode; cl
 }
 
 const SUBMIT_EMAIL = "hi@bremlo.uk";
+
+/** Marks a post a lot of readers opened today. Not a claim that it is hot, only that
+ *  people keep opening it — which is why the label says so. */
+function TrendingTag() {
+  return (
+    <span className="shrink-0 rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-semibold leading-none text-background">
+      Trending
+    </span>
+  );
+}
 
 /** Puts a post on the reader's shelf, or takes it off. Lives in this browser only. */
 function SaveButton({
@@ -548,6 +564,13 @@ function Index() {
     if (shelfOn) commit({ ...search, q: query, shelf: shelfParam(next) });
   };
 
+  // Two records on purpose: the telemetry line in the host logs, and today's count that the
+  // "Trending" mark reads. Neither is awaited, so X opens at once.
+  const noteClick = (t: Tweet, view?: View) => {
+    track("post_click", { id: t.id, tag, cat, ...(view ? { view } : {}) });
+    void recordPostClick({ data: { id: t.id } }).catch(() => {});
+  };
+
   const toggleShelfView = () => {
     if (shelfOn) commit({ ...search, q: query, shelf: "" });
     else if (saved.length > 0) commit({ ...search, q: query, shelf: shelfParam(saved) });
@@ -643,9 +666,10 @@ function Index() {
         key={t.id}
         t={t}
         snippet={activeQuery && t.media ? highlightSnippet(t.text, activeQuery) : []}
-        onOpen={() => track("post_click", { id: t.id, tag, cat })}
+        onOpen={() => noteClick(t)}
         saved={savedSet.has(t.id)}
         onSave={() => savePost(t.id)}
+        trending={isTrending(data.clicks[t.id])}
       />,
     );
     const s = sponsors[Math.floor(i / 9) % sponsors.length];
@@ -816,21 +840,21 @@ function Index() {
                         href={t.url}
                         target="_blank"
                         rel="noreferrer"
-                        onClick={() => track("post_click", { id: t.id, tag, cat, view: "list" })}
+                        onClick={() => noteClick(t, "list")}
                         onMouseEnter={canPreview ? (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY }) : undefined}
                         onMouseMove={canPreview ? (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)) : undefined}
                         onMouseLeave={canPreview ? () => setPreview(null) : undefined}
                         onFocus={() => setPreview(null)}
                         className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
                       >
-                        <span className="min-w-0 text-[17px]">
-                          <span className="block truncate text-foreground link-ink">{t.degraded ? "Preview unavailable" : t.authorName}</span>
-                          {/* A taste of what the post says, never all of it: reading it happens on X. */}
-                          {t.degraded || !t.text ? null : (
-                            <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground">{t.text}</span>
-                          )}
+                        <span className="min-w-0 truncate text-[17px]">
+                          <span className="text-foreground link-ink">{t.degraded ? "Preview unavailable" : t.authorName}</span>
+                          {t.degraded || !t.text ? null : <span className="text-muted-foreground">{"  "}{t.text}</span>}
                         </span>
-                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{fmt(t.date)}</span>
+                        <span className="flex shrink-0 items-baseline gap-2 text-xs tabular-nums text-muted-foreground">
+                          {isTrending(data.clicks[t.id]) ? <TrendingTag /> : null}
+                          {fmt(t.date)}
+                        </span>
                       </a>
                       <SaveButton
                         saved={savedSet.has(t.id)}
