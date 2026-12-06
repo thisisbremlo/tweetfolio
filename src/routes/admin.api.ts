@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { cookieValue, sessionCookie, verifySession } from "@/lib/admin-auth.server";
-import { removeLeftovers, scanLeftovers } from "@/lib/cleanup.server";
+import { removeEntry, removeLeftovers, scanEntry, scanLeftovers } from "@/lib/cleanup.server";
 import { dataSource, publish } from "@/lib/publish.server";
 
 /**
@@ -91,6 +91,24 @@ export const Route = createFileRoute("/admin/api")({
           if (body.action === "cleanup") {
             return Response.json(
               { cleanup: await removeLeftovers() },
+              { headers: { "cache-control": "no-store" } },
+            );
+          }
+
+          // One entry by its link, in the same two steps: what the scan finds, then what the
+          // delete removes, re-read from Notion rather than trusted from the page.
+          if (body.action === "entry") {
+            if (!body.link) return Response.json({ error: "Paste a post link." }, { status: 400 });
+            return Response.json(
+              { entry: await scanEntry(body.link) },
+              { headers: { "cache-control": "no-store" } },
+            );
+          }
+
+          if (body.action === "delete-entry") {
+            if (!body.link) return Response.json({ error: "Paste a post link." }, { status: 400 });
+            return Response.json(
+              { entry: await removeEntry(body.link) },
               { headers: { "cache-control": "no-store" } },
             );
           }

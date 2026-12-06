@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { leftoverFolders } from "@/lib/cleanup.server";
+import { filesOfPost, leftoverFolders } from "@/lib/cleanup.server";
 
 const ids = new Set(["123", "456"]);
 
@@ -37,5 +37,20 @@ describe("leftoverFolders", () => {
 
   it("never treats a file two levels deep as a card", () => {
     expect(leftoverFolders(["media/studio/123.webp"], new Set())).toEqual([]);
+  });
+});
+
+describe("filesOfPost", () => {
+  const paths = ["media/studio/123/1.webp", "media/studio/123/2.webp", "media/other/456/1.webp"];
+
+  it("finds one post's folder and every file in it", () => {
+    expect(filesOfPost(paths, "123")).toEqual({
+      folder: "media/studio/123",
+      paths: ["media/studio/123/1.webp", "media/studio/123/2.webp"],
+    });
+  });
+
+  it("answers with nothing for a post that has no folder", () => {
+    expect(filesOfPost(paths, "999")).toEqual({ folder: null, paths: [] });
   });
 });

@@ -51,7 +51,23 @@ type Cleanup = {
   commits?: number;
 };
 
+/** What one entry's deletion would touch, as the server found it. */
+type EntryScan = {
+  id: string;
+  link: string;
+  pageId: string | null;
+  folder: string | null;
+  files: number;
+};
+
+type EntryRemoval = EntryScan & { commits: number };
+
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+function removalLabel(entry: EntryScan): string {
+  if (entry.pageId && entry.folder) return "Delete row and media";
+  return entry.pageId ? "Delete row" : "Delete media";
+}
 
 /** One line about a scan or a deletion, said with the numbers the server actually answered. */
 function cleanupSummary(cleanup: Cleanup): string {
@@ -76,9 +92,12 @@ function cleanupSummary(cleanup: Cleanup): string {
 function AdminPage() {
   const [status, setStatus] = useState<Status>("checking");
   const [link, setLink] = useState("");
-  const [busy, setBusy] = useState<"add" | "scan" | "clean" | null>(null);
+  const [busy, setBusy] = useState<"add" | "scan" | "clean" | "find" | "delete" | null>(null);
   const [published, setPublished] = useState<Published | null>(null);
   const [cleanup, setCleanup] = useState<Cleanup | null>(null);
+  const [deleteLink, setDeleteLink] = useState("");
+  const [entry, setEntry] = useState<EntryScan | null>(null);
+  const [removed, setRemoved] = useState<EntryRemoval | null>(null);
   const [error, setError] = useState<string | null>(null);
   /* The options the data source offers, read with the session check: the form can only pick a
    * category or tag Notion already knows, because a select cannot be set to a value it lacks. */
@@ -176,6 +195,38 @@ function AdminPage() {
       // The server re-scanned before deleting; its list is the one that went, so the page keeps
       // the numbers of the removal and drops the folders that no longer exist.
       setCleanup({ ...(data["cleanup"] as Cleanup), leftovers: [] });
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function findEntry(event: FormEvent) {
+    event.preventDefault();
+    setBusy("find");
+    setError(null);
+    setEntry(null);
+    setRemoved(null);
+    try {
+      const data = await send({ action: "entry", link: deleteLink });
+      if (data["entry"]) setEntry(data["entry"] as EntryScan);
+      else setError("That link matches no Notion entry and no media folder.");
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function deleteEntry() {
+    setBusy("delete");
+    setError(null);
+    try {
+      const data = await send({ action: "delete-entry", link: deleteLink });
+      setRemoved(data["entry"] as EntryRemoval);
+      setEntry(null);
+      setDeleteLink("");
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
@@ -365,6 +416,78 @@ function AdminPage() {
                     </ul>
                   ) : null}
                 </div>
+              ) : null}
+            </div>
+
+            <div className="mt-12 border-t border-border/70 pt-5">
+              <h2 className="text-lg font-medium text-foreground">Delete an entry</h2>
+              <p className="mt-2 leading-relaxed">
+                Paste a post link and find it first: the scan shows the Notion row and the media
+                folder it would remove. Nothing is deleted until you confirm.
+              </p>
+              <form onSubmit={findEntry} className="mt-4">
+                <label htmlFor="delete-link" className="text-foreground">
+                  Post link
+                </label>
+                <input
+                  id="delete-link"
+                  value={deleteLink}
+                  onChange={(event) => setDeleteLink(event.target.value)}
+                  placeholder="https://x.com/…/status/…"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={INPUT}
+                />
+                <div className="mt-3">
+                  <button
+                    type="submit"
+                    disabled={busy !== null || deleteLink.trim() === ""}
+                    className={QUIET_BUTTON}
+                  >
+                    {busy === "find" ? "Looking…" : "Find entry"}
+                  </button>
+                </div>
+              </form>
+
+              {entry ? (
+                <div className={`${NOTICE} mt-4`}>
+                  <p className="text-foreground">{entry.link}</p>
+                  <p className="mt-1">
+                    {entry.pageId ? "Notion row found" : "No Notion row"}
+                    {" · "}
+                    {entry.folder
+                      ? `${entry.folder} (${plural(entry.files, "file")})`
+                      : "no media folder"}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={deleteEntry}
+                      disabled={busy !== null}
+                      className={DANGER_BUTTON}
+                    >
+                      {busy === "delete" ? "Deleting…" : removalLabel(entry)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEntry(null)}
+                      disabled={busy !== null}
+                      className={LINK}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {removed ? (
+                <p className={`${NOTICE} mt-4`}>
+                  Deleted {removed.link}.{" "}
+                  {removed.pageId ? "The Notion row is in the trash." : "There was no row left."}{" "}
+                  {removed.files > 0
+                    ? `${plural(removed.files, "file")} removed in ${plural(removed.commits, "commit")}.`
+                    : "No files were left to remove."}
+                </p>
               ) : null}
             </div>
           </>

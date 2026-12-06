@@ -245,6 +245,14 @@ most 500 (`src/lib/cleanup.server.ts`). A scan that reads no entries at all is r
 make every folder look like a leftover — and a row without a preview still counts as an entry, so
 its files are never swept.
 
+### Delete an entry
+
+Pasting a link into **Delete an entry** finds the row and the media folder first, shows both, and
+deletes only on the second click: the row is moved to Notion's trash (the API has no permanent
+delete), then its files are removed. The row goes first on purpose — if Notion refuses, no file is
+touched and the card keeps working; files a failed delete leaves behind are found by the leftovers
+scan. The entry leaves the wall at the next archive refresh (≤ 5 min).
+
 ---
 
 ## Legal pages
