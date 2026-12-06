@@ -1,8 +1,11 @@
-export type Sponsor = { name: string; tagline: string; url: string; mark: string };
+export type Sponsor = { name: string; tagline: string; url: string; icon: string };
 
-// Placeholder sponsors — replace with real ones.
+// One sponsor for now. The icon is their favicon, copied into public/sponsors.
 export const sponsors: Sponsor[] = [
-  { name: "Kobra", tagline: "Crafted React components", url: "https://kobra.systems", mark: "K" },
-  { name: "Framekit", tagline: "Motion presets for designers", url: "https://example.com", mark: "F" },
-  { name: "Glyphs.fm", tagline: "Fonts that feel alive", url: "https://example.com", mark: "G" },
+  {
+    name: "Lunicons",
+    tagline: "2,400+ SVG icons for your next project",
+    url: "https://lunicons.app/",
+    icon: "/sponsors/lunicons.png",
+  },
 ];

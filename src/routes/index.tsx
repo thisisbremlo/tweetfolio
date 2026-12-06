@@ -87,7 +87,7 @@ function Fan({ tweets }: { tweets: Tweet[] }) {
 function SponsorRow({ s }: { s: Sponsor }) {
   return (
     <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group flex items-center gap-3 py-1.5">
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted font-semibold text-foreground">{s.mark}</span>
+      <img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
       <span className="min-w-0 truncate"><span className="text-foreground">{s.name}</span>: {s.tagline}</span>
       <span className="text-xs opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5">↗</span>
     </a>
@@ -98,7 +98,7 @@ function SponsorCard({ s }: { s: Sponsor }) {
   return (
     <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
       <span className="text-[11px] uppercase tracking-wider">Sponsor</span>
-      <div className="mt-6 grid h-12 w-12 place-items-center rounded-xl bg-foreground text-xl font-semibold text-background">{s.mark}</div>
+      <img src={s.icon} alt="" width={48} height={48} className="mt-6 h-12 w-12 rounded-xl" />
       <p className="mt-4 text-foreground">{s.name}</p>
       <p className="text-sm">{s.tagline} ↗</p>
     </a>
