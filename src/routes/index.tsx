@@ -936,7 +936,7 @@ function AboutOverlay({
                   ) : (
                     <span
                       aria-hidden="true"
-                      className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-foreground/80 ring-1 ring-border"
+                      className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-foreground/80"
                     >
                       {project.mark ? <project.mark size={15} /> : null}
                     </span>
