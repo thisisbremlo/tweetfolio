@@ -14,14 +14,6 @@ export type KVLike = {
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
 };
 
-/** The part of Cloudflare's D1 API this module uses. */
-export type D1Statement = {
-  bind(...values: unknown[]): D1Statement;
-  run(): Promise<unknown>;
-  all<T = unknown>(): Promise<{ results?: T[] }>;
-};
-export type D1Like = { prepare(sql: string): D1Statement };
-
 const ENV_KEY = "__cloudflare_bindings__";
 const CONTEXT_KEY = "__cloudflare_context__";
 
@@ -53,23 +45,9 @@ export function kvBinding(names: readonly string[]): KVLike | null {
   return null;
 }
 
-/** The first of `names` that is a D1 database, or null when the host bound none of them. */
-export function d1Binding(names: readonly string[]): D1Like | null {
-  const bindings = (bindingsEnv() ?? {}) as Record<string, unknown>;
-  for (const name of names) {
-    if (isD1(bindings[name])) return bindings[name];
-  }
-  return null;
-}
-
 export function isKV(value: unknown): value is KVLike {
   const candidate = value as Partial<KVLike> | null | undefined;
   return !!candidate && typeof candidate.get === "function" && typeof candidate.put === "function";
-}
-
-export function isD1(value: unknown): value is D1Like {
-  const candidate = value as Partial<D1Like> | null | undefined;
-  return !!candidate && typeof candidate.prepare === "function";
 }
 
 /**

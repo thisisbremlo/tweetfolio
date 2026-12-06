@@ -23,35 +23,27 @@ Set them in the hosting environment (or a local, untracked `.env` for dev).
 Without `NOTION_API_KEY` the site says it is not connected and shows one sample
 entry instead of an empty page.
 
-### Trending counts (optional bindings)
+### Trending and interaction counts (no store)
 
 The three posts readers open most in a UTC day carry a small **Trending** mark; a
 post needs at least five opens to be considered at all, so a quiet day marks
-nothing. The counts need a store that outlives a single server instance:
-
-| Binding | Store | Notes |
-| --- | --- | --- |
-| `DB` (or `TRENDING_DB`) | D1 | Preferred. The `trending_clicks` and `click_guards` tables are created on first use. |
-| `TRENDING_KV` (or `KV`) | KV | Used when there is no D1 binding; the day's counts are one key that expires after two days. |
+nothing. The counts live in the memory of the instance that received the opens:
+if it changes or the site is deployed, they start again from zero, and two
+instances do not see each other's opens. The mark is therefore a hint at what
+people open, not a ranking — the deliberate trade for not keeping a database and
+a namespace alive for two counters.
 
 An open only counts when it is a post the archive shows, and each client gets four
 counted opens per day — below the floor on purpose, so one script cannot carry a
 post onto the mark by itself. The client is the address Cloudflare saw, hashed
-with the day and cut to 64 bits, next to one integer; no address is stored.
+with the day and cut to 64 bits, and it is compared in memory; no address is
+stored or written anywhere.
 
-With neither binding the counts live in the memory of one instance: they reset on
-every deploy and are not shared between instances, so the mark will rarely show.
-Bind one of them in `wrangler.toml` (or the Pages dashboard) to make it durable.
+Filters, searches, post and sponsor opens are written as one JSON line each
+(`[event] {...}`) to the host's log: no reader, no session, no free text. Host logs
+rotate, so read them as a near-term signal rather than a report for later.
 
-### Interaction counts (optional, D1 only)
-
-Filters, searches, post and sponsor opens are counted in D1, one row per day,
-event and label in `events` — a counter, not a log: no reader, no session, no free
-text. That is what tells you which sponsor slot earned its place and which filters
-people actually use, weeks later. Without a D1 binding the events go to the host's
-log as JSON lines instead, exactly like before.
-
-### Archive cache (optional, same binding)
+### Archive cache (optional KV binding)
 
 The resolved archive — every Notion row plus the preview of each post — is stored as
 one JSON value in KV (`archive:v1`), so a fresh instance answers from it instead of
@@ -61,8 +53,7 @@ behind the response (stale-while-revalidate), and a copy older than six hours is
 announced in the page as the last saved one.
 
 The cache reads the first KV namespace it finds: `ARCHIVE_KV`, `CACHE_KV`,
-`TRENDING_KV` or `KV`. One namespace can serve both jobs, so the click binding above
-is enough. Free plan sizing is comfortable: the archive is one value (a few hundred
+`TRENDING_KV` or `KV`; `wrangler.toml` binds it as `ARCHIVE_KV`. Free plan sizing is comfortable: the archive is one value (a few hundred
 KB at hundreds of posts, written once per refresh — at most a handful per hour) and
 it is read once per cold instance, against KV's 1.000 writes and 100.000 reads per
 day. It is kept for 14 days and then dropped if nothing refreshes it.

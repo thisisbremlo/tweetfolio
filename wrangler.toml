@@ -15,17 +15,9 @@ compatibility_flags = ["nodejs_compat"]
 # Nothing secret here: NOTION_API_KEY belongs in the Pages dashboard (Settings → Variables
 # and Secrets), never in this file.
 
-# One KV namespace does both jobs: the archive cache (key archive:v1) and the day's trending
-# counts. It has to be bound as TRENDING_KV (or KV), because the counter looks for that name
-# first — under ARCHIVE_KV or CACHE_KV only the cache would find it and the marks would fall
-# back to one instance's memory.
+# The archive cache (key archive:v1): one small value a cold instance reads before it asks
+# Notion anything. The opens behind the Trending mark are not stored — they live in each
+# instance's memory — so this namespace holds nothing else, and there is no database binding.
 [[kv_namespaces]]
-binding = "TRENDING_KV"
+binding = "ARCHIVE_KV"
 id = "0c33da4e13fe46b09045dcc4f2a0ddcb"
-
-# Trending, the per-client click guards and the event counts. The tables are created on first
-# use, so this needs no migration step.
-[[d1_databases]]
-binding = "DB"
-database_name = "tweetfolio"
-database_id = "90e36c51-59ae-4656-a0a6-ed5eca916ef5"
