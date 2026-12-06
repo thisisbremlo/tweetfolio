@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { sponsors, type Sponsor } from "@/lib/sponsors";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
 type View = "grid" | "list";
@@ -217,20 +218,8 @@ function SubmitOverlay({ open, onClose }: { open: boolean; onClose: () => void }
       setLink("");
       setError("");
       setSent(false);
-      return;
     }
-    inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [open]);
 
   const send = (e: React.FormEvent) => {
     e.preventDefault();
@@ -244,26 +233,28 @@ function SubmitOverlay({ open, onClose }: { open: boolean; onClose: () => void }
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Submit a post" className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <button aria-label="Close" onClick={onClose} className="absolute inset-0 cursor-default bg-background/70 backdrop-blur-sm" />
-      <div className="relative w-full max-w-[400px] rounded-xl bg-card p-5 shadow-[var(--shadow-card)] ring-1 ring-border">
-        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid h-6 w-6 place-items-center rounded-md text-muted-foreground transition hover:text-foreground">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent
+        overlayClassName="bg-background/70 backdrop-blur-sm"
+        className="max-w-[400px] gap-0 rounded-xl border-0 bg-card p-5 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border"
+        onOpenAutoFocus={(event) => { event.preventDefault(); inputRef.current?.focus(); }}
+      >
         {sent ? (
           <>
-            <p className="text-foreground">Thanks — your link is ready to send.</p>
-            <p className="mt-2 text-sm">Your mail app should have opened with it. If not, email it to <span className="text-foreground">{SUBMIT_EMAIL}</span>.</p>
+            <DialogTitle className="text-[15px] font-normal text-foreground">Thanks — your link is ready to send.</DialogTitle>
+            <DialogDescription className="mt-2 text-sm text-muted-foreground">
+              Your mail app should have opened with it. If not, email it to {SUBMIT_EMAIL}.
+            </DialogDescription>
             <div className="mt-5 flex justify-end">
               <button onClick={onClose} className="rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background transition hover:opacity-90">Close</button>
             </div>
           </>
         ) : (
           <form onSubmit={send} className="space-y-3">
-            <div className="pr-8">
-              <p className="text-foreground">Submit a post</p>
-              <p className="mt-1 text-sm">Paste an X post that belongs in the archive.</p>
-            </div>
+            <DialogHeader className="space-y-1 pr-6 text-left">
+              <DialogTitle className="text-[15px] font-normal text-foreground">Submit a post</DialogTitle>
+              <DialogDescription className="text-sm text-muted-foreground">Paste an X post that belongs in the archive.</DialogDescription>
+            </DialogHeader>
             <input
               ref={inputRef}
               value={link}
@@ -281,8 +272,8 @@ function SubmitOverlay({ open, onClose }: { open: boolean; onClose: () => void }
             </div>
           </form>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
