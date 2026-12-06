@@ -1,3 +1,5 @@
+import { isVisualPost } from "./filters";
+
 export type Tweet = {
   id: string;
   url: string;
@@ -137,7 +139,8 @@ async function loadTweets(rows: Row[]): Promise<Tweet[]> {
 async function loadArchive(): Promise<TweetsResult> {
   try {
     const rows = await notionRows();
-    const tweets = await loadTweets(rows);
+    // Only posts that resolved to a photo or a video belong in the archive.
+    const tweets = (await loadTweets(rows)).filter(isVisualPost);
     return { tweets, error: null, connected: true };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
