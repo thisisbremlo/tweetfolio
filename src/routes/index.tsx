@@ -586,7 +586,7 @@ function AboutOverlay({
         overlayClassName="bg-background/70 backdrop-blur-sm"
         /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
            the overlay and a downward swipe are the ways out. */
-        className="inset-x-0 bottom-0 top-auto left-0 h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 touch-pan-y overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 outline-none pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8 sm:w-full sm:max-w-none sm:rounded-t-2xl sm:rounded-b-none"
+        className="inset-x-0 bottom-0 top-auto left-0 h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 touch-pan-y overflow-y-auto overscroll-contain rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 sheet outline-none pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border sm:w-full sm:max-w-none sm:rounded-t-2xl sm:rounded-b-none"
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
