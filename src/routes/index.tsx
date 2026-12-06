@@ -768,10 +768,9 @@ function SponsorSlot({
 
 /**
  * Sponsors, in the same sheet as everything else. It opens on the three places a product can
- * sit — with the specimens above — and closes on the address: the two halves at the bottom are
- * the two things someone can do with it. The copy button exists because a mailto: link does
- * nothing at all on a desktop with no mail client configured, and then the reader has no
- * address to fall back on.
+ * sit — with the specimens above — and closes on the address. The copy line exists because a
+ * mailto: link does nothing at all on a desktop with no mail client configured, and then the
+ * reader would have no address to fall back on.
  */
 function SponsorOverlay({
   open,
@@ -856,24 +855,29 @@ function SponsorOverlay({
             your product, one spot, until we agree on something else.
           </p>
 
+          {/* The address is the action: no second button to weigh against it. It lifts like a
+              project row and takes the link ink on hover, so it reads as part of the site rather
+              than as a call to action bolted to the bottom of it. The copy line underneath is
+              quiet on purpose — it is the fallback for a desktop with no mail client, not an
+              equal choice. */}
           <div className="mt-10 border-t border-border pt-8">
-            <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Write to</p>
-            <p className="mt-4 text-[15px] font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
-          </div>
-          <div className="mt-5 flex gap-2">
+            <p className="text-[13px] text-muted-foreground">Write to</p>
             <a
               href={mailto}
               onClick={() => track("sponsor_mail", { name: "become one" })}
-              className="flex-1 rounded-md bg-foreground px-3 py-1.5 text-center text-sm font-medium text-background transition hover:opacity-90"
+              className="-mx-3 mt-1 flex items-center justify-between gap-6 rounded-lg px-3 py-2.5 transition-colors hover:bg-foreground/[0.07] focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
             >
-              Open email app
+              <span className="min-w-0 truncate text-[17px] leading-tight font-medium text-foreground link-ink">
+                {SUBMIT_EMAIL}
+              </span>
+              <ArrowUpRightIcon className="shrink-0 text-muted-foreground" />
             </a>
             <button
               type="button"
               onClick={copy}
-              className="flex-1 rounded-md bg-muted px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition hover:bg-foreground/10"
+              className="-mx-3 mt-0.5 rounded-lg px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:bg-foreground/[0.07] hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
             >
-              {copied ? "Copied" : "Copy address"}
+              {copied ? "Address copied" : "Copy address"}
             </button>
           </div>
           {/* Announced, not printed: the button label already says it happened. */}
