@@ -64,6 +64,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
+  --color-link-hover: var(--link-hover);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -84,6 +85,8 @@
   color-scheme: dark;
   --radius: 0.5rem;
   --shadow-card: 0 10px 30px -12px oklch(0 0 0 / 0.7);
+  /* #fad4d8: the hover colour for every text link. */
+  --link-hover: oklch(0.903 0.0434 10.8);
   --background: oklch(0.16 0 0);
   --foreground: oklch(0.95 0 0);
   --card: oklch(0.22 0 0);
@@ -136,6 +139,13 @@
     font-family: var(--font-sans);
     background-color: var(--color-background);
     color: var(--color-foreground);
+  }
+
+  /* Text links warm up on hover and on keyboard focus. Titles that set their own
+   * colour opt in with group-hover:text-link-hover. */
+  a[href]:hover,
+  a[href]:focus-visible {
+    color: var(--link-hover);
   }
 }
 
