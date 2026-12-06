@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseOgImage } from "@/lib/og.server";
+import { parseOgImage, screenshotFor } from "@/lib/og.server";
 
 const page = (head: string) => `<!doctype html><html><head>${head}</head><body></body></html>`;
 
@@ -40,5 +40,22 @@ describe("parseOgImage", () => {
 
   it("ignores a card that is not an http address", () => {
     expect(parseOgImage(page('<meta property="og:image" content="javascript:alert(1)">'), "https://a.example/")).toBeNull();
+  });
+});
+
+describe("screenshotFor", () => {
+  it("asks for a 16:9 shot of the site's first screen", () => {
+    expect(screenshotFor("https://lunicons.app/")).toBe(
+      "https://image.thum.io/get/width/1200/crop/675/noanimate/https://lunicons.app/",
+    );
+  });
+
+  it("keeps the page the sponsor actually linked to", () => {
+    expect(screenshotFor("https://lunicons.app/pricing")).toContain("/https://lunicons.app/pricing");
+  });
+
+  it("refuses an address a renderer could not open", () => {
+    expect(screenshotFor("lunicons.app")).toBeNull();
+    expect(screenshotFor("javascript:alert(1)")).toBeNull();
   });
 });

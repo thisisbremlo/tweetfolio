@@ -16,8 +16,8 @@ import { fetchTweets } from "./tweets.server";
  */
 /**
  * The pinned sponsors with the card the fan draws: their site's own og:image, read on the
- * server (and remembered, so it is one request a week per sponsor). A sponsor that has no
- * card, or a site that cannot be read, keeps its icon instead.
+ * server (and remembered, so it is one request a week per sponsor), or a screenshot of their
+ * first screen when they publish none, or their icon when neither is possible.
  */
 async function withCards(list: Sponsor[]): Promise<Sponsor[]> {
   return Promise.all(

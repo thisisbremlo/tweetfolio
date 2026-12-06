@@ -6,7 +6,9 @@
  * them and stays current when they redesign. Reading it means fetching their HTML, so the
  * answer is remembered: for a few hours in this instance, and for a week in KV where the host
  * bound a namespace. A site built with Next's file conventions serves a card without naming it
- * in the head, so that address is tried too. Anything that fails falls back to the sponsor's icon.
+ * in the head, so that address is tried too; a site with no card at all gets a screenshot of its
+ * own first screen, taken by a rendering service (a Worker cannot run a browser). Only when even
+ * that is impossible does the tile fall back to the sponsor's icon.
  */
 import { kvBinding, waitUntil } from "./bindings.server";
 
@@ -18,6 +20,12 @@ const STORE_TTL_S = 7 * 24 * 60 * 60;
 const FETCH_TIMEOUT_MS = 4_000;
 /** Where a Next app's og image lives when the head does not advertise it. */
 const CARD_PATHS = ["/opengraph-image.png", "/opengraph-image"] as const;
+/**
+ * The last resort: a rendering service that screenshots the page and hands back a 16:9 crop of
+ * its first screen. Hotlinked rather than stored, because a Worker has nowhere to put a file
+ * and the picture should follow the site when it changes.
+ */
+const SHOT_BASE = "https://image.thum.io/get/width/1200/crop/675/noanimate";
 /** The card sits in the head, so only the start of the document is ever scanned. */
 const HEAD_CHARS = 200_000;
 /** The same namespace the archive cache and the click counter use. */
@@ -93,16 +101,30 @@ async function fetchCard(url: string): Promise<string | null> {
     if (!(response.headers.get("content-type") ?? "").includes("html")) return null;
     const html = await response.text();
     const page = response.url || url;
-    return parseOgImage(html, page) ?? (await conventionalCard(page));
+    return parseOgImage(html, page) ?? (await conventionalCard(page)) ?? screenshotFor(page);
   } catch (error) {
-    // A sponsor's site being down, slow or bot-walled is not an error on our side: the tile
-    // falls back to their icon and the next visit asks again.
+    // A sponsor's site being down, slow or bot-walled is not an error on our side: the rendering
+    // service often gets in where we cannot, and the next visit asks again either way.
     console.error("og: could not read the card of", url, error);
+    return screenshotFor(url);
+  }
+}
+
+/**
+ * A screenshot of the page's first screen, as an image address: the fallback for a sponsor who
+ * publishes no card. Exported so the rule is testable without a network.
+ */
+export function screenshotFor(pageUrl: string): string | null {
+  try {
+    const url = new URL(pageUrl);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return `${SHOT_BASE}/${url.origin}${url.pathname}`;
+  } catch {
     return null;
   }
 }
 
-/** The og:image of `url`, or null when the site has none or could not be read. */
+/** The card of `url`, or null when the site has none and no screenshot can be asked for. */
 export async function ogImageFor(url: string, now = Date.now()): Promise<string | null> {
   const remembered = memory.get(url);
   if (remembered && now - remembered.at < MEMORY_MS) return remembered.image;

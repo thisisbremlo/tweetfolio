@@ -839,7 +839,7 @@ function SponsorOverlay({
             <SponsorSlot
               n="01"
               title="The fan"
-              copy="The five tilted pictures at the top are the whole first screen, and the middle one is the top spot. We fill it with your og:image — the card your site already publishes for link previews — so there is nothing to send us. The spot is drawn fresh on every visit, so when several sponsors sit in the fan they take turns in the middle."
+              copy="The five tilted pictures at the top are the whole first screen, and the middle one is the top spot. We fill it with your og:image — the card your site already publishes for link previews — so there is nothing to send us. No og:image yet? Then we screenshot your first screen and use that. The spot is drawn fresh on every visit, so when several sponsors sit in the fan they take turns in the middle."
             >
               <DemoFan />
             </SponsorSlot>
