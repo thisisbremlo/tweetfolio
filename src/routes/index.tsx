@@ -415,11 +415,42 @@ const PROJECTS = [
   { name: "studenta.bremlo.uk", href: "https://studenta.bremlo.uk/", icon: null, mark: StudentaMark },
 ] as const;
 
-/** The hand-off to the owner's inbox. Kept as a value so the sent state can offer the
- *  same mailto again on a phone, where the first navigation out of Safari sometimes
- *  bounces back without anything opening. */
+/** The hand-off to the owner's inbox. Kept as a value so a failed send can offer the same
+ *  mailto, where the link at least leaves the page some way. */
 const mailtoFor = (link: string) =>
   `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
+
+/** Where a pasted link is posted, with the attribution the endpoint was given. */
+const SUBMIT_WEBHOOK =
+  "https://grabby.savault.de/submit?source=https://tweetfolio.com?source=submission";
+
+/**
+ * Posts a submission, and copes with the endpoint being on another origin.
+ *
+ * The body is form-encoded rather than JSON so the request stays a simple one: no preflight, which
+ * a webhook that never answers OPTIONS would fail. If the reply carries no CORS headers the browser
+ * blocks us from reading it — the request was still delivered, so it is retried as an opaque one
+ * instead of being reported as a failure. Only an answer we can read and that says no is an error.
+ */
+async function postSubmission(link: string): Promise<void> {
+  const body = new URLSearchParams({ url: link.trim() }).toString();
+  const request = (mode: RequestMode) =>
+    fetch(SUBMIT_WEBHOOK, {
+      method: "POST",
+      mode,
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body,
+    });
+
+  let response: Response;
+  try {
+    response = await request("cors");
+  } catch {
+    await request("no-cors");
+    return;
+  }
+  if (!response.ok) throw new Error(`The submission endpoint answered ${response.status}.`);
+}
 
 
 /** The small pills in the intro — credit, sponsor, submit — share one weight of white and
@@ -501,6 +532,7 @@ const INLINE_LINK =
 function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
   const [link, setLink] = useState("");
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const sheetDrag = useSheetDrag(onClose);
@@ -509,20 +541,28 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
     if (!open) {
       setLink("");
       setError("");
+      setSending(false);
       setSent(false);
     }
   }, [open]);
 
-  const send = (e: React.FormEvent) => {
+  const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isPostLink(link)) {
       setError("That doesn't look like a post link — try https://x.com/name/status/…");
       return;
     }
     setError("");
-    setSent(true);
+    setSending(true);
     track("submit_send", { host: new URL(link.trim()).hostname });
-    window.location.href = mailtoFor(link);
+    try {
+      await postSubmission(link);
+      setSent(true);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : "The link did not go through.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -544,13 +584,13 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
         <div className="mx-auto w-full max-w-[34rem]">
         {sent ? (
           <>
-            <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">Thanks — your link is ready to send.</DialogTitle>
+            <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">Thanks — your link is in the queue.</DialogTitle>
                           <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Your mail app should have opened with it. If nothing happened,{" "}
+              It goes on the wall once it has been looked at. If it does not arrive,{" "}
               <a href={mailtoFor(link)} className="text-foreground underline underline-offset-2">
-                open it again
+                email it instead
               </a>{" "}
-              or email it to {SUBMIT_EMAIL}.
+              to {SUBMIT_EMAIL}.
             </DialogDescription>
             <div className="mt-5 flex justify-end">
               <button onClick={onClose} className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90">Close</button>
@@ -586,7 +626,13 @@ function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClos
             </label>
             {error && <p className="text-xs text-destructive">{error}</p>}
             <div className="flex justify-end">
-              <button type="submit" className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90">Send link</button>
+              <button
+                type="submit"
+                disabled={sending}
+                className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 disabled:opacity-60"
+              >
+                {sending ? "Sending…" : "Send link"}
+              </button>
             </div>
           </form>
         )}
