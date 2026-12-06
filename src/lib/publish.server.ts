@@ -204,21 +204,25 @@ export async function resolvePreview(
 export const PREVIEW_CHAR_LIMIT = 1900;
 
 /**
- * The record as it goes into the row, refused if it does not fit.
+ * The record as it goes into the row: whole, or not at all.
  *
- * A cut JSON is not a smaller card: it parses as nothing, so the row reads as degraded from then on
- * and nothing says why. A carousel is the case that gets close — four items, each with its size and
- * its CDN URL — so the length is checked here, before anything is committed or written, and the
- * number is in the message.
+ * The value is one JSON string, so a cut is not a smaller card — it parses as nothing, and the row
+ * reads as degraded from then on with nothing saying why. It is therefore never truncated.
+ *
+ * A full carousel is what gets near the ceiling, and its length is mostly `src` URLs. The avatar is
+ * the one field a card can live without, so it is dropped before a post that would otherwise fit is
+ * refused — losing the face on the card is smaller than losing the post.
  */
 export function previewContent(preview: Preview): string {
-  const content = serializePreview(preview);
-  if (content.length > PREVIEW_CHAR_LIMIT) {
-    throw new Error(
-      `The card's record is ${content.length} characters; Notion keeps ${PREVIEW_CHAR_LIMIT} in the Preview property. Nothing was committed or written.`,
-    );
-  }
-  return content;
+  const full = serializePreview(preview);
+  if (full.length <= PREVIEW_CHAR_LIMIT) return full;
+
+  const withoutAvatar = serializePreview({ ...preview, avatar: null });
+  if (withoutAvatar.length <= PREVIEW_CHAR_LIMIT) return withoutAvatar;
+
+  throw new Error(
+    `The card's record is ${full.length} characters (${withoutAvatar.length} without the avatar); Notion keeps ${PREVIEW_CHAR_LIMIT} in the Preview property. Nothing was committed or written.`,
+  );
 }
 
 function previewProperty(content: string): Record<string, unknown> {

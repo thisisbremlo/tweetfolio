@@ -105,10 +105,9 @@ async function commitPackage(files: MediaBlob[], message: string): Promise<void>
 }
 
 /** Writes every file, one commit per package, and answers with the paths that landed. */
-export async function commitMedia(files: MediaBlob[], message: string, dryRun = false): Promise<string[]> {
+export async function commitMedia(files: MediaBlob[], message: string): Promise<string[]> {
   if (files.length === 0) return [];
   const parts = packages(files);
-  if (dryRun) return files.map((file) => file.path);
   for (const [index, part] of parts.entries()) {
     const suffix = parts.length > 1 ? ` (${index + 1}/${parts.length})` : "";
     await commitPackage(part, `${message}${suffix}`);

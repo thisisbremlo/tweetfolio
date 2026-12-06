@@ -33,10 +33,28 @@ describe("previewContent", () => {
     expect(content.length).toBe(PREVIEW_CHAR_LIMIT);
   });
 
+  it("saves without the avatar rather than refusing a post that only just does not fit", () => {
+    const crowded: Preview = {
+      ...card([photo("a".repeat(1700))]),
+      avatar: `https://pbs.twimg.com/${"x".repeat(300)}.jpg`,
+    };
+    expect(serializePreview(crowded).length).toBeGreaterThan(PREVIEW_CHAR_LIMIT);
+    expect(serializePreview({ ...crowded, avatar: null }).length).toBeLessThanOrEqual(PREVIEW_CHAR_LIMIT);
+
+    const content = previewContent(crowded);
+    expect(content.length).toBeLessThanOrEqual(PREVIEW_CHAR_LIMIT);
+    // Still a whole record, just one without a face.
+    const parsed = parsePreview(content);
+    expect(parsed?.avatar).toBeNull();
+    expect(parsed?.items).toHaveLength(1);
+  });
+
   it("refuses a longer record with its length, instead of cutting it into nonsense", () => {
     const tooLong = card([photo("a".repeat(2000)), photo("b.jpg")]);
+    const withoutAvatar = serializePreview({ ...tooLong, avatar: null }).length;
+    expect(withoutAvatar).toBeGreaterThan(PREVIEW_CHAR_LIMIT);
     expect(() => previewContent(tooLong)).toThrow(
-      new RegExp(`record is ${serializePreview(tooLong).length} characters; Notion keeps ${PREVIEW_CHAR_LIMIT}`),
+      new RegExp(`record is ${serializePreview(tooLong).length} characters \\(${withoutAvatar} without the avatar\\); Notion keeps ${PREVIEW_CHAR_LIMIT}`),
     );
   });
 });
