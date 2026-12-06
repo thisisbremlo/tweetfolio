@@ -87,7 +87,7 @@ function Fan({ tweets }: { tweets: Tweet[] }) {
 
 function SponsorRow({ s }: { s: Sponsor }) {
   return (
-    <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group flex items-center gap-3 py-1.5">
+    <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-card/70">
       <img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
       <span className="min-w-0 truncate"><span className="text-foreground">{s.name}</span>: {s.tagline}</span>
       <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -466,6 +466,11 @@ function Index() {
             <h1 className="leading-relaxed">
               This is <span className="font-medium text-foreground">Tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
             </h1>
+            <p className="text-sm">
+              Built and curated by{" "}
+              <a href="https://x.com/bremlo_" target="_blank" rel="noreferrer" className="text-foreground underline decoration-border underline-offset-4 transition hover:decoration-foreground">@bremlo_</a>
+              {" "}— follow along on X for more design finds.
+            </p>
             <p className="pt-4">
               <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw one that belongs here?{" "}
               <button ref={submitTriggerRef} onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
