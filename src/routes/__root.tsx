@@ -12,6 +12,7 @@ import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import alloWoff from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
+import signatureWoff from "@fontsource/monsieur-la-doulaise/files/monsieur-la-doulaise-latin-400-normal.woff2?url";
 
 function NotFoundComponent() {
   return (
@@ -87,10 +88,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary" },
     ],
     links: [
-      /* First, so the face starts downloading before the blocking stylesheet is parsed. */
+      /* First, so the faces start downloading before the blocking stylesheet is parsed. The
+       * signature face is preloaded too: it is used nowhere until the About sheet opens, and
+       * without this the first open would draw the fallback cursive for a second. */
       {
         rel: "preload",
         href: alloWoff,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
+      {
+        rel: "preload",
+        href: signatureWoff,
         as: "font",
         type: "font/woff2",
         crossOrigin: "anonymous",
