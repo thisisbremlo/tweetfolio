@@ -465,10 +465,12 @@ const SHEET_SPONSOR = "max-h-[80dvh]";
  *  The sheets with a title keep 48px below it; the note has no title, so it wants less air. */
 function Grabber({ className = "mb-12" }: { className?: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className={`mx-auto block h-1 w-[198px] rounded-full bg-foreground/75 ${className}`}
-    />
+    /* Sticky, because it is the handle the sheet is dragged by and the one thing that has to stay
+     * reachable however far the reader scrolls. It bleeds to the sheet's own edges so text cannot
+     * run past it on either side, and it carries the card's ground so nothing shows through. */
+    <div className={`sticky top-0 z-10 -mx-8 -mt-5 bg-card px-8 pt-5 sm:-mx-10 ${className}`}>
+      <span aria-hidden="true" className="mx-auto block h-1 w-[198px] rounded-full bg-foreground/75" />
+    </div>
   );
 }
 
