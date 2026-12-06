@@ -319,7 +319,7 @@ const mailtoFor = (link: string) =>
  *  the site's pink link ink, which is for text, leaves their labels alone; card and muted
  *  are the same grey here, so the lift needs foreground alpha. */
 const PILL =
-  "pill inline-flex cursor-pointer items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground hover:-translate-y-0.5 hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+  "pill inline-flex cursor-pointer items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-bold text-foreground hover:-translate-y-0.5 hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
 function SubmitOverlay({ open, onClose, returnFocusTo }: { open: boolean; onClose: () => void; returnFocusTo: React.RefObject<HTMLButtonElement | null> }) {
   const [link, setLink] = useState("");
@@ -441,8 +441,10 @@ function Index() {
     setPreview(null);
   }, [query, tag, cat, view]);
 
+  // resetScroll stays off: changing a filter, the view or the query is not navigation,
+  // and the router's default scroll-to-top made the page jump under the pointer.
   const commit = (next: Search) => {
-    void navigate({ to: "/", replace: true, search: cleanSearch(next) });
+    void navigate({ to: "/", replace: true, search: cleanSearch(next), resetScroll: false });
   };
 
   // Back/forward or a pasted link changes the URL; mirror it in the input.
