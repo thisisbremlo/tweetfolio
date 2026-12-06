@@ -7,23 +7,10 @@
  * preferred: the increment is one atomic upsert, where KV has to read, add and write
  * back. Nothing is kept past the day the count belongs to.
  */
+import { bindingsEnv, isD1, isKV, type D1Like, type KVLike } from "./bindings.server";
 import { isTrending, TRENDING_CLICKS } from "./trending";
 
 const TABLE = "trending_clicks";
-
-/** The part of Cloudflare's KV API this module uses. */
-type KVLike = {
-  get(key: string): Promise<string | null>;
-  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
-};
-
-/** The part of Cloudflare's D1 API this module uses. */
-type D1Statement = {
-  bind(...values: unknown[]): D1Statement;
-  run(): Promise<unknown>;
-  all<T = unknown>(): Promise<{ results?: T[] }>;
-};
-type D1Like = { prepare(sql: string): D1Statement };
 
 const ID_RE = /^\d{1,25}$/;
 const TTL_SECONDS = 2 * 24 * 60 * 60;
@@ -51,50 +38,20 @@ function memoryTrending(now: Date): string[] {
 
 /* ------------------------------------------------------------------ bindings */
 
+export { attachBindings } from "./bindings.server";
+
 let kv: KVLike | null = null;
 let db: D1Like | null = null;
 let schema: Promise<void> | null = null;
 const UNBOUND = Symbol("unbound");
 let boundEnv: unknown = UNBOUND;
-let explicitEnv: unknown;
-let explicit = false;
-
-const isKV = (value: unknown): value is KVLike => {
-  const candidate = value as Partial<KVLike> | null | undefined;
-  return !!candidate && typeof candidate.get === "function" && typeof candidate.put === "function";
-};
-
-const isD1 = (value: unknown): value is D1Like => {
-  const candidate = value as Partial<D1Like> | null | undefined;
-  return !!candidate && typeof candidate.prepare === "function";
-};
 
 /**
- * The bindings of the running Worker. A Worker only receives them as an argument to its
- * fetch handler, so they are picked up from `globalThis`: the entry nitro generates parks
- * them there itself on Workers (`__env__`), and the plugin in `server/plugins` does the
- * same for Pages, where nitro keeps them on the request instead.
- *
- * `attachBindings` is the explicit form: tests use it, and a host that hands its bindings
- * over some other way can too. Passing null means "this deployment has no store".
- * Names: DB (or TRENDING_DB) for D1, TRENDING_KV (or KV) for KV.
+ * D1 or KV, resolved once per env. Names: DB or TRENDING_DB for D1, TRENDING_KV or KV for
+ * KV — the same namespace the archive cache reads.
  */
-export function attachBindings(env: unknown): void {
-  explicit = true;
-  explicitEnv = env;
-  boundEnv = UNBOUND;
-}
-
-/** Written by `server/plugins/cloudflare-bindings.ts` on hosting that does not set `__env__`. */
-const ENV_KEY = "__cloudflare_bindings__";
-
-function platformEnv(): unknown {
-  const globals = globalThis as Record<string, unknown>;
-  return globals[ENV_KEY] ?? globals["__env__"];
-}
-
 function stores(): { db: D1Like | null; kv: KVLike | null } {
-  const env = explicit ? explicitEnv : platformEnv();
+  const env = bindingsEnv();
   if (env !== boundEnv) {
     const bindings = (env ?? {}) as Record<string, unknown>;
     db = isD1(bindings["DB"]) ? bindings["DB"] : isD1(bindings["TRENDING_DB"]) ? bindings["TRENDING_DB"] : null;

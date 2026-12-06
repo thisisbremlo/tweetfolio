@@ -39,6 +39,22 @@ With neither binding the counts live in the memory of one instance: they reset o
 every deploy and are not shared between instances, so the mark will rarely show.
 Bind one of them in `wrangler.toml` (or the Pages dashboard) to make it durable.
 
+### Archive cache (optional, same binding)
+
+The resolved archive — every Notion row plus the preview of each post — is stored as
+one JSON value in KV (`archive:v1`), so a fresh instance answers from it instead of
+walking Notion and calling fxtwitter once per post again. Copies younger than five
+minutes are served as they are; older ones are served while a refresh replaces them
+behind the response (stale-while-revalidate), and a copy older than six hours is
+announced in the page as the last saved one.
+
+The cache reads the first KV namespace it finds: `ARCHIVE_KV`, `CACHE_KV`,
+`TRENDING_KV` or `KV`. One namespace can serve both jobs, so the click binding above
+is enough. Free plan sizing is comfortable: the archive is one value (a few hundred
+KB at hundreds of posts, written once per refresh — at most a handful per hour) and
+it is read once per cold instance, against KV's 1.000 writes and 100.000 reads per
+day. It is kept for 14 days and then dropped if nothing refreshes it.
+
 ## Deploying to Cloudflare Pages
 
 `bun run build` produces a Pages-ready project in `dist`: the server as the Pages

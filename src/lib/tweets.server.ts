@@ -1,3 +1,12 @@
+import {
+  ARCHIVE_STALE_MS,
+  ARCHIVE_TTL_MS,
+  readStoredArchive,
+  storeArchive,
+  type StoredArchive,
+} from "./archive-cache.server";
+import { waitUntil } from "./bindings.server";
+
 export type Tweet = {
   id: string;
   url: string;
@@ -40,7 +49,6 @@ const NOTION_VERSION = "2025-09-03";
 const TWEET_RE = /https?:\/\/(?:www\.|mobile\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]+)\/status(?:es)?\/(\d+)/;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
-const CACHE_TTL_MS = 5 * 60_000;
 const LOAD_CONCURRENCY = 8;
 // The Notion checkbox (featured / pinned / pin) marks a post the curator wants kept in
 // the hero fan; src/lib/hero.ts gives those posts a tile before the random draw.
@@ -183,16 +191,23 @@ async function loadArchive(): Promise<TweetsResult> {
   }
 }
 
-// The archive is public and changes at curation speed, so one instance-level copy is enough.
-// Fresh hits skip Notion and fxtwitter entirely; stale hits are served while a refresh runs.
-let cached: { at: number; result: TweetsResult } | null = null;
+// The archive is public and changes at curation speed. Two copies are kept: this instance's
+// memory for the hot path, and one in KV (src/lib/archive-cache.server.ts) so a fresh
+// instance does not pay for the Notion walk and every fxtwitter request again.
+let cached: StoredArchive | null = null;
 let refreshing: Promise<TweetsResult> | null = null;
 
 function refresh(): Promise<TweetsResult> {
   if (refreshing) return refreshing;
   const run = loadArchive()
     .then((result) => {
-      if (result.connected) cached = { at: Date.now(), result };
+      // Only a real archive is worth keeping: an error page must not replace the copy that
+      // still renders, here or in KV.
+      if (result.connected && !result.error) {
+        const entry: StoredArchive = { at: Date.now(), result };
+        cached = entry;
+        storeArchive(entry);
+      }
       return result;
     })
     .finally(() => { refreshing = null; });
@@ -200,12 +215,34 @@ function refresh(): Promise<TweetsResult> {
   return run;
 }
 
+/** Answers now, refreshes behind the response (`waitUntil`, so the host keeps it alive). */
+function revalidate(): void {
+  waitUntil(refresh().catch((error) => console.error(error)));
+}
+
 export async function fetchTweets(): Promise<TweetsResult> {
-  if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.result;
+  const now = Date.now();
+  if (cached && now - cached.at < ARCHIVE_TTL_MS) return cached.result;
+
+  // A cold instance starts here. The copy the last refresh stored in KV is good enough to
+  // answer with, so the very first reader never waits for Notion and fxtwitter.
+  const stored = await readStoredArchive();
+  if (stored) {
+    if (!cached || stored.at > cached.at) cached = stored;
+    if (now - stored.at < ARCHIVE_TTL_MS) return stored.result;
+    // Stale-while-revalidate: answer from the copy, replace it behind the response. A copy
+    // this old is not just waiting for a refresh, so it is announced in the page.
+    revalidate();
+    return now - stored.at < ARCHIVE_STALE_MS
+      ? stored.result
+      : { ...stored.result, stale: true, asOf: new Date(stored.at).toISOString() };
+  }
+
   if (cached) {
-    void refresh().catch((e) => console.error(e));
+    revalidate();
     return cached.result;
   }
+
   const fresh = await refresh();
   // A refresh never overwrites a good copy, so a cold start that fails can still fall
   // back to it: an archive one refresh old beats an empty page. peekArchive re-reads the
