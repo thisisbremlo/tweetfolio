@@ -201,6 +201,37 @@ a[href]:is(:hover, :focus-visible) .link-ink {
 /* The note closes with the signature: an animated SVG that draws the handwriting itself, so
  * the site only fades the whole mark in a beat after the sheet lands, so the drawing starts
  * from an empty line instead of popping in mid-stroke. */
+/* The skeleton for media that is still arriving: a slow sweep over the muted box the media
+ * already occupies, removed the moment it paints. A sweep rather than a pulse, because a
+ * whole grid of them pulsing in step reads as a broken page rather than a loading one. */
+.is-loading {
+  background-color: var(--muted);
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in oklab, var(--foreground) 9%, transparent) 45%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-sweep 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-loading {
+    animation: none;
+  }
+}
+
 .signature-art {
   animation: signature-fade 450ms ease-out 260ms both;
 }

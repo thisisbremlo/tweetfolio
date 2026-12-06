@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Img, Video } from "@/components/media";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import { ArrowUpRightIcon, GlobeIcon, GridIcon, HeartIcon, ListIcon, SearchIcon, SortIcon } from "@/components/icons";
@@ -99,7 +100,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
             className={cls}
             style={style}
           >
-            <img
+            <Img
               src={item.image}
               alt=""
               className={
@@ -126,7 +127,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
 function SponsorRow({ s }: { s: Sponsor }) {
   return (
     <a href={sponsorHref(s, "intro")} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-card/70">
-      <img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
+      <Img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
       <span className="min-w-0 truncate"><span className="text-foreground link-ink">{s.name}</span>: {s.tagline}</span>
       <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
     </a>
@@ -137,7 +138,7 @@ function SponsorCard({ s }: { s: Sponsor }) {
   return (
     <a href={sponsorHref(s, "grid")} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
       <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Sponsor</span>
-      <img src={s.icon} alt="" width={48} height={48} className="mt-6 h-12 w-12 rounded-xl" />
+      <Img src={s.icon} alt="" width={48} height={48} className="mt-6 h-12 w-12 rounded-xl" />
       <p className="mt-4 text-foreground link-ink">{s.name}</p>
       <p className="flex items-center gap-1 text-sm text-muted-foreground">{s.tagline}<ArrowUpRightIcon /></p>
     </a>
@@ -167,7 +168,7 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
       className="pointer-events-none fixed z-40 overflow-hidden rounded-xl bg-card p-2 ring-1 ring-border shadow-[var(--shadow-card)]"
       style={{ left, top, width }}
     >
-      <img
+      <Img
         src={media.type === "video" ? media.poster ?? media.src : media.src}
         alt=""
         className="block w-full rounded-lg object-cover"
@@ -268,13 +269,13 @@ function Card({
         {m ? (
           m.type === "video" ? (
             <>
-              <video ref={ref} src={m.src} poster={m.poster ?? undefined} muted loop playsInline preload="none"
+              <Video ref={ref} src={m.src} poster={m.poster ?? undefined} muted loop playsInline preload="none"
                 className="block w-full" style={{ aspectRatio: `${m.width} / ${m.height}` }} />
               {/* A badge over the media, not part of the entry's text, so it keeps its own white. */}
               <span className="absolute right-2 top-2 rounded-full bg-background/80 px-2 py-0.5 text-[11px] text-foreground backdrop-blur">▶ video</span>
             </>
           ) : (
-            <img src={m.src} alt={t.text.slice(0, 80)} loading="lazy" className="block w-full" style={{ aspectRatio: `${m.width} / ${m.height}` }} />
+            <Img src={m.src} alt={t.text.slice(0, 80)} loading="lazy" className="block w-full" style={{ aspectRatio: `${m.width} / ${m.height}` }} />
           )
         ) : null}
         </div>
@@ -569,7 +570,7 @@ function AboutPhoto({ x, y }: { x: number; y: number }) {
   const top = y + GAP + SIZE + PAD <= window.innerHeight ? y + GAP : Math.max(PAD, y - GAP - SIZE);
 
   return createPortal(
-    <img
+    <Img
       src="/benjamin.jpg"
       alt=""
       aria-hidden="true"
@@ -633,7 +634,7 @@ function AboutOverlay({
         overlayClassName="bg-background/70 backdrop-blur-sm"
         /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
            the overlay and a downward swipe are the ways out. */
-        className="sheet inset-x-0 bottom-0 top-auto h-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-6 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:px-8 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
+        className="sheet inset-x-0 bottom-0 top-auto h-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:px-10 text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
