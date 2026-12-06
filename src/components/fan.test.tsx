@@ -1,7 +1,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Fan, HOVER_DWELL, SWAP_QUIET } from "@/components/fan";
+import { Fan, HOVER_DWELL } from "@/components/fan";
 import type { HeroItem } from "@/lib/hero";
 
 // The fan reports the openings it causes; nothing here should reach a server.
@@ -23,7 +23,7 @@ const items: (HeroItem | undefined)[] = [card("a"), card("b"), card("sponsor", "
  * React answers onPointerEnter and onPointerLeave from the browser's pointerover/pointerout pair,
  * so the tests send those, with the pointerType the component branches on.
  */
-function pointer(type: "pointerover" | "pointerout", target: Element, pointerType: "mouse" | "touch") {
+function pointer(type: "pointerover" | "pointerout" | "pointermove", target: Element, pointerType: "mouse" | "touch") {
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.defineProperty(event, "pointerType", { value: pointerType });
   Object.defineProperty(event, "relatedTarget", { value: document.body });
@@ -72,30 +72,66 @@ describe("Fan hover", () => {
     expect(tiles(container)[2]?.hasAttribute("data-center")).toBe(true);
   });
 
-  it("does nothing while the fan is still settling from the last swap", () => {
+  it("stays put until the pointer actually moves, not just because a tile slid under it", () => {
     const { container } = render(<Fan items={items} />);
+    const stage = tiles(container)[0]!.parentElement!;
 
     act(() => pointer("pointerover", tiles(container)[0]!, "mouse"));
     wait(HOVER_DWELL);
     expect(centered(container)?.getAttribute("href")).toBe("https://example.com/a");
 
-    // The swap has just put another tile under the pointer; its own hover must not swap back.
+    // The swap has just put another tile under the pointer. Its hover must not swap back, however
+    // long the pointer stays there: that is the buzzing.
     act(() => pointer("pointerover", tiles(container)[4]!, "mouse"));
-    wait(HOVER_DWELL);
+    wait(HOVER_DWELL * 4);
     expect(centered(container)?.getAttribute("href")).toBe("https://example.com/a");
 
-    // Once the quiet window is over, a fresh hover rearranges again.
-    wait(SWAP_QUIET);
+    // A real move is what re-arms the hover.
+    act(() => pointer("pointermove", stage, "mouse"));
     act(() => pointer("pointerover", tiles(container)[4]!, "mouse"));
     wait(HOVER_DWELL);
     expect(centered(container)?.getAttribute("href")).toBe("https://example.com/e");
+  });
+
+  it("brings a focused tile forward without a click", () => {
+    const { container } = render(<Fan items={items} />);
+
+    act(() => (tiles(container)[0] as HTMLAnchorElement).focus());
+
+    expect(centered(container)?.getAttribute("href")).toBe("https://example.com/a");
+  });
+
+  it("walks the row with the arrow keys", () => {
+    const { container } = render(<Fan items={items} />);
+    const edge = tiles(container)[0] as HTMLAnchorElement;
+    act(() => edge.focus());
+
+    act(() => {
+      edge.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    });
+
+    expect(document.activeElement?.getAttribute("href")).toBe("https://example.com/d");
+    expect(centered(container)?.getAttribute("href")).toBe("https://example.com/d");
+  });
+
+  it("hands the middle back when the focus leaves the fan", () => {
+    const { container } = render(<Fan items={items} />);
+    const edge = tiles(container)[0] as HTMLAnchorElement;
+    act(() => edge.focus());
+    expect(centered(container)?.getAttribute("href")).toBe("https://example.com/a");
+
+    act(() => {
+      edge.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null }));
+    });
+
+    expect(centered(container)?.getAttribute("href")).toBe("https://example.com/sponsor");
   });
 
   it("leaves the middle alone when the pointer is a tap", () => {
     const { container } = render(<Fan items={items} />);
 
     act(() => pointer("pointerover", tiles(container)[0]!, "touch"));
-    wait(HOVER_DWELL + SWAP_QUIET);
+    wait(HOVER_DWELL * 3);
 
     expect(slots(container)).toEqual(["a", "b", "sponsor", "d", "e"]);
     expect(centered(container)?.getAttribute("href")).toBe("https://example.com/sponsor");

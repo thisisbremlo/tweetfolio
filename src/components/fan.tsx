@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
 import { AdLabel } from "@/components/ad-label";
 import { Img } from "@/components/media";
@@ -31,9 +31,6 @@ const FOCUS = FAN_TILES[CENTER_TILE];
 /** How long the pointer has to rest on a tile before the fan rearranges: long enough that crossing
  *  the row does not shuffle it, short enough to read as an answer to the hover. */
 export const HOVER_DWELL = 140;
-/** A rearrangement puts another tile under the pointer, whose own hover would swap straight back.
- *  Nothing happens for this long after a swap, so the fan cannot flap between two cards. */
-export const SWAP_QUIET = 400;
 
 /** Where a slot sits, as a transform on the focus box: move, tilt, scale. All percentages are of
  *  the tile's own box, which is why the geometry in FAN_TILES stays the one source of the shape. */
@@ -52,11 +49,12 @@ function slotTransform(s: FanTile): { transform: string; scale: number } {
  * Hovering a tile at the edge moves the fan, not the page: that tile travels into the middle and
  * the one that was there takes its place, so a reader can look at a picture that was drawn too
  * small without leaving the site. An empty tile does the same — the fan moves as a whole, and a
- * tile that refused to would read as broken next to four that do. When the pointer leaves the fan
- * the arrangement returns to the one the page chose, which keeps the paid card in the middle.
+ * tile that refused to would read as broken next to four that do. When the pointer, or the focus,
+ * leaves the fan the arrangement returns to the one the page chose, which keeps the paid card in
+ * the middle.
  *
- * A click always opens the post, and keyboard activation does too: hovering is the only thing that
- * rearranges anything.
+ * The keyboard has the same move without a mouse: a tile that takes focus comes forward, and the
+ * arrow keys walk the row, so a small card can be read large and Enter then opens it.
  */
 export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
   // The tile the reader brought forward, by its place in `items`: a tile with nothing in it has no
@@ -64,7 +62,10 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
   const [brought, setBrought] = useState<number | null>(null);
   const broughtAt = brought ?? -1;
   const dwell = useRef<number | null>(null);
-  const swappedAt = useRef(0);
+  /** A swap lands a different tile under the pointer, and that tile's own hover would swap straight
+   *  back — the fan buzzes between two cards while the pointer has not moved at all. Hover stays
+   *  deaf to it until the pointer actually moves. */
+  const pointerMustMove = useRef(false);
 
   const stopDwell = () => {
     if (dwell.current !== null) {
@@ -85,18 +86,35 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
 
   /** A hover on a tile that is not in the middle, once the pointer has rested on it. */
   const bringForward = (index: number, slot: number) => {
-    if (slot === CENTER_TILE || Date.now() - swappedAt.current < SWAP_QUIET) return;
+    if (slot === CENTER_TILE || pointerMustMove.current) return;
     stopDwell();
     dwell.current = window.setTimeout(() => {
       dwell.current = null;
-      swappedAt.current = Date.now();
+      pointerMustMove.current = true;
       setBrought(index);
     }, HOVER_DWELL);
+  };
+
+  /** Focus is the keyboard's hover: the tile under the caret comes forward, and Enter opens it. */
+  const focusForward = (index: number) => {
+    stopDwell();
+    setBrought(index);
+  };
+
+  /** Arrow keys walk the row of tiles, which is also how the caret moves through the fan. */
+  const walkOnArrow = (event: KeyboardEvent<HTMLAnchorElement>) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const row = [...(event.currentTarget.parentElement?.querySelectorAll<HTMLElement>("a.fan-tile") ?? [])];
+    const next = row[row.indexOf(event.currentTarget) + (event.key === "ArrowRight" ? 1 : -1)];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
   };
 
   /** The pointer left the fan: back to the arrangement the page chose, which keeps the paid card
    *  in the middle instead of leaving it wherever an accidental hover pushed it. */
   const restOnLeave = (event: ReactPointerEvent) => {
+    pointerMustMove.current = false;
     if (event.pointerType !== "mouse") return;
     stopDwell();
     setBrought(null);
@@ -108,7 +126,17 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
     <div className="relative mx-auto w-full max-w-[628px] overflow-x-clip">
       <div
         className="relative mx-auto aspect-[612/146] w-[calc(100%-16px)] max-w-[612px] [perspective:800px]"
+        onPointerMove={() => {
+          pointerMustMove.current = false;
+        }}
         onPointerLeave={restOnLeave}
+        onBlur={(event) => {
+          // Focus leaving the fan is the keyboard's pointerleave.
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            stopDwell();
+            setBrought(null);
+          }
+        }}
       >
         {FAN_TILES.map((s, slot) => {
           const index = entryAt(slot);
@@ -143,6 +171,8 @@ export function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
               // Only a mouse hovers: a tap on a card is a click, and the click is the opening.
               onPointerEnter={onEnter}
               onPointerLeave={stopDwell}
+              onFocus={() => focusForward(index)}
+              onKeyDown={walkOnArrow}
               className={cls + lift}
               style={style}
               {...(centered ? { "data-center": "" } : {})}
