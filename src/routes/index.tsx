@@ -16,6 +16,7 @@ import {
   type SnippetPart,
   type View,
 } from "@/lib/filters";
+import { placePreview } from "@/lib/preview";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -112,16 +113,14 @@ function SponsorCard({ s }: { s: Sponsor }) {
  * gets no pointer events so it can never sit between the reader and the row.
  */
 function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
-  const width = 300;
-  const gap = 18;
   const media = tweet.media;
-  // Capped so a portrait clip cannot push the panel past the viewport edge.
-  const mediaHeight = media ? Math.min(280, Math.round(width * (media.height / media.width))) : 96;
-  const height = mediaHeight + 52;
-  // Down-right of the pointer by default, so the cursor itself stays uncovered; it
-  // flips to the other side of the pointer when that would leave the viewport.
-  const left = x + gap + width <= window.innerWidth - 8 ? x + gap : Math.max(8, x - gap - width);
-  const top = y + gap + height <= window.innerHeight - 8 ? y + gap : Math.max(8, y - gap - height);
+  const { left, top, width, mediaHeight } = placePreview({
+    x,
+    y,
+    viewportWidth: window.innerWidth,
+    viewportHeight: window.innerHeight,
+    media,
+  });
 
   return (
     <div
