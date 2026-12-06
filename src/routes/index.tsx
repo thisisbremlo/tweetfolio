@@ -465,16 +465,16 @@ const mailtoFor = (link: string) =>
   `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
 
 /* § 6 MStV and § 5a UWG: a paid placement has to be recognisable as advertising wherever it
- * appears, in German, and before the click. "Anzeige" is the word the courts know, and it is
- * the same word in all three slots — hero tile, intro row, grid card — so the label can never
- * be the thing a reader misses. */
-const AD_LABEL = "Anzeige";
+ * appears, and before the click. The site speaks English, so the label does too — "Ad" is the
+ * one word no reader can misread as editorial. Same word in all three slots: hero tile, intro
+ * row, grid card. */
+const AD_LABEL = "Ad";
 
 /** The label itself. On an image it needs its own ground; on a card the tint is enough. */
 function AdLabel({ onImage = false, className = "" }: { onImage?: boolean; className?: string }) {
   return (
     <span
-      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground ${
+      className={`shrink-0 rounded px-2 py-1 text-[10px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground ${
         onImage ? "absolute top-1.5 left-1.5 bg-background/90 backdrop-blur" : "bg-foreground/12"
       } ${className}`}
     >
