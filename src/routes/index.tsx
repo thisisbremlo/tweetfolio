@@ -482,13 +482,18 @@ function Index() {
         <main>
           <div className="space-y-6 px-2">
             <p>Hey,</p>
-            <h1 className="leading-relaxed">
-              This is <span className="font-medium text-foreground">Tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
-            </h1>
-            <p className="-mt-3 text-sm">
-              Curated by{" "}
-              <a href="https://x.com/bremlo_" target="_blank" rel="noreferrer" className="text-foreground underline-offset-4 transition hover:underline">bremlo_</a>
-            </p>
+            <div className="space-y-3">
+              <h1 className="leading-relaxed">
+                This is <span className="font-medium text-foreground">Tweetfolio</span>, a hand-picked archive of the coolest design posts on X.
+              </h1>
+              <p className="text-sm">
+                Curated by{" "}
+                <a href="https://x.com/bremlo_" target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1 rounded py-1 text-foreground transition hover:underline focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden">
+                  bremlo_
+                  <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </a>
+              </p>
+            </div>
             <p className="pt-4">
               <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw one that belongs here?{" "}
               <button ref={submitTriggerRef} onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
