@@ -683,7 +683,7 @@ function DemoFan() {
     { x: 104, y: 18, r: 13, z: 1 },
   ];
   return (
-    <div aria-hidden="true" className="relative h-[136px] w-full max-w-[336px]">
+    <div aria-hidden="true" className="relative h-[142px] w-full max-w-[336px]">
       {tiles.map((t, i) => (
         <div
           key={i}
@@ -755,13 +755,13 @@ function SponsorSlot({
   children: React.ReactNode;
 }) {
   return (
-    <li className="pt-9 first:pt-0">
+    <li className="pt-12 pb-12 first:pt-0 last:pb-0">
       <div className="flex items-baseline gap-3">
         <span className="w-5 shrink-0 text-[11px] tabular-nums text-muted-foreground/70">{n}</span>
         <h3 className="text-[15px] leading-tight font-semibold text-foreground">{title}</h3>
       </div>
-      <p className="mt-3 max-w-[46ch] pl-8 text-[13.5px] leading-relaxed">{copy}</p>
-      <div className="mt-7">{children}</div>
+      <p className="mt-4 max-w-[46ch] pl-8 text-[14px] leading-[1.7]">{copy}</p>
+      <div className="mt-10">{children}</div>
     </li>
   );
 }
@@ -821,13 +821,13 @@ function SponsorOverlay({
           <DialogTitle className="text-[17px] leading-tight font-semibold text-foreground">
             Sponsor tweetfolio
           </DialogTitle>
-          <DialogDescription className="mt-3 max-w-[52ch] text-sm leading-relaxed">
+          <DialogDescription className="mt-4 max-w-[52ch] text-[14.5px] leading-[1.7]">
             Not a banner. People come here to look at design, closely and on purpose, and there
             are three places where a product can stand beside that attention instead of in front
             of it.
           </DialogDescription>
 
-          <ul className="mt-9 divide-y divide-border/70">
+          <ul className="mt-10 divide-y divide-border/70">
             <SponsorSlot
               n="01"
               title="The fan"
@@ -851,16 +851,16 @@ function SponsorOverlay({
             </SponsorSlot>
           </ul>
 
-          <p className="mt-9 max-w-[52ch] text-[13.5px] leading-relaxed">
+          <p className="mt-10 max-w-[52ch] text-[14px] leading-[1.7]">
             One sponsor at a time in each place. No network, no rotation, no tracking pixels —
             your product, one spot, until we agree on something else.
           </p>
 
-          <div className="mt-9 border-t border-border pt-7">
+          <div className="mt-10 border-t border-border pt-8">
             <p className="text-[11px] uppercase tracking-wider text-muted-foreground">Write to</p>
-            <p className="mt-3 text-[15px] font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
+            <p className="mt-4 text-[15px] font-medium text-foreground select-all">{SUBMIT_EMAIL}</p>
           </div>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-5 flex gap-2">
             <a
               href={mailto}
               onClick={() => track("sponsor_mail", { name: "become one" })}
