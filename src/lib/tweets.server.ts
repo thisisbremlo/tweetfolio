@@ -45,20 +45,25 @@ const LOAD_CONCURRENCY = 8;
 // The Notion checkbox (featured / pinned / pin) marks a post the curator wants kept in
 // the hero fan; src/lib/hero.ts gives those posts a tile before the random draw.
 const FEATURED_PROP_RE = /^(featured|pinned|pin)$/i;
+// The owner's own copy of the post text, which the list teaser and the search read. A property
+// named for it wins over any other text property in the row.
+const CONTENT_PROP_RE = /^(content|text|post|post ?text|tweet|caption|body|inhalt)$/i;
 
-type Row = { url: string; id: string; tags: string[]; category: string | null; featured: boolean };
+type Row = { url: string; id: string; tags: string[]; category: string | null; featured: boolean; text: string };
 
 function richToText(arr: unknown): string {
   if (!Array.isArray(arr)) return "";
   return arr.map((r) => (r as { plain_text?: string }).plain_text ?? "").join("");
 }
 
-function rowFromPage(page: { properties?: Record<string, Record<string, unknown>> }): Row | null {
+export function rowFromPage(page: { properties?: Record<string, Record<string, unknown>> }): Row | null {
   const props = page.properties ?? {};
   let url = "";
   const tags: string[] = [];
   let category: string | null = null;
   let featured = false;
+  let named = "";
+  let longest = "";
   for (const [name, p] of Object.entries(props)) {
     const t = p["type"];
     let v = "";
@@ -69,10 +74,17 @@ function rowFromPage(page: { properties?: Record<string, Record<string, unknown>
     else if (t === "select") { const s = p["select"] as { name: string } | null; if (s) category = s.name; }
     else if (t === "checkbox" && FEATURED_PROP_RE.test(name.trim())) featured = p["checkbox"] === true;
     if (!url && TWEET_RE.test(v)) url = v;
+    // The link column is never the post's words, and neither is a text property that holds
+    // nothing but a status URL.
+    const text = v.trim();
+    if ((t === "rich_text" || t === "title") && text && !TWEET_RE.test(text)) {
+      if (CONTENT_PROP_RE.test(name.trim())) { if (!named) named = text; }
+      else if (text.length > longest.length) longest = text;
+    }
   }
   const m = url.match(TWEET_RE);
   if (!m || !m[2]) return null;
-  return { url: m[0], id: m[2], tags, category, featured };
+  return { url: m[0], id: m[2], tags, category, featured, text: named || longest };
 }
 
 async function notionRows(): Promise<Row[]> {
@@ -107,7 +119,7 @@ async function notionRows(): Promise<Row[]> {
 function degradedTweet(row: Row): Tweet {
   return {
     id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
-    text: "", authorName: "", authorHandle: "", avatar: null, date: null, media: null,
+    text: row.text, authorName: "", authorHandle: "", avatar: null, date: null, media: null,
     degraded: true,
   };
 }
@@ -129,7 +141,7 @@ async function loadTweet(row: Row): Promise<Tweet> {
     return {
       id: row.id, url: row.url, tags: row.tags, category: row.category, featured: row.featured,
       degraded: false, media,
-      text: t["text"] ?? "",
+      text: row.text || t["text"] || "",
       authorName: t["author"]?.name ?? "",
       authorHandle: t["author"]?.screen_name ?? "",
       avatar: t["author"]?.avatar_url ?? null,

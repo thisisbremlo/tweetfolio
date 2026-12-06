@@ -823,9 +823,12 @@ function Index() {
                         onFocus={() => setPreview(null)}
                         className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
                       >
-                        <span className="min-w-0 truncate text-[17px]">
-                          <span className="text-foreground link-ink">{t.degraded ? "Preview unavailable" : t.authorName}</span>
-                          {t.degraded ? null : <span className="text-muted-foreground">{"  "}{t.text}</span>}
+                        <span className="min-w-0 text-[17px]">
+                          <span className="block truncate text-foreground link-ink">{t.degraded ? "Preview unavailable" : t.authorName}</span>
+                          {/* A taste of what the post says, never all of it: reading it happens on X. */}
+                          {t.degraded || !t.text ? null : (
+                            <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground">{t.text}</span>
+                          )}
                         </span>
                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{fmt(t.date)}</span>
                       </a>
