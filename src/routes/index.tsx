@@ -99,10 +99,10 @@ function SponsorRow({ s }: { s: Sponsor }) {
 function SponsorCard({ s }: { s: Sponsor }) {
   return (
     <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
-      <span className="text-[11px] uppercase tracking-wider">Sponsor</span>
+      <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Sponsor</span>
       <img src={s.icon} alt="" width={48} height={48} className="mt-6 h-12 w-12 rounded-xl" />
       <p className="mt-4 text-foreground link-ink">{s.name}</p>
-      <p className="flex items-center gap-1 text-sm">{s.tagline}<ArrowUpRightIcon /></p>
+      <p className="flex items-center gap-1 text-sm text-muted-foreground">{s.tagline}<ArrowUpRightIcon /></p>
     </a>
   );
 }
@@ -202,7 +202,7 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
         <p className="mt-1 line-clamp-2 px-1 text-[12px] leading-snug">
           {snippet.map((part, index) =>
             part.match ? (
-              <strong key={index} className="font-semibold text-foreground">
+              <strong key={index} className="font-semibold text-foreground link-ink">
                 {part.text}
               </strong>
             ) : (

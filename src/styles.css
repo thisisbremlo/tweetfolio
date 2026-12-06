@@ -8,9 +8,18 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
-/* Allo, the project typeface: variable weight and optical size, roundness fixed at 50
- * (the default) so the webfont is about half the size. */
-@import "allo-font/friendly";
+
+/* Allo, the project typeface. Only the variable face is declared: allo-font's own
+ * stylesheet also registers nine obliques, which nothing here italicises, and their
+ * files would ship with the build. Roundness is fixed at 50 in this file (the
+ * default), which keeps the webfont at about a third of the full variant. */
+@font-face {
+  font-family: "Allo";
+  src: url("allo-font/fonts/webfonts/AlloVariableFriendly.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* Kept for the shadcn primitives that still carry dark: utilities. The token
  * values below are dark already, so the variant changes nothing on its own. */
@@ -64,7 +73,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
-  --color-link-hover: var(--link-hover);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -140,7 +148,6 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
-
 }
 
 @layer utilities {
@@ -160,13 +167,8 @@
  * text-* utilities, which live in the utilities layer and would otherwise win.
  * A title or label that sets its own colour opts in with .link-ink.
  */
-a[href]:hover,
-a[href]:focus-visible {
-  color: var(--link-hover);
-}
-
-a:hover .link-ink,
-a:focus-visible .link-ink {
+a[href]:is(:hover, :focus-visible),
+a[href]:is(:hover, :focus-visible) .link-ink {
   color: var(--link-hover);
 }
 
