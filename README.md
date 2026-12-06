@@ -85,7 +85,8 @@ the delivery network that serves the media.
 | `/copyright`   | Page    | Copyright policy: authorship, hosted previews, permitted use                |
 | `/takedown`    | Page    | How an author gets a card removed                                           |
 | `/terms`       | Page    | Terms of use                                                                |
-| `/admin`       | Page    | Publisher-only: paste a link, pick category and tags, write the row         |
+| `/admin`       | Page    | Publisher-only: paste a link, pick category and tags, write the row,        |
+|                |         | sweep up media whose entry left Notion                                      |
 | `/admin/auth`  | Handler | GitHub OAuth callback (only `thisisbremlo` is accepted)                     |
 | `/admin/api`   | Handler | Admin actions used by the page                                              |
 | `/submit.api`  | Handler | Same-origin door for the submission form                                    |
@@ -231,8 +232,18 @@ changing that line and nothing else.
    picked category and tags are written, and `Added date` is stamped with today in UTC.
 3. **Wait for the refresh** (at most five minutes). From then on the card is drawn from the row.
 
-Rows that predate `/admin` have no stored card: **Fill five** works through them, one invocation per
-five posts; until then they render as “Preview unavailable” instead of disappearing.
+A row that predates `/admin` and has no stored card renders as “Preview unavailable” rather than
+disappearing; publishing it again fills the card.
+
+### Leftovers
+
+Deleting an entry in Notion does not delete its files: `media/<author>/<post>/` stays in the
+repository and jsDelivr keeps serving it. **Scan for leftovers** compares the post ids the data
+source still holds with the folders under `media/` and lists the folders that belong to no entry;
+**Delete** asks Notion again before it removes anything, then deletes those files in commits of at
+most 500 (`src/lib/cleanup.server.ts`). A scan that reads no entries at all is refused — that would
+make every folder look like a leftover — and a row without a preview still counts as an entry, so
+its files are never swept.
 
 ---
 

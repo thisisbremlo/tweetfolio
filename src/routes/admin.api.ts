@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { cookieValue, sessionCookie, verifySession } from "@/lib/admin-auth.server";
-import { dataSource, fillPreview, pendingRows, publish } from "@/lib/publish.server";
+import { removeLeftovers, scanLeftovers } from "@/lib/cleanup.server";
+import { dataSource, publish } from "@/lib/publish.server";
 
 /**
  * The admin page's only door: it says whether the visitor is signed in, publishes one pasted
@@ -53,7 +54,6 @@ export const Route = createFileRoute("/admin/api")({
         let body: {
           action?: string;
           link?: string;
-          limit?: number;
           category?: unknown;
           tags?: unknown;
         };
@@ -79,32 +79,18 @@ export const Route = createFileRoute("/admin/api")({
             );
           }
 
-          if (body.action === "fill") {
-            // Five per click: each one is a preview request, a download, an upload and a Notion
-            // write — four requests, so a click stays far below the invocation's budget.
-            const limit = Math.min(Math.max(Number(body.limit ?? 5) || 5, 1), 10);
-            const rows = await pendingRows(limit);
-            const done: string[] = [];
-            const failed: { id: string; reason: string }[] = [];
-            // Summed across the batch, so the page can say how much work the click really was —
-            // the same way the single-publish message does.
-            let files = 0;
-            let commits = 0;
-            for (const row of rows) {
-              try {
-                const result = await fillPreview(row);
-                files += result.files;
-                commits += result.commits;
-                done.push(row.id);
-              } catch (error) {
-                failed.push({
-                  id: row.id,
-                  reason: error instanceof Error ? error.message : String(error),
-                });
-              }
-            }
+          // Two steps on purpose: the scan only reads, and the delete re-scans before it removes
+          // anything, so the list a person confirmed is the list that goes.
+          if (body.action === "leftovers") {
             return Response.json(
-              { filled: done, failed, pending: rows.length, files, commits },
+              { cleanup: await scanLeftovers() },
+              { headers: { "cache-control": "no-store" } },
+            );
+          }
+
+          if (body.action === "cleanup") {
+            return Response.json(
+              { cleanup: await removeLeftovers() },
               { headers: { "cache-control": "no-store" } },
             );
           }

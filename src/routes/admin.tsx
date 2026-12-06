@@ -21,6 +21,9 @@ const INPUT =
 
 const NOTICE = "rounded-lg bg-card px-3.5 py-2.5 text-sm text-foreground ring-1 ring-border";
 
+const DANGER_BUTTON =
+  "inline-flex items-center justify-center rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-destructive-foreground transition hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50";
+
 export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
@@ -36,26 +39,46 @@ type Status = "checking" | "in" | "out";
 
 type Published = { id: string; link: string; items: number; files: string[]; commits: number };
 
-/** What one click of "Fill five" resolved: the rows it wrote, and the work behind them. */
-type Filled = {
-  filled: string[];
-  failed: { id: string; reason: string }[];
-  /** Files hosted and commits written across the whole batch. */
+/** What the leftovers scan found, or what the delete step then removed. */
+type Cleanup = {
+  leftovers: { folder: string; id: string; files: number }[];
+  /** Files across the leftover folders — or the files just removed. */
   files: number;
-  commits: number;
+  /** Entries in Notion, which is what the scan compared the folders against. */
+  entries: number;
+  /** Set by the delete step only. */
+  removed?: number;
+  commits?: number;
 };
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** One line about a scan or a deletion, said with the numbers the server actually answered. */
+function cleanupSummary(cleanup: Cleanup): string {
+  if (typeof cleanup.removed === "number") {
+    return `Deleted ${plural(cleanup.removed, "folder")} (${plural(cleanup.files, "file")}) in ${plural(cleanup.commits ?? 0, "commit")}.`;
+  }
+  if (cleanup.leftovers.length === 0) {
+    return `Nothing to remove: all media belongs to one of the ${cleanup.entries} ${
+      cleanup.entries === 1 ? "entry" : "entries"
+    } in Notion.`;
+  }
+  return `${plural(cleanup.leftovers.length, "folder")}, ${plural(cleanup.files, "file")}, compared with ${cleanup.entries} ${
+    cleanup.entries === 1 ? "entry" : "entries"
+  }.`;
+}
 
 /**
  * The owner's one screen: paste a link, and the post is resolved, its media hosted and its row
- * written into Notion; or work through the rows that have no card yet. Everything that needs a
- * secret happens on the server — this page only carries the session cookie and the words.
+ * written into Notion; or sweep up the media an entry left behind when it left Notion. Everything
+ * that needs a secret happens on the server — this page only carries the session cookie and words.
  */
 function AdminPage() {
   const [status, setStatus] = useState<Status>("checking");
   const [link, setLink] = useState("");
-  const [busy, setBusy] = useState<"add" | "fill" | null>(null);
+  const [busy, setBusy] = useState<"add" | "scan" | "clean" | null>(null);
   const [published, setPublished] = useState<Published | null>(null);
-  const [filled, setFilled] = useState<Filled | null>(null);
+  const [cleanup, setCleanup] = useState<Cleanup | null>(null);
   const [error, setError] = useState<string | null>(null);
   /* The options the data source offers, read with the session check: the form can only pick a
    * category or tag Notion already knows, because a select cannot be set to a value it lacks. */
@@ -131,13 +154,28 @@ function AdminPage() {
     }
   }
 
-  async function fill() {
-    setBusy("fill");
+  async function scan() {
+    setBusy("scan");
     setError(null);
-    setFilled(null);
+    setCleanup(null);
     try {
-      const data = await send({ action: "fill", limit: 5 });
-      setFilled(data as unknown as Filled);
+      const data = await send({ action: "leftovers" });
+      setCleanup(data["cleanup"] as Cleanup);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function clean() {
+    setBusy("clean");
+    setError(null);
+    try {
+      const data = await send({ action: "cleanup" });
+      // The server re-scanned before deleting; its list is the one that went, so the page keeps
+      // the numbers of the removal and drops the folders that no longer exist.
+      setCleanup({ ...(data["cleanup"] as Cleanup), leftovers: [] });
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
@@ -283,37 +321,51 @@ function AdminPage() {
             ) : null}
 
             <div className="mt-12 border-t border-border/70 pt-5">
-              <h2 className="text-lg font-medium text-foreground">Rows without a card</h2>
+              <h2 className="text-lg font-medium text-foreground">Leftovers</h2>
               <p className="mt-2 leading-relaxed">
-                Posts that are already in Notion but have no stored preview: each click resolves and
-                hosts five of them, so the wall fills up without asking anyone&apos;s server at
-                refresh time.
+                Media whose post is no longer in Notion: a deleted entry leaves its files in the
+                repository, where jsDelivr keeps serving them. The scan only reads; deleting asks
+                Notion again first and then removes the folders that are still orphaned.
               </p>
-              <button
-                type="button"
-                onClick={fill}
-                disabled={busy !== null}
-                className={`${QUIET_BUTTON} mt-4`}
-              >
-                {busy === "fill" ? "Working…" : "Fill five"}
-              </button>
-              {filled ? (
-                <p className="mt-3">
-                  {filled.filled.length} filled
-                  {filled.failed.length ? `, ${filled.failed.length} failed` : ""}
-                  {filled.filled.length
-                    ? ` — ${filled.files} file${filled.files === 1 ? "" : "s"} in ${filled.commits} commit${
-                        filled.commits === 1 ? "" : "s"
-                      }`
-                    : ""}
-                  {filled.filled.length ? `: ${filled.filled.join(", ")}` : ""}
-                </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={scan}
+                  disabled={busy !== null}
+                  className={QUIET_BUTTON}
+                >
+                  {busy === "scan" ? "Scanning…" : "Scan for leftovers"}
+                </button>
+                {cleanup && cleanup.leftovers.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={clean}
+                    disabled={busy !== null}
+                    className={DANGER_BUTTON}
+                  >
+                    {busy === "clean"
+                      ? "Deleting…"
+                      : `Delete ${plural(cleanup.leftovers.length, "folder")}`}
+                  </button>
+                ) : null}
+              </div>
+              {cleanup ? (
+                <div className="mt-3 text-sm">
+                  <p>{cleanupSummary(cleanup)}</p>
+                  {cleanup.leftovers.length > 0 ? (
+                    <ul className="mt-2 space-y-1">
+                      {cleanup.leftovers.slice(0, 20).map((folder) => (
+                        <li key={folder.folder} className="truncate">
+                          {folder.folder} · {plural(folder.files, "file")}
+                        </li>
+                      ))}
+                      {cleanup.leftovers.length > 20 ? (
+                        <li>…and {cleanup.leftovers.length - 20} more</li>
+                      ) : null}
+                    </ul>
+                  ) : null}
+                </div>
               ) : null}
-              {filled?.failed.map((failure) => (
-                <p key={failure.id} className="mt-1">
-                  {failure.id}: {failure.reason}
-                </p>
-              ))}
             </div>
           </>
         ) : null}

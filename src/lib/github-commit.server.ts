@@ -39,7 +39,9 @@ function base64(bytes: Uint8Array): string {
 type GithubAnswer = {
   sha?: string;
   object?: { sha?: string };
-  tree?: { sha?: string };
+  /** A commit names one tree by sha; a tree listing answers with the entries themselves. */
+  tree?: { sha?: string } | { path?: string; type?: string; sha?: string }[];
+  truncated?: boolean;
 };
 
 // The REST API addresses everything under the repository: without `/repos/{owner}/{repo}` GitHub
@@ -62,6 +64,11 @@ async function github(path: string, init: RequestInit = {}): Promise<GithubAnswe
       `GitHub ${init.method ?? "GET"} ${path} answered ${response.status}: ${body.slice(0, 200)}`,
     );
   return body ? (JSON.parse(body) as GithubAnswer) : {};
+}
+
+/** The tree a commit points at — never a listing's entries, only the commit's single sha. */
+function treeShaOf(answer: GithubAnswer): string | undefined {
+  return Array.isArray(answer.tree) ? undefined : answer.tree?.sha;
 }
 
 /** A sha GitHub must have named; an answer without one cannot be used to build the next request. */
@@ -97,7 +104,7 @@ async function commitPackage(files: MediaBlob[], message: string): Promise<void>
   const parentCommit = await github(`/git/commits/${parent}`);
   // A tree without this base would hold only the new files, so a missing one stops the commit
   // rather than emptying the repository's other paths from it.
-  const baseTree = parentCommit.tree?.sha;
+  const baseTree = treeShaOf(parentCommit);
   if (!baseTree) throw new Error("The head commit has no tree to build on.");
 
   const blobs: { path: string; sha: string }[] = [];
@@ -141,4 +148,62 @@ export async function commitMedia(files: MediaBlob[], message: string): Promise<
     written += 1;
   }
   return written;
+}
+
+/**
+ * Every file path on the branch under `prefix`, from one recursive tree listing.
+ *
+ * A truncated listing is refused rather than trusted: paths missing from a cut answer would read
+ * as files that do not exist, and a decision about what to delete cannot be made on half a tree.
+ */
+export async function filesUnder(prefix: string): Promise<string[]> {
+  const ref = await github(`/git/ref/heads/${BRANCH}`);
+  const head = ref.object?.sha;
+  if (!head) throw new Error("The branch has no head to read.");
+  const commit = await github(`/git/commits/${head}`);
+  const tree = treeShaOf(commit);
+  if (!tree) throw new Error("The head commit has no tree to read.");
+  const listing = await github(`/git/trees/${tree}?recursive=1`);
+  if (listing.truncated) {
+    throw new Error("GitHub cut the repository tree short, so nothing was deleted.");
+  }
+  const entries = Array.isArray(listing.tree) ? listing.tree : [];
+  return entries
+    .filter(
+      (entry) =>
+        entry.type === "blob" && typeof entry.path === "string" && entry.path.startsWith(prefix),
+    )
+    .map((entry) => entry.path as string);
+}
+
+/**
+ * Deletes the given paths in one commit, based on the branch's current tree.
+ *
+ * A tree entry with `sha: null` removes that path; everything else is carried over from the base,
+ * so a deletion never touches a file it was not given. The ref moves without force: if someone
+ * published while this ran, the commit is refused instead of overwriting their work.
+ */
+export async function removePaths(paths: string[], message: string): Promise<void> {
+  if (paths.length === 0) return;
+  const ref = await github(`/git/ref/heads/${BRANCH}`);
+  const parent = ref.object?.sha;
+  if (!parent) throw new Error("The branch has no head to build on.");
+  const parentCommit = await github(`/git/commits/${parent}`);
+  const baseTree = treeShaOf(parentCommit);
+  if (!baseTree) throw new Error("The head commit has no tree to build on.");
+  const tree = await github("/git/trees", {
+    method: "POST",
+    body: JSON.stringify({
+      base_tree: baseTree,
+      tree: paths.map((path) => ({ path, mode: "100644", type: "blob", sha: null })),
+    }),
+  });
+  const commit = await github("/git/commits", {
+    method: "POST",
+    body: JSON.stringify({ message, tree: shaOf(tree, "tree"), parents: [parent] }),
+  });
+  await github(`/git/refs/heads/${BRANCH}`, {
+    method: "PATCH",
+    body: JSON.stringify({ sha: shaOf(commit, "commit"), force: false }),
+  });
 }
