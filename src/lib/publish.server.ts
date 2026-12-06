@@ -14,12 +14,15 @@
  * From then on the site draws the card from the row and makes no request to anyone. That is what
  * lets the archive hold hundreds of posts on a free plan.
  *
- * Size: a picture is never taken at its original size — X serves resized variants of the same
- * upload, and `large` is the biggest one under about 1 MB, which is what a wall needs. A clip
- * cannot be re-encoded here at all: a Worker has no video encoder, so the format that arrives is
- * the format that ships, and one above jsDelivr's 20 MB ceiling is reported back with its size
- * instead of being half-published.
+ * Size: a picture is re-encoded on the way in (src/lib/compress.server.ts: width capped at 1600,
+ * WebP at quality 82) through Cloudflare Images — the binding where a Worker has one, the image
+ * service on the outbound fetch where Pages is the host — and only falls back to X's `large` variant
+ * when neither answered. Either way the bytes are transformed once, here, and the site serves a
+ * plain file afterwards. A clip cannot be re-encoded at all — a Worker has no video encoder — so the
+ * format that arrives is the format that ships, and one above jsDelivr's 20 MB ceiling is reported
+ * back with its size instead of being half-published.
  */
+import { encodeImage, fetchEncodedImage, imagesBinding } from "./compress.server";
 import { commitMedia, type MediaBlob } from "./github-commit.server";
 import { mediaFile, mediaFolder } from "./media-path";
 import { previewFromTweet, serializePreview, type Preview } from "./preview-record";
@@ -60,10 +63,17 @@ const EXTENSIONS: Record<string, string> = {
   "video/quicktime": "mov",
 };
 
-/** X's own resized variant of the same upload: the wall does not need a 4000px original. */
-export function smallerVariant(url: string): string {
+/**
+ * Which of X's own variants of the same upload to download.
+ *
+ * With an Images binding the bytes are re-encoded anyway, so the original is the better input: it is
+ * the one worth downscaling from. Without one, the `large` variant is the only thing that saves
+ * size, because nothing afterwards will.
+ */
+export function sourceVariant(url: string, reencode: boolean): string {
   if (!url.includes("pbs.twimg.com")) return url;
-  return /([?&])name=[^&]+/.test(url) ? url.replace(/([?&])name=[^&]+/, "$1name=large") : url;
+  const name = reencode ? "orig" : "large";
+  return /([?&])name=[^&]+/.test(url) ? url.replace(/([?&])name=[^&]+/, `$1name=${name}`) : url;
 }
 
 async function tweet(id: string): Promise<Record<string, any>> {
@@ -75,7 +85,7 @@ async function tweet(id: string): Promise<Record<string, any>> {
 }
 
 /** The file and its type, after the size ceilings have had their say. */
-async function download(url: string): Promise<{ bytes: Uint8Array; extension: string }> {
+async function download(url: string): Promise<{ bytes: Uint8Array; extension: string; type: string }> {
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!response.ok) throw new Error(`the media answered ${response.status}`);
   const declared = Number(response.headers.get("content-length") ?? 0);
@@ -89,7 +99,7 @@ async function download(url: string): Promise<{ bytes: Uint8Array; extension: st
   const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
   const extension = EXTENSIONS[type];
   if (!extension) throw new Error(`a file is ${type || "of no known type"}, which is not hostable`);
-  return { bytes, extension };
+  return { bytes, extension, type };
 }
 
 async function notion(path: string, init: RequestInit = {}): Promise<any> {
@@ -149,6 +159,25 @@ export async function dataSource(): Promise<DataSource> {
 const cdnUrl = (path: string) => `${CDN}/${REPO}@${BRANCH}/${path}`;
 
 /**
+ * A picture, re-encoded if anything here can do that, and otherwise exactly what X serves.
+ *
+ * Three routes, in order of how much they save: the Images binding (Workers), the image service on
+ * the outbound fetch (Pages, where the binding is not available), and X's own `large` variant when
+ * neither answered. A post must publish either way, so every step falls through instead of failing.
+ */
+async function picture(source: string, reencode: boolean): Promise<{ bytes: Uint8Array; extension: string }> {
+  if (reencode) {
+    const raw = await download(sourceVariant(source, true));
+    const encoded = await encodeImage({ bytes: raw.bytes, type: raw.type });
+    return encoded ?? { bytes: raw.bytes, extension: raw.extension };
+  }
+  const transformed = await fetchEncodedImage(sourceVariant(source, true));
+  if (transformed) return transformed;
+  const raw = await download(sourceVariant(source, false));
+  return { bytes: raw.bytes, extension: raw.extension };
+}
+
+/**
  * Resolves a link into a card whose files are hosted, without writing to Notion yet. The files come
  * back so the caller can land them in one commit; the preview's sources are already the CDN's.
  */
@@ -166,9 +195,12 @@ export async function resolvePreview(
   const folder = mediaFolder(preview.authorHandle, id);
   const carousel = preview.items.length > 1;
   const files: MediaBlob[] = [];
+  // Asked once: with an Images binding the picture is re-encoded on the way in, so the original is
+  // the better download; without one, X's smaller variant is the only saving there is.
+  const reencode = imagesBinding() !== null;
 
   const take = async (source: string, role: "photo" | "video" | "poster", position?: number) => {
-    const { bytes, extension } = await download(role === "photo" ? smallerVariant(source) : source);
+    const { bytes, extension } = role === "photo" ? await picture(source, reencode) : await download(source);
     const fingerprint = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes.slice(0, 65536)))]
       .slice(0, 4)
       .map((byte) => byte.toString(16).padStart(2, "0"))

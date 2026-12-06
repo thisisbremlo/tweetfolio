@@ -77,10 +77,15 @@ day. It is kept for 14 days and then dropped if nothing refreshes it.
    keeps forty folders and no two posts can collide. The files of one post land in a
    single commit; a post too large for one commit is split into packages of at most
    8 MB, each its own commit, so a push goes through instead of failing.
-   **Size:** a picture is fetched as X's `large` variant of the upload, never the
-   original (the wall does not need 4000px). A clip is **not** re-encoded — a Worker
-   has no video encoder — so it ships as it arrives, and one above 20 MB is refused
-   with its size rather than dropped silently.
+   **Size:** a picture is re-encoded on the way in through Cloudflare Images — width
+   capped at 1600px, WebP at quality 82, taken from the original upload. On Pages the
+   Images binding is not available, so the re-encode rides the outbound fetch
+   (`cf: { image: … }`); a Worker with an `IMAGES` binding uses the binding instead,
+   and only when neither answers does the pipeline host X's `large` variant as it is.
+   The extension of the committed file says which happened: `.webp` means it was
+   re-encoded, `.jpg` means it was not. A clip is **not** re-encoded — a Worker has no
+   video encoder — so it ships as it arrives, and one above 20 MB is refused with its
+   size rather than dropped silently.
 3. **Wait for the refresh** (at most five minutes). From then on the card is drawn
    from the row, with no request to anyone else.
 
@@ -93,6 +98,25 @@ cannot serve `media/`.
 Rows that predate `/admin` have no stored card. **Fill five** works through them, one
 invocation per five posts; until then they render as "Preview unavailable" instead of
 disappearing from the wall.
+
+### Image transformations
+
+Nothing has to be installed for the re-encode. Every Cloudflare account starts on the
+Images **Free** plan, which includes transformations of images stored elsewhere: 5,000
+unique transformations a month, then $0.50 per 1,000. One published picture costs one,
+and the pipeline always asks for the same width and quality, so re-publishing a post is
+not billed again.
+
+- Check the account shows the Free (or Paid) Images plan under **Images** in the
+dashboard. If transformations were switched off for the zone, the request comes back
+untransformed, the pipeline notices (it asked for WebP and did not get it) and hosts
+X's `large` variant instead — a post always publishes.
+- Error `9422` in a publish means the monthly allowance is used up; that picture falls
+  back the same way. Buying the Images Paid plan lifts the ceiling.
+- The `IMAGES` binding (`[images] binding = "IMAGES"`) is **Workers-only**: Cloudflare
+  Pages does not accept that key in `wrangler.toml`, so it is deliberately not in this
+  file. `src/lib/compress.server.ts` uses it automatically if the app ever moves to a
+  Worker; on Pages the `cf.image` fetch path does the same work.
 
 ## Deploying to Cloudflare Pages
 
