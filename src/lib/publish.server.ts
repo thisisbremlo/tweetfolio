@@ -197,14 +197,40 @@ export async function resolvePreview(
   };
 }
 
+/**
+ * How many characters of the card's record the `Preview` property may hold. Notion's own ceiling is
+ * 2000 per rich-text value; staying below it leaves room for the value Notion wraps around it.
+ */
+export const PREVIEW_CHAR_LIMIT = 1900;
+
+/**
+ * The record as it goes into the row, refused if it does not fit.
+ *
+ * A cut JSON is not a smaller card: it parses as nothing, so the row reads as degraded from then on
+ * and nothing says why. A carousel is the case that gets close — four items, each with its size and
+ * its CDN URL — so the length is checked here, before anything is committed or written, and the
+ * number is in the message.
+ */
+export function previewContent(preview: Preview): string {
+  const content = serializePreview(preview);
+  if (content.length > PREVIEW_CHAR_LIMIT) {
+    throw new Error(
+      `The card's record is ${content.length} characters; Notion keeps ${PREVIEW_CHAR_LIMIT} in the Preview property. Nothing was committed or written.`,
+    );
+  }
+  return content;
+}
+
 function previewProperty(content: string): Record<string, unknown> {
-  return { rich_text: [{ type: "text", text: { content: content.slice(0, 1900) } }] };
+  return { rich_text: [{ type: "text", text: { content } }] };
 }
 
 /** Creates the row the archive will read. The files are committed before it, never after. */
 export async function publish(link: string): Promise<Published> {
   const source = await dataSource();
   const resolved = await resolvePreview(link);
+  // Before the files go up: a record that cannot be stored must not leave media behind.
+  const record = previewContent(resolved.preview);
   await commitMedia(resolved.files, `Add media for ${resolved.link}`);
   const page = await notion("/pages", {
     method: "POST",
@@ -215,7 +241,7 @@ export async function publish(link: string): Promise<Published> {
       properties: {
         [source.title as string]: { title: [{ type: "text", text: { content: resolved.text.slice(0, 1900) } }] },
         [source.link as string]: { url: resolved.link },
-        [source.preview as string]: previewProperty(serializePreview(resolved.preview)),
+        [source.preview as string]: previewProperty(record),
       },
     }),
   });
@@ -262,9 +288,10 @@ export async function pendingRows(limit: number): Promise<Pending[]> {
 export async function fillPreview(row: Pending): Promise<void> {
   const source = await dataSource();
   const resolved = await resolvePreview(row.link);
+  const record = previewContent(resolved.preview);
   await commitMedia(resolved.files, `Add media for ${resolved.link}`);
   await notion(`/pages/${row.pageId}`, {
     method: "PATCH",
-    body: JSON.stringify({ properties: { [source.preview as string]: previewProperty(serializePreview(resolved.preview)) } }),
+    body: JSON.stringify({ properties: { [source.preview as string]: previewProperty(record) } }),
   });
 }
