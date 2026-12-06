@@ -106,6 +106,40 @@ function SponsorCard({ s }: { s: Sponsor }) {
   );
 }
 
+/**
+ * The list view's pointer preview. It is fixed-positioned and tracks the cursor,
+ * flipping to the other side of the pointer near the right or bottom edge, and
+ * gets no pointer events so it can never sit between the reader and the row.
+ */
+function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
+  const width = 320;
+  const media = tweet.media;
+  const left = Math.max(12, Math.min(x + 24, window.innerWidth - width - 12));
+  const top = Math.max(12, Math.min(y - 120, window.innerHeight - 260));
+
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none fixed z-40 overflow-hidden rounded-xl bg-card p-2 ring-1 ring-border shadow-[var(--shadow-card)]"
+      style={{ left, top, width }}
+    >
+      {media ? (
+        media.type === "video" ? (
+          <img src={media.poster ?? media.src} alt="" className="block w-full rounded-lg object-cover" style={{ aspectRatio: String(media.width / media.height) }} />
+        ) : (
+          <img src={media.src} alt="" className="block w-full rounded-lg object-cover" style={{ aspectRatio: String(media.width / media.height) }} />
+        )
+      ) : (
+        <p className="line-clamp-5 rounded-lg bg-muted p-3 text-[13px] leading-snug text-foreground">{tweet.text}</p>
+      )}
+      <p className="mt-2 flex items-center justify-between gap-2 px-1 pb-0.5 text-[11px]">
+        <span className="truncate text-foreground">{tweet.authorName}</span>
+        <span className="shrink-0 font-mono">{fmt(tweet.date)}</span>
+      </p>
+    </div>
+  );
+}
+
 function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?: SnippetPart[] }) {
   const ref = useRef<HTMLVideoElement>(null);
   const m = t.media;
@@ -130,18 +164,22 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
 
   if (t.degraded) {
     return (
-      <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-4 block break-inside-avoid">
-        <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-lg bg-muted px-4 text-center ring-1 ring-border transition group-hover:shadow-[var(--shadow-card)]">
-          <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
-          <span className="text-[13px] text-foreground">Open on X ↗</span>
+      <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-5 block break-inside-avoid">
+        <div className="overflow-hidden rounded-2xl bg-card p-2 ring-1 ring-border transition group-hover:ring-foreground/25">
+          <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-xl bg-muted px-4 text-center">
+            <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
+            <span className="text-[13px] text-foreground">Open on X</span>
+          </div>
         </div>
+        <h3 className="mt-3 truncate px-1 text-lg text-foreground">{t.authorName}</h3>
       </a>
     );
   }
 
   return (
-    <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-4 block break-inside-avoid">
-      <div className="relative overflow-hidden rounded-lg bg-muted ring-1 ring-border transition group-hover:shadow-[var(--shadow-card)]">
+    <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-5 block break-inside-avoid">
+      <div className="overflow-hidden rounded-2xl bg-card p-2 ring-1 ring-border transition group-hover:ring-foreground/25">
+        <div className="relative overflow-hidden rounded-xl bg-muted">
         {m ? (
           m.type === "video" ? (
             <>
@@ -155,13 +193,11 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
         ) : (
           <p className="p-4 text-sm text-foreground">{t.text}</p>
         )}
+        </div>
       </div>
-      <div className="mt-2 flex items-center gap-2 px-0.5 text-[13px]">
-        <span className="min-w-0 truncate text-foreground">{t.authorName}</span>
-        <span className="ml-auto shrink-0 font-mono text-[11px]">{fmt(t.date)}</span>
-      </div>
+      <h3 className="mt-3 truncate px-1 text-lg text-foreground">{t.authorName}</h3>
       {snippet?.length ? (
-        <p className="mt-1 line-clamp-2 px-0.5 text-[12px] leading-snug">
+        <p className="mt-1 line-clamp-2 px-1 text-[12px] leading-snug">
           {snippet.map((part, index) =>
             part.match ? (
               <strong key={index} className="font-semibold text-foreground">
@@ -332,6 +368,7 @@ function Index() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [preview, setPreview] = useState<{ tweet: Tweet; x: number; y: number } | null>(null);
   const submitTriggerRef = useRef<HTMLButtonElement>(null);
   const tag = search.tag ?? "All";
   const cat = search.cat ?? "All";
@@ -422,7 +459,7 @@ function Index() {
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-10 bg-linear-to-b from-background to-transparent" />
       <div className="mx-auto mt-16 px-4"><Fan tweets={data.tweets} /></div>
 
-      <div className="mx-auto mt-14 w-full max-w-[560px] px-4">
+      <div className="mx-auto mt-14 w-full max-w-[760px] px-4">
         <main>
           <div className="space-y-6 px-2">
             <p>Hey,</p>
@@ -501,12 +538,25 @@ function Index() {
                 />
               )
             ) : view === "list" ? (
-              <ul className="mt-10 pb-32">
+              <ul className="mt-8 pb-32">
                 {list.map((t) => (
                   <li key={t.id}>
-                    <a href={t.url} target="_blank" rel="noreferrer" onClick={() => track("post_click", { id: t.id, tag, cat, view: "list" })} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-md px-2 py-2 hover:bg-muted">
-                      <span className="truncate"><span className="text-foreground">{t.authorName}</span>&nbsp;&nbsp;{t.text}</span>
-                      <span className="font-mono text-xs leading-6">{fmt(t.date)}</span>
+                    <a
+                      href={t.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => track("post_click", { id: t.id, tag, cat, view: "list" })}
+                      onMouseEnter={(e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY })}
+                      onMouseMove={(e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev))}
+                      onMouseLeave={() => setPreview(null)}
+                      onFocus={() => setPreview(null)}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
+                    >
+                      <span className="min-w-0 truncate text-[17px]">
+                        <span className="text-foreground">{t.authorName}</span>
+                        <span className="text-muted-foreground">{"  "}{t.text}</span>
+                      </span>
+                      <span className="shrink-0 font-mono text-xs">{fmt(t.date)}</span>
                     </a>
                   </li>
                 ))}
@@ -519,6 +569,8 @@ function Index() {
       {data.connected && !data.error && list.length > 0 && view === "grid" && (
         <div className="mx-auto mt-10 max-w-[1100px] columns-1 gap-4 px-4 pb-32 sm:columns-2 lg:columns-3">{gridItems}</div>
       )}
+
+      {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
 
       <SubmitOverlay open={submitOpen} onClose={() => setSubmitOpen(false)} returnFocusTo={submitTriggerRef} />
 
