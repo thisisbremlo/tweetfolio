@@ -645,7 +645,7 @@ function DemoRow() {
       <span className="min-w-0 truncate text-[15px]">
         <span className="text-foreground">Your product</span>: what it does, in one line
       </span>
-      <AdLabel className="ml-auto" />
+      <AdLabel className="ml-auto" focusable={false} />
       <ArrowUpRightIcon className="opacity-60" />
     </div>
   );
@@ -655,7 +655,7 @@ function DemoRow() {
 function DemoCard() {
   return (
     <div aria-hidden="true" className="w-[224px] rounded-lg bg-background p-4 ring-1 ring-border">
-      <AdLabel />
+      <AdLabel focusable={false} />
       <div className="mt-4">
         <DemoTile size={36} />
       </div>
