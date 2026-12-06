@@ -92,7 +92,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
             href={item.href}
             target="_blank"
             rel="noreferrer"
-            aria-label={item.kind === "sponsor" ? `${item.label} — sponsored` : item.label}
+            aria-label={item.kind === "sponsor" ? `${item.label} — ${AD_LABEL}` : item.label}
             onClick={
               item.kind === "sponsor"
                 ? () => track("sponsor_click", { name: item.label, slot: "hero" })
@@ -111,11 +111,7 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
               }
               fetchPriority="high"
             />
-            {item.kind === "sponsor" ? (
-              <span className="absolute left-1.5 top-1.5 rounded bg-background/85 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-foreground backdrop-blur">
-                Sponsored
-              </span>
-            ) : null}
+            {item.kind === "sponsor" ? <AdLabel onImage /> : null}
           </a>
         ) : (
           <div key={i} className={cls.replace(" hover:-translate-y-3", "")} style={style}><div className="h-full w-full" style={{ background: PLACEHOLDER[i] }} /></div>
@@ -130,6 +126,7 @@ function SponsorRow({ s }: { s: Sponsor }) {
     <a href={sponsorHref(s, "intro")} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-card/70">
       <Img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
       <span className="min-w-0 truncate"><span className="text-foreground link-ink">{s.name}</span>: {s.tagline}</span>
+      <AdLabel className="ml-auto" />
       <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
     </a>
   );
@@ -138,7 +135,7 @@ function SponsorRow({ s }: { s: Sponsor }) {
 function SponsorCard({ s }: { s: Sponsor }) {
   return (
     <a href={sponsorHref(s, "grid")} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
-      <span className="text-[11px] uppercase tracking-wider text-muted-foreground">Sponsor</span>
+      <AdLabel />
       <Img src={s.icon} alt="" width={48} height={48} className="mt-6 h-12 w-12 rounded-xl" />
       <p className="mt-4 text-foreground link-ink">{s.name}</p>
       <p className="flex items-center gap-1 text-sm text-muted-foreground">{s.tagline}<ArrowUpRightIcon /></p>
@@ -466,6 +463,25 @@ const PROJECTS = [
  *  bounces back without anything opening. */
 const mailtoFor = (link: string) =>
   `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
+
+/* § 6 MStV and § 5a UWG: a paid placement has to be recognisable as advertising wherever it
+ * appears, in German, and before the click. "Anzeige" is the word the courts know, and it is
+ * the same word in all three slots — hero tile, intro row, grid card — so the label can never
+ * be the thing a reader misses. */
+const AD_LABEL = "Anzeige";
+
+/** The label itself. On an image it needs its own ground; on a card the tint is enough. */
+function AdLabel({ onImage = false, className = "" }: { onImage?: boolean; className?: string }) {
+  return (
+    <span
+      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] leading-none font-semibold tracking-[0.08em] uppercase text-foreground ${
+        onImage ? "absolute top-1.5 left-1.5 bg-background/90 backdrop-blur" : "bg-foreground/12"
+      } ${className}`}
+    >
+      {AD_LABEL}
+    </span>
+  );
+}
 
 /** The small pills in the intro — credit, sponsor, submit — share one weight of white and
  *  one hover: a hair of lift and the chip catching a little more light. They carry .pill so
