@@ -469,9 +469,10 @@ function Grabber({ className = "mb-12" }: { className?: string }) {
      * reachable however far the reader scrolls. It bleeds to the sheet's own edges so text cannot
      * run past it on either side, and it carries the card's ground so nothing shows through.
      *
-     * The hairline sits 2px under the sheet's top edge in every sheet — the negative margin takes
-     * back the sheet's own padding, so each call site's `mb-*` only ever decides the air *below* it. */
-    <div className={`sticky top-0 z-10 -mx-8 -mt-5 bg-card px-8 pt-0.5 sm:-mx-10 ${className}`}>
+     * The hairline sits on the sheet's top edge in every sheet, with no padding of its own — the
+     * negative margin takes back the sheet's padding, so a call site's `mb-*` only ever decides the
+     * air *below* the line, never above it. */
+    <div className={`sticky top-0 z-10 -mx-8 -mt-5 bg-card px-8 sm:-mx-10 ${className}`}>
       <span aria-hidden="true" className="mx-auto block h-1 w-[198px] rounded-full bg-foreground/75" />
     </div>
   );
