@@ -59,7 +59,9 @@ const PLACEHOLDER = [
  */
 function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
   return (
-    <div className="relative mx-auto h-[170px] w-full max-w-[540px] overflow-hidden [perspective:800px]">
+    // clip, not hidden: the tilted tiles carry transforms past this box, and clip keeps
+    // them out of the page's scrollable width instead of only hiding them.
+    <div className="relative mx-auto h-[170px] w-full max-w-[540px] overflow-clip [perspective:800px]">
       {FAN_TILES.map((s, i) => {
         const item = items[i];
         const style = { width: s.w, height: s.h, zIndex: s.z, transform: `translateX(calc(-50% + ${s.x}px)) translateY(${s.y}px) rotate(${s.r}deg)` };

@@ -145,6 +145,18 @@
     display: none;
   }
 
+  /*
+   * The hero fan tilts its tiles past the edge of the box that clips them. iOS Safari
+   * counts that transformed overflow towards the page's scrollable width, so the whole
+   * site could be dragged sideways on a phone. clip stops it at the page edge without
+   * turning the page into a scroll container: hidden would, and that would swallow the
+   * sticky and fixed pieces that rely on the viewport scrolling.
+   */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: var(--color-background);
