@@ -50,4 +50,14 @@ describe("rowFromPage", () => {
   it("still needs a post link", () => {
     expect(rowFromPage(page({ Content: rich("no link here") }))).toBeNull();
   });
+
+  const box = (checked: boolean) => ({ type: "checkbox", checkbox: checked });
+
+  it("keeps a post in the fan when the curator checks the Fan box", () => {
+    expect(rowFromPage(page({ Link: link, Fan: box(true) }))?.featured).toBe(true);
+  });
+
+  it("ignores a checkbox that is not the fan's", () => {
+    expect(rowFromPage(page({ Link: link, Published: box(true) }))?.featured).toBe(false);
+  });
 });

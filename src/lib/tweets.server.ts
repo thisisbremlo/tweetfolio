@@ -55,9 +55,11 @@ const NOTION_VERSION = "2025-09-03";
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10;
 const LOAD_CONCURRENCY = 8;
-// The Notion checkbox (featured / pinned / pin) marks a post the curator wants kept in
-// the hero fan; src/lib/hero.ts gives those posts a tile before the random draw.
-const FEATURED_PROP_RE = /^(featured|pinned|pin)$/i;
+// The Notion checkbox marks a post the curator wants kept in the fan — the five tilted pictures at
+// the top of the page, and the word the sponsor sheet uses for those same five slots. The older
+// names stay accepted, because a row already marked that way must not lose its tile over a rename.
+// src/lib/hero.ts gives those posts a tile before the random draw.
+const FEATURED_PROP_RE = /^(fan|featured|pinned|pin)$/i;
 // The owner's own copy of the post text, which the list teaser and the search read. A property
 // named for it wins over any other text property in the row.
 const CONTENT_PROP_RE = /^(content|text|post|post ?text|tweet|caption|body|inhalt)$/i;
