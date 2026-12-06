@@ -452,14 +452,9 @@ const SOCIAL_PILL = `${PILL_BASE} gap-1.5 px-3 py-1.5`;
 
 /** A link inside running text, where the .link-ink rule (it needs a hovered parent) does not apply. */
 /* One sheet, three uses (about, submit, sponsors). Same edges, same padding, same rhythm, so
- * a reader who has opened one already knows how the next one behaves.
- *
- * On a phone it is a bottom sheet: full width, pinned to the bottom edge, only the top corners
- * rounded, because that is where a thumb can reach. From `sm` it stops being one — a dialog the
- * width of a desktop is a wall of text with a form lost in the middle of it, so it becomes a panel
- * in the centre, as wide as its content wants up to the column the sheets were designed for. */
+ * a reader who has opened one already knows how the next one behaves. */
 const SHEET =
-  "sheet inset-x-0 bottom-0 top-auto grid grid-cols-[minmax(0,1fr)] h-auto w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-x-hidden overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:h-auto sm:w-auto sm:min-w-[24rem] sm:max-w-[34rem] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:px-10 sm:pb-8";
+  "sheet inset-x-0 bottom-0 top-auto grid-cols-[minmax(0,1fr)] h-auto w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-x-hidden overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-8 pt-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:px-10";
 
 /* Every sheet stops short of the top of the screen, so the page stays visible behind it. The
  * sponsor sheet stops earlier: it is the one that has something to trade for that height. */
@@ -502,9 +497,6 @@ function useSheetDrag(onClose: () => void) {
 
   return {
     onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => {
-      // Pulling a panel down is a thumb gesture on a sheet that sits on the bottom edge. In the
-      // middle of a desktop it is a dialog, and a mouse drag on one only reads as a glitch.
-      if (event.pointerType === "mouse") return;
       if (event.currentTarget.scrollTop > 0) return;
       drag.current = { el: event.currentTarget, startY: event.clientY, dy: 0 };
       event.currentTarget.setPointerCapture(event.pointerId);
