@@ -199,9 +199,8 @@ a[href]:is(:hover, :focus-visible) .link-ink {
 }
 
 /* The note closes with the signature: an animated SVG that draws the handwriting itself, so
- * the site only fades it in a beat after the sheet lands. The word is what shows if the file
- * is missing, and it borrows the same accent. */
-.signature,
+ * the site only fades the whole mark in a beat after the sheet lands, so the drawing starts
+ * from an empty line instead of popping in mid-stroke. */
 .signature-art {
   animation: signature-fade 450ms ease-out 260ms both;
 }

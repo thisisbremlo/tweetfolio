@@ -25,6 +25,7 @@ import {
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
+import signatureArt from "@/assets/signature.svg?raw";
 import { FAN_TILES, type HeroItem } from "@/lib/hero";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -545,7 +546,6 @@ function AboutOverlay({
   /* The drag keeps the element it started on, so the three handlers need one guard, not
      two. A drag only starts at the top of the content, so a note that scrolls still scrolls. */
   const drag = useRef<{ el: HTMLDivElement; startY: number; dy: number } | null>(null);
-  const [hasSignature, setHasSignature] = useState(true);
 
   const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.currentTarget.scrollTop > 0) return;
@@ -583,7 +583,7 @@ function AboutOverlay({
         overlayClassName="bg-background/70 backdrop-blur-sm"
         /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
            the overlay and a downward swipe are the ways out. */
-        className="sheet inset-x-0 bottom-0 top-auto h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
+        className="sheet inset-x-0 bottom-0 top-auto h-auto max-h-[85dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
@@ -619,7 +619,7 @@ function AboutOverlay({
               finally says the right thing, a flow that stops making people think.
             </span>
             <span className="block">
-              I work as a junior UX/UI designer at{" "}
+              I work as a Junior UX/UI designer at{" "}
               <a href="https://syndicate.de/" target="_blank" rel="noreferrer" className={INLINE_LINK}>
                 Syndicate Design AG
               </a>{" "}
@@ -632,21 +632,27 @@ function AboutOverlay({
             </span>
           </DialogDescription>
         </div>
-        {/* The signature is the handwriting SVG, which draws itself; the word shows if the
-            file is missing. */}
+        {/* The note closes with the handwriting itself, inlined rather than linked so there is
+            no file to right-click, save or open on its own. Hovering the name brings the face
+            up beside it: the signature, and the person who wrote it. */}
         <div className="mt-3 flex justify-end">
-          {hasSignature ? (
+          <span className="group relative inline-flex select-none">
             <img
-              src="/signature.svg"
-              alt="Benjamin's signature"
-              height={64}
+              src="/benjamin.jpg"
+              alt=""
+              aria-hidden="true"
+              width={56}
+              height={56}
               draggable={false}
-              onError={() => setHasSignature(false)}
-              className="signature-art h-14 w-auto select-none"
+              className="pointer-events-none absolute right-[calc(100%+0.75rem)] bottom-0 h-14 w-14 max-w-none translate-x-2 select-none rounded-full object-cover object-[center_22%] opacity-0 shadow-[var(--shadow-card)] ring-1 ring-border transition duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100"
             />
-          ) : (
-            <span className="signature text-2xl leading-none tracking-wide">Benjamin</span>
-          )}
+            <span
+              role="img"
+              aria-label="Benjamin's signature"
+              className="signature-art pointer-events-none block select-none [&>svg]:block [&>svg]:h-14 [&>svg]:w-auto"
+              dangerouslySetInnerHTML={{ __html: signatureArt }}
+            />
+          </span>
         </div>
       </DialogContent>
     </Dialog>
