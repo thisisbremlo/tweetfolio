@@ -7,11 +7,19 @@ import { SITE_NAME } from "@/lib/seo";
 const LINK =
   "text-foreground underline decoration-foreground decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-[color:var(--link-hover)] hover:decoration-current focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
+/* The page's controls wear the site's clothes: a rounded card-coloured field on the page colour
+ * with a hairline ring (never a border, so focus does not shift the layout), the same shape the
+ * archive's search box has, and the same solid/quiet button pair the wall uses. */
 const BUTTON =
-  "border border-border px-3 py-2 text-[15px] text-foreground transition-colors hover:bg-border/40 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50";
+
+const QUIET_BUTTON =
+  "inline-flex items-center justify-center rounded-md bg-muted px-3 py-1.5 text-sm font-medium text-foreground ring-1 ring-border transition hover:bg-foreground/10 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-50";
 
 const INPUT =
-  "mt-2 w-full border border-border bg-transparent px-3 py-2 text-[15px] text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+  "mt-2 w-full rounded-lg bg-card px-3.5 py-2.5 text-[15px] text-foreground ring-1 ring-border transition placeholder:text-muted-foreground/70 focus-visible:ring-ring focus-visible:outline-hidden";
+
+const NOTICE = "rounded-lg bg-card px-3.5 py-2.5 text-sm text-foreground ring-1 ring-border";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -162,10 +170,10 @@ function AdminPage() {
               This page writes into the archive&apos;s Notion database, so it asks GitHub who you
               are first. Only the owner&apos;s account is let in.
             </p>
-            <a href="/admin/auth" className={BUTTON}>
+            <a href="/admin/auth" className={QUIET_BUTTON}>
               Sign in with GitHub
             </a>
-            {error ? <p className="text-foreground">{error}</p> : null}
+            {error ? <p className={NOTICE}>{error}</p> : null}
           </div>
         ) : null}
 
@@ -194,7 +202,7 @@ function AdminPage() {
                     id="category"
                     value={category}
                     onChange={(event) => setCategory(event.target.value)}
-                    className={`${INPUT} bg-background`}
+                    className={`${INPUT} pr-8`}
                   >
                     <option value="">No category</option>
                     {categories.map((name) => (
@@ -222,10 +230,10 @@ function AdminPage() {
                               picked ? current.filter((tag) => tag !== name) : [...current, name],
                             )
                           }
-                          className={`border px-2 py-1 text-xs transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden ${
+                          className={`rounded-md px-2.5 py-1 text-xs font-bold transition focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden ${
                             picked
-                              ? "border-foreground/60 bg-foreground/10 text-foreground"
-                              : "border-border text-muted-foreground hover:bg-border/40 hover:text-foreground"
+                              ? "bg-foreground text-background"
+                              : "bg-muted text-foreground hover:bg-foreground/12"
                           }`}
                         >
                           {name}
@@ -285,7 +293,7 @@ function AdminPage() {
                 type="button"
                 onClick={fill}
                 disabled={busy !== null}
-                className={`${BUTTON} mt-4`}
+                className={`${QUIET_BUTTON} mt-4`}
               >
                 {busy === "fill" ? "Working…" : "Fill five"}
               </button>
@@ -310,7 +318,7 @@ function AdminPage() {
           </>
         ) : null}
 
-        {error && status === "in" ? <p className="mt-6 text-foreground">{error}</p> : null}
+        {error && status === "in" ? <p className={`mt-6 ${NOTICE}`}>{error}</p> : null}
       </div>
     </div>
   );
