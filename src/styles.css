@@ -141,12 +141,6 @@
     color: var(--color-foreground);
   }
 
-  /* Text links warm up on hover and on keyboard focus. Titles that set their own
-   * colour opt in with group-hover:text-link-hover. */
-  a[href]:hover,
-  a[href]:focus-visible {
-    color: var(--link-hover);
-  }
 }
 
 @layer utilities {
@@ -159,4 +153,23 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+}
+
+/*
+ * Link ink. Deliberately unlayered: the anchors and titles that need it also carry
+ * text-* utilities, which live in the utilities layer and would otherwise win.
+ * A title or label that sets its own colour opts in with .link-ink.
+ */
+a[href]:hover,
+a[href]:focus-visible {
+  color: var(--link-hover);
+}
+
+a:hover .link-ink,
+a:focus-visible .link-ink {
+  color: var(--link-hover);
+}
+
+.link-ink {
+  transition: color 150ms ease;
 }

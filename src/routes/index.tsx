@@ -90,7 +90,7 @@ function SponsorRow({ s }: { s: Sponsor }) {
   return (
     <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1.5 transition hover:bg-card/70">
       <img src={s.icon} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-md" />
-      <span className="min-w-0 truncate"><span className="text-foreground transition-colors group-hover:text-link-hover">{s.name}</span>: {s.tagline}</span>
+      <span className="min-w-0 truncate"><span className="text-foreground link-ink">{s.name}</span>: {s.tagline}</span>
       <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
     </a>
   );
@@ -98,10 +98,10 @@ function SponsorRow({ s }: { s: Sponsor }) {
 
 function SponsorCard({ s }: { s: Sponsor }) {
   return (
-    <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="group mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
+    <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
       <span className="text-[11px] uppercase tracking-wider">Sponsor</span>
       <img src={s.icon} alt="" width={48} height={48} className="mt-6 h-12 w-12 rounded-xl" />
-      <p className="mt-4 text-foreground transition-colors group-hover:text-link-hover">{s.name}</p>
+      <p className="mt-4 text-foreground link-ink">{s.name}</p>
       <p className="flex items-center gap-1 text-sm">{s.tagline}<ArrowUpRightIcon /></p>
     </a>
   );
@@ -172,10 +172,10 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
         <div className="overflow-hidden rounded-2xl bg-card p-2 ring-1 ring-border transition group-hover:ring-foreground/25">
           <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-xl bg-muted px-4 text-center">
             <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
-            <span className="flex items-center gap-1 text-[13px] text-foreground transition-colors group-hover:text-link-hover">Open on X<ArrowUpRightIcon /></span>
+            <span className="flex items-center gap-1 text-[13px] text-foreground link-ink">Open on X<ArrowUpRightIcon /></span>
           </div>
         </div>
-        {t.authorName ? <h3 className="mt-3 truncate px-1 text-lg text-foreground transition-colors group-hover:text-link-hover">{t.authorName}</h3> : null}
+        {t.authorName ? <h3 className="mt-3 truncate px-1 text-lg text-foreground link-ink">{t.authorName}</h3> : null}
       </a>
     );
   }
@@ -197,7 +197,7 @@ function Card({ t, onOpen, snippet }: { t: Tweet; onOpen?: () => void; snippet?:
         ) : null}
         </div>
       </div>
-      <h3 className="mt-3 truncate px-1 text-lg text-foreground transition-colors group-hover:text-link-hover">{t.authorName}</h3>
+      <h3 className="mt-3 truncate px-1 text-lg text-foreground link-ink">{t.authorName}</h3>
       {snippet?.length ? (
         <p className="mt-1 line-clamp-2 px-1 text-[12px] leading-snug">
           {snippet.map((part, index) =>
@@ -483,7 +483,7 @@ function Index() {
               </h1>
               <p className="text-sm">
                 Curated by{" "}
-                <a href="https://x.com/bremlo_" target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1 rounded py-1 text-foreground transition hover:text-link-hover hover:underline focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden">
+                <a href="https://x.com/bremlo_" target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1 rounded py-1 text-foreground transition hover:underline focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden">
                   bremlo_
                   <ArrowUpRightIcon className="opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </a>
@@ -494,7 +494,7 @@ function Index() {
               <button ref={submitTriggerRef} onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
             </p>
             <div>
-              <p className="flex items-center gap-2 text-sm">Sponsors <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground transition hover:text-link-hover">become one</a></p>
+              <p className="flex items-center gap-2 text-sm">Sponsors <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground transition">become one</a></p>
               <div className="mt-2">{sponsors.map((s) => <SponsorRow key={s.name} s={s} />)}</div>
             </div>
           </div>
@@ -575,10 +575,10 @@ function Index() {
                         onMouseMove={canPreview ? (e) => setPreview((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : prev)) : undefined}
                         onMouseLeave={canPreview ? () => setPreview(null) : undefined}
                         onFocus={() => setPreview(null)}
-                        className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 rounded-lg px-3 py-3.5 transition hover:bg-card/60"
                       >
                         <span className="min-w-0 truncate text-[17px]">
-                          <span className="text-foreground transition-colors group-hover:text-link-hover">{t.degraded ? "Preview unavailable" : t.authorName}</span>
+                          <span className="text-foreground link-ink">{t.degraded ? "Preview unavailable" : t.authorName}</span>
                           {t.degraded ? null : <span className="text-muted-foreground">{"  "}{t.text}</span>}
                         </span>
                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{fmt(t.date)}</span>
