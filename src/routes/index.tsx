@@ -575,7 +575,7 @@ function Index() {
       </div>
 
       {data.connected && !data.error && list.length > 0 && view === "grid" && (
-        <div className="mx-auto mt-10 w-full max-w-[1100px] columns-1 gap-4 px-4 pb-32 sm:columns-2 lg:columns-3">{gridItems}</div>
+        <div className="mx-auto mt-10 w-full max-w-[760px] columns-1 gap-4 px-4 pb-32 sm:columns-2">{gridItems}</div>
       )}
 
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
