@@ -13,6 +13,21 @@ the post on X.
   downloaded, committed under `media/` and served from jsDelivr, and the URL is kept
   in the row's `Preview` column. The site itself never calls a third party.
 
+### Notion properties
+
+Use these names and types. Each type is read once, so one field per type: a second
+`rich_text` property or a second checkbox is ignored, not merged.
+
+| Property | Type | Needed | Read as |
+| --- | --- | --- | --- |
+| `Name` | Title | yes | The card's title. `/admin` fills it from the post text; a row needs one to show up. |
+| `Link` | URL | yes | The post. Any `url` property holding an x.com or twitter.com status link works, so an older name keeps working. A row without one is skipped. |
+| `Preview` | Rich text | for `/admin` | The published card: the jsDelivr URLs of the downloaded media. A row without it renders as "Preview unavailable". |
+| `Featured` | Checkbox | no | Marks a post the curator wants in the hero fan. `Pinned` and `Pin` are accepted too; `Fan` is not. |
+| `Tags` | Multi-select | no | The tag row on the card. The options you define are the tags a reader can filter by. |
+| `Category` | Select | no | The category tabs above the wall. |
+| `Added date` | Date | no | When the post sits on the timeline: the row's date wins over the date in the X post, and an empty field falls back to the post's own date. |
+
 ### Environment
 
 | Variable | Needed | Meaning |
