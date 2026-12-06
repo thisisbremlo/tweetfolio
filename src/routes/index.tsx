@@ -5,34 +5,12 @@ import { sponsors, type Sponsor } from "@/lib/sponsors";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
+import { cleanSearch, isPostLink, parseSearch, type Search, type View } from "@/lib/filters";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
-type View = "grid" | "list";
-type Search = { tag?: string; cat?: string; q?: string; view?: View };
-
-function readString(value: unknown) {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-/** Drops empty and default values so a filtered view keeps a short, shareable URL. */
-function cleanSearch(search: Search): Search {
-  const out: Search = {};
-  if (search.tag && search.tag !== "All") out.tag = search.tag;
-  if (search.cat && search.cat !== "All") out.cat = search.cat;
-  if (search.q) out.q = search.q;
-  if (search.view === "list") out.view = "list";
-  return out;
-}
-
 export const Route = createFileRoute("/")({
-  validateSearch: (raw: Record<string, unknown>): Search =>
-    cleanSearch({
-      tag: readString(raw["tag"]),
-      cat: readString(raw["cat"]),
-      q: readString(raw["q"]).slice(0, 120),
-      view: raw["view"] === "list" ? "list" : "grid",
-    }),
+  validateSearch: (raw: Record<string, unknown>): Search => parseSearch(raw),
   head: () => ({
     meta: [
       { title: "Tweetfolio — a hand-picked archive of beautiful design posts" },
@@ -198,15 +176,6 @@ function Card({ t, onOpen }: { t: Tweet; onOpen?: () => void }) {
 const DEFAULT_TAGS = ["Minimal", "Thoughtful", "Playful", "Creative", "Showcase"];
 const DEFAULT_CATS = ["UI", "Motion", "3D", "Brand"];
 const SUBMIT_EMAIL = "hi@bremlo.uk";
-
-function isPostLink(value: string) {
-  try {
-    const u = new URL(value.trim());
-    return /^(www\.)?(x|twitter)\.com$/i.test(u.hostname) && u.pathname.includes("/status/");
-  } catch {
-    return false;
-  }
-}
 
 function SubmitOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [link, setLink] = useState("");
