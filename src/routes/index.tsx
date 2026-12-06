@@ -593,19 +593,31 @@ function AboutOverlay({
         {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
             down without spelling it out. */}
         <span aria-hidden="true" className="mx-auto mb-4 block h-0.5 w-11 rounded-full bg-foreground/45" />
-        <DialogHeader className="space-y-1 pr-6 text-left">
-          <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
-        </DialogHeader>
+        <div className="flex items-start justify-between gap-4">
+          <DialogHeader className="space-y-1 text-left">
+            <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
+          </DialogHeader>
+          {/* A face, not an avatar: the photo is the man writing this, and it is the only
+              picture of a person on the site. */}
+          <img
+            src="/profile.jpg"
+            alt="Benjamin, standing on a stone staircase"
+            width={48}
+            height={48}
+            draggable={false}
+            className="h-12 w-12 shrink-0 select-none rounded-full object-cover ring-1 ring-border"
+          />
+        </div>
         <DialogDescription className="mt-3 space-y-3 text-sm leading-relaxed">
           <span className="block">
-            I'm Benjamin, a UX/UI and product designer in Germany. I work on structure, usability
-            and visual clarity — and I keep this archive by hand: whenever design work stops me
-            mid-scroll on X, it ends up here.
+            I'm Benjamin, and design has been my thing since I was a teenager: first sketching,
+            then screens, now whole products. What still gets me is the small stuff, a label that
+            finally says the right thing, a flow that stops making people think.
           </span>
           <span className="block">
-            By day that is product design at Syndicate Design AG, alongside a dual degree in media
-            design at IU Hamburg. One person's taste, not a feed — if something belongs here, the
-            submit button is right on the page.
+            I do product design at Syndicate Design AG while studying media design at IU Hamburg.
+            The rest goes in here: every post in this archive stopped my scroll at some point, and
+            I filed it by hand. No algorithm, no queue. Send me what belongs.
           </span>
         </DialogDescription>
         {/* A signature, not a headline. Inline so the wipe runs over the word rather than
