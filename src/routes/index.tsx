@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { sponsors, type Sponsor } from "@/lib/sponsors";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet } from "@/lib/tweets.server";
+import { track } from "@/lib/analytics";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 
@@ -98,7 +99,7 @@ function Fan({ tweets }: { tweets: Tweet[] }) {
 
 function SponsorRow({ s }: { s: Sponsor }) {
   return (
-    <a href={s.url} target="_blank" rel="noreferrer" className="group flex items-center gap-3 py-1.5">
+    <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "intro" })} className="group flex items-center gap-3 py-1.5">
       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted font-semibold text-foreground">{s.mark}</span>
       <span className="min-w-0 truncate"><span className="text-foreground">{s.name}</span>: {s.tagline}</span>
       <span className="text-xs opacity-60 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5">↗</span>
@@ -113,7 +114,7 @@ function SponsorRail() {
         <p className="text-[11px] uppercase tracking-wider">Sponsored</p>
         <div className="mt-3 space-y-3">
           {sponsors.map((s) => (
-            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-[13px] hover:text-foreground">
+            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "rail" })} className="flex items-center gap-2 text-[13px] hover:text-foreground">
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded bg-muted text-xs font-semibold text-foreground">{s.mark}</span>
               <span className="min-w-0"><span className="block truncate text-foreground">{s.name}</span><span className="block truncate text-[12px]">{s.tagline}</span></span>
             </a>
@@ -127,7 +128,7 @@ function SponsorRail() {
 
 function SponsorCard({ s }: { s: Sponsor }) {
   return (
-    <a href={s.url} target="_blank" rel="noreferrer" className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
+    <a href={s.url} target="_blank" rel="noreferrer" onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })} className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]">
       <span className="text-[11px] uppercase tracking-wider">Sponsor</span>
       <div className="mt-6 grid h-12 w-12 place-items-center rounded-xl bg-foreground text-xl font-semibold text-background">{s.mark}</div>
       <p className="mt-4 text-foreground">{s.name}</p>
@@ -136,7 +137,7 @@ function SponsorCard({ s }: { s: Sponsor }) {
   );
 }
 
-function Card({ t }: { t: Tweet }) {
+function Card({ t, onOpen }: { t: Tweet; onOpen?: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const m = t.media;
 
@@ -160,7 +161,7 @@ function Card({ t }: { t: Tweet }) {
 
   if (t.degraded) {
     return (
-      <a href={t.url} target="_blank" rel="noreferrer" className="group mb-4 block break-inside-avoid">
+      <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-4 block break-inside-avoid">
         <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-lg bg-muted px-4 text-center ring-1 ring-border transition group-hover:shadow-[var(--shadow-card)]">
           <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
           <span className="text-[13px] text-foreground">Open on X ↗</span>
@@ -170,7 +171,7 @@ function Card({ t }: { t: Tweet }) {
   }
 
   return (
-    <a href={t.url} target="_blank" rel="noreferrer" className="group mb-4 block break-inside-avoid">
+    <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="group mb-4 block break-inside-avoid">
       <div className="relative overflow-hidden rounded-lg bg-muted ring-1 ring-border transition group-hover:shadow-[var(--shadow-card)]">
         {m ? (
           m.type === "video" ? (
@@ -229,6 +230,7 @@ function SubmitOverlay({ open, onClose }: { open: boolean; onClose: () => void }
     }
     setError("");
     setSent(true);
+    track("submit_send", { host: new URL(link.trim()).hostname });
     window.location.href = `mailto:${SUBMIT_EMAIL}?subject=${encodeURIComponent("Tweetfolio submission")}&body=${encodeURIComponent(link.trim())}`;
   };
 
@@ -307,6 +309,7 @@ function Index() {
     const timer = setTimeout(() => {
       pushedQuery.current = query;
       commit({ ...search, q: query });
+      track("search", { chars: String(query.length) });
     }, 300);
     return () => clearTimeout(timer);
   });
@@ -317,9 +320,18 @@ function Index() {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
-  const setTag = (value: string) => commit({ ...search, tag: value, q: query });
-  const setCat = (value: string) => commit({ ...search, cat: value, q: query });
-  const setView = (value: View) => commit({ ...search, view: value, q: query });
+  const setTag = (value: string) => {
+    track("filter", { kind: "tag", value });
+    commit({ ...search, tag: value, q: query });
+  };
+  const setCat = (value: string) => {
+    track("filter", { kind: "category", value });
+    commit({ ...search, cat: value, q: query });
+  };
+  const setView = (value: View) => {
+    track("filter", { kind: "view", value });
+    commit({ ...search, view: value, q: query });
+  };
 
   const found = (xs: string[]) => Array.from(new Set(xs));
   const tagList = found(data.tweets.flatMap((t) => t.tags));
@@ -338,7 +350,7 @@ function Index() {
 
   const gridItems: React.ReactNode[] = [];
   list.forEach((t, i) => {
-    gridItems.push(<Card key={t.id} t={t} />);
+    gridItems.push(<Card key={t.id} t={t} onOpen={() => track("post_click", { id: t.id, tag, cat })} />);
     const s = sponsors[Math.floor(i / 9) % sponsors.length];
     if (i % 9 === 4 && s) gridItems.push(<SponsorCard key={`s${i}`} s={s} />);
   });
@@ -367,7 +379,7 @@ function Index() {
             </h1>
             <p className="pt-4">
               <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw one that belongs here?{" "}
-              <button onClick={() => setSubmitOpen(true)} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
+              <button onClick={() => { track("submit_open", { source: "intro" }); setSubmitOpen(true); }} className="cursor-pointer rounded-md bg-muted px-2 py-1 text-foreground/80 transition hover:text-foreground">submit it</button>
             </p>
             <div>
               <p className="flex items-center gap-2 text-sm">Sponsors <a href="mailto:hi@bremlo.uk?subject=Sponsoring" className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground">become one</a></p>
@@ -414,7 +426,7 @@ function Index() {
               <ul className="mt-10 pb-32">
                 {list.map((t) => (
                   <li key={t.id}>
-                    <a href={t.url} target="_blank" rel="noreferrer" className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-md px-2 py-2 hover:bg-muted">
+                    <a href={t.url} target="_blank" rel="noreferrer" onClick={() => track("post_click", { id: t.id, tag, cat, view: "list" })} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-md px-2 py-2 hover:bg-muted">
                       <span className="truncate"><span className="text-foreground">{t.authorName}</span>&nbsp;&nbsp;{t.text}</span>
                       <span className="font-mono text-xs leading-6">{fmt(t.date)}</span>
                     </a>
