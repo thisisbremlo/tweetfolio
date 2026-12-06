@@ -434,8 +434,8 @@ function SaveButton({
 /** Cards rendered before the next batch. A curated archive grows past what one paint should carry. */
 const PAGE_SIZE = 24;
 
-/* The footer's jobs, in the order a reader might need them. Written as data so the footer
- * itself is five anchors and nothing else. */
+/* The legal pages, in the order a reader might need them. Written as data because the sheet
+ * renders them as five anchors and nothing else. */
 const LEGAL_LINKS = [
   { label: "Legal notice", href: "/legal" },
   { label: "Privacy policy", href: "/privacy" },
@@ -443,8 +443,6 @@ const LEGAL_LINKS = [
   { label: "Takedown policy", href: "/takedown" },
   { label: "Terms of use", href: "/terms" },
 ] as const;
-
-const YEAR = new Date().getFullYear();
 
 /* The profiles and the other things he builds. They live in the note rather than in a nav:
  * one page, one person, and these are the exits that matter. */
@@ -719,9 +717,9 @@ function SponsorOverlay({
 }
 
 /**
- * The legal pages, one click from the intro. The footer has the same links, but a footer under
- * an endless archive is a place nobody arrives at, and in Germany the Impressum has to be
- * reachable at any time. Hence a sheet, not a scroll target.
+ * The legal pages, one click from the intro. There is no footer to carry them: under an endless
+ * archive a footer is a place nobody arrives at, and in Germany the Impressum has to be reachable
+ * at any time. Hence a sheet, not a scroll target.
  */
 function LegalOverlay({
   open,
@@ -1206,8 +1204,8 @@ function Index() {
                 <button ref={aboutTriggerRef} onClick={() => setAboutOpen(true)} className={PILL}>
                   about
                 </button>
-                {/* One click from the first screen: a footer under an endless list is not
-                    "ständig verfügbar" in the sense the Impressum rule means. */}
+                {/* One click from the first screen: the legal pages cannot sit at the end of an
+                    endless list and still count as "unmittelbar erreichbar". */}
                 <button ref={legalTriggerRef} onClick={() => setLegalOpen(true)} className={PILL}>
                   legal
                 </button>
@@ -1497,24 +1495,6 @@ function Index() {
       {view === "grid" && list.length > visible.length ? (
         <More shown={visible.length} total={list.length} onMore={() => setShown((n) => n + PAGE_SIZE)} />
       ) : null}
-
-      {/* The end of the document, not the end of the screen: while there is archive left the
-          scroll loads more above it, so it never interrupts reading. It is also the one place
-          a crawler can always find the legal pages, whether or not anyone scrolls that far. */}
-      <footer className="mx-auto mt-16 w-full max-w-[760px] px-4 pb-16 text-xs text-muted-foreground">
-        <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
-          {LEGAL_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="underline decoration-foreground/35 decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:text-foreground hover:decoration-current"
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
-        <p className="mt-4">© {YEAR} tweetfolio. Every post belongs to the person who made it.</p>
-      </footer>
 
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
 
