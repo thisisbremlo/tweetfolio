@@ -81,21 +81,48 @@ const PLACEHOLDER = [
  * phone draws all five cards smaller instead of clipping the outer two away. The widths and
  * heights in FAN_TILES are the design's own 612×146, and they stay the one source of the shape.
  *
- * A click on a card at the edge moves the fan, not the page: that card travels into the middle and
- * the one that was there takes its place, so a reader can bring a picture close enough to read
- * before opening it. A second click on the card that has arrived opens the post. Keyboard
- * activation skips the move — someone who never saw the card travel should not have to press
- * Enter twice.
+ * Hovering a card at the edge moves the fan, not the page: that card travels into the middle and
+ * the one that was there takes its place, so a reader can read a picture that was drawn too small
+ * without leaving the site. A click always opens the post, and keyboard activation does too —
+ * hovering is the only thing that rearranges anything.
  */
 const STAGE_W = 612;
 const STAGE_H = 146;
 const share = (value: number, of: number) => `${(value / of) * 100}%`;
+
+/** How long the pointer has to rest on a card before the fan rearranges: long enough that crossing
+ *  the row does not shuffle it, short enough to read as an answer to the hover. */
+const HOVER_DWELL = 140;
+/** A rearrangement puts another card under the pointer, whose own hover would swap straight back.
+ *  Nothing happens for this long after a swap, so the fan cannot flap between two cards. */
+const SWAP_QUIET = 400;
 
 function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
   // The card the reader brought forward, by key: the fan is drawn around that one choice, and a new
   // set of tiles from the server simply drops it if the card is no longer in the archive.
   const [brought, setBrought] = useState<string | null>(null);
   const broughtAt = brought === null ? -1 : items.findIndex((item) => item?.key === brought);
+  const dwell = useRef<number | null>(null);
+  const swappedAt = useRef(0);
+
+  const stopDwell = () => {
+    if (dwell.current !== null) {
+      window.clearTimeout(dwell.current);
+      dwell.current = null;
+    }
+  };
+  useEffect(() => stopDwell, []);
+
+  /** A hover on a card that is not in the middle, once the pointer has rested on it. */
+  const bringForward = (item: HeroItem, slot: number) => {
+    if (slot === CENTER_TILE || Date.now() - swappedAt.current < SWAP_QUIET) return;
+    stopDwell();
+    dwell.current = window.setTimeout(() => {
+      dwell.current = null;
+      swappedAt.current = Date.now();
+      setBrought(item.key);
+    }, HOVER_DWELL);
+  };
 
   /** Which entry is drawn in this slot: the brought card in the middle, the middle one in the slot
    *  it just left, everything else where it was. */
@@ -136,17 +163,16 @@ function Fan({ items = [] }: { items: (HeroItem | undefined)[] }) {
               target="_blank"
               rel="noreferrer"
               aria-label={item.kind === "sponsor" ? `${item.label} — ${AD_LABEL}` : item.label}
-              onClick={(event) => {
-                // Opening: the card is already the one in front, or the reader activated it from
-                // the keyboard. Either way the click is the click, and only an opening is counted.
-                if (centered || event.detail === 0) {
-                  if (item.kind === "sponsor") track("sponsor_click", { name: item.label, slot: "hero" });
-                  return;
-                }
-                // A click on a card at the edge asks to read it, not to leave the page.
-                event.preventDefault();
-                setBrought(item.key);
+              onClick={
+                item.kind === "sponsor"
+                  ? () => track("sponsor_click", { name: item.label, slot: "hero" })
+                  : undefined
+              }
+              // Only a mouse hovers: a tap on a card is a click, and the click is the opening.
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") bringForward(item, slot);
               }}
+              onPointerLeave={stopDwell}
               className={cls + lift}
               style={style}
               {...focus}
