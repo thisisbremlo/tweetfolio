@@ -583,7 +583,7 @@ function AboutOverlay({
         overlayClassName="bg-background/70 backdrop-blur-sm"
         /* A sheet, not a card: full width, on the bottom edge, rising from it. No close icon —
            the overlay and a downward swipe are the ways out. */
-        className="sheet inset-x-0 bottom-0 top-auto h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
+        className="sheet inset-x-0 bottom-0 top-auto h-[40vh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-0 bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-[15px] text-muted-foreground shadow-[var(--shadow-card)] ring-1 ring-border outline-none sm:rounded-t-2xl sm:rounded-b-none"
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
@@ -597,15 +597,15 @@ function AboutOverlay({
       >
         {/* The iOS tell: a hairline the width of a handle, so the sheet says it can be pulled
             down without spelling it out. */}
-        <span aria-hidden="true" className="mx-auto mb-4 block h-0.5 w-[198px] rounded-full bg-foreground/45" />
+        <span aria-hidden="true" className="mx-auto mb-2 block h-0.5 w-[198px] rounded-full bg-foreground/45" />
         <DialogHeader className="space-y-1 text-left">
           <DialogTitle className="text-[15px] font-normal text-foreground">About</DialogTitle>
         </DialogHeader>
-        <div className="mt-3 flex gap-4">
+        <div className="mt-2 flex gap-4">
           {/* The face belongs beside the note, not beside a label: at 48px next to "About" it
               read as a smudge, at 64px beside the text it reads as a person. */}
           <img
-            src="/profile.jpg"
+            src="/benjamin.jpg"
             alt="Benjamin, standing on a stone staircase"
             width={64}
             height={64}
@@ -627,21 +627,22 @@ function AboutOverlay({
               <a href="https://www.iu.de/campus/hamburg" target="_blank" rel="noreferrer" className={INLINE_LINK}>
                 IU Hamburg
               </a>
-              . The rest goes in here: every post in this archive stopped my scroll at some point,
-              and I filed it by hand. No algorithm, no queue. Send me what belongs.
+              . The rest goes in here: every post stopped my scroll at some point, and I filed it by
+              hand. No algorithm, no queue. Send me what belongs.
             </span>
           </DialogDescription>
         </div>
-        {/* The signature is the handwriting GIF; the word shows while the file is missing. */}
-        <div className="mt-5 flex justify-end">
+        {/* The signature is the handwriting SVG, which draws itself; the word shows if the
+            file is missing. */}
+        <div className="mt-3 flex justify-end">
           {hasSignature ? (
             <img
-              src="/signature.gif"
+              src="/signature.svg"
               alt="Benjamin's signature"
               height={64}
               draggable={false}
               onError={() => setHasSignature(false)}
-              className="signature-gif h-16 w-auto select-none"
+              className="signature-art h-14 w-auto select-none"
             />
           ) : (
             <span className="signature text-2xl leading-none tracking-wide">Benjamin</span>

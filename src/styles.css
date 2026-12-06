@@ -198,11 +198,11 @@ a[href]:is(:hover, :focus-visible) .link-ink {
   transition: color 150ms ease;
 }
 
-/* The note closes with the signature: an animated GIF of the handwriting, so the drawing is
- * the file's own and the site only fades it in a beat after the sheet lands. The word is what
- * shows if the file is missing, and it borrows the same accent. */
+/* The note closes with the signature: an animated SVG that draws the handwriting itself, so
+ * the site only fades it in a beat after the sheet lands. The word is what shows if the file
+ * is missing, and it borrows the same accent. */
 .signature,
-.signature-gif {
+.signature-art {
   animation: signature-fade 450ms ease-out 260ms both;
 }
 
