@@ -76,22 +76,24 @@ the delivery network that serves the media.
 
 ## Routes
 
-| Path           | Kind    | Purpose                                                                     |
-| -------------- | ------- | --------------------------------------------------------------------------- |
-| `/`            | Page    | The archive: fan, filters, search, grid/list, shelf                         |
-| `/grounding`   | Page    | Site facts in prose and JSON-LD — the page an answer engine may quote       |
-| `/legal`       | Page    | Legal notice (Impressum, § 5 DDG / § 18(2) MStV)                            |
-| `/privacy`     | Page    | Privacy policy, section by section against the code                         |
-| `/copyright`   | Page    | Copyright policy: authorship, hosted previews, permitted use                |
-| `/takedown`    | Page    | How an author gets a card removed                                           |
-| `/terms`       | Page    | Terms of use                                                                |
-| `/admin`       | Page    | Publisher-only: paste a link, pick category and tags, write the row,        |
-|                |         | sweep up media whose entry left Notion                                      |
-| `/admin/auth`  | Handler | GitHub OAuth callback (only `thisisbremlo` is accepted)                     |
-| `/admin/api`   | Handler | Admin actions used by the page                                              |
-| `/submit.api`  | Handler | Same-origin door for the submission form                                    |
-| `/robots.txt`  | Handler | Allows every crawler, names the sitemap                                     |
-| `/sitemap.xml` | Handler | Every public page, built from the request's origin, dated per reviewed page |
+| Path                                            | Kind    | Purpose                                                                     |
+| ----------------------------------------------- | ------- | --------------------------------------------------------------------------- |
+| `/`                                             | Page    | The archive: fan, filters, search, grid/list, shelf                         |
+| `/grounding`                                    | Page    | Site facts in prose and JSON-LD — the page an answer engine may quote       |
+| `/legal`                                        | Page    | Legal notice (Impressum, § 5 DDG / § 18(2) MStV)                            |
+| `/privacy`                                      | Page    | Privacy policy, section by section against the code                         |
+| `/copyright`                                    | Page    | Copyright policy: authorship, hosted previews, permitted use                |
+| `/takedown`                                     | Page    | How an author gets a card removed                                           |
+| `/terms`                                        | Page    | Terms of use                                                                |
+| `/admin`                                        | Page    | Publisher-only: paste a link, pick category and tags, write the row,        |
+|                                                 |         | sweep up media whose entry left Notion                                      |
+| `/admin/auth`                                   | Handler | GitHub OAuth callback (only `thisisbremlo` is accepted)                     |
+| `/admin/api`                                    | Handler | Admin actions used by the page                                              |
+| `/submit.api`                                   | Handler | Same-origin door for the submission form                                    |
+| `/robots.txt`                                   | Handler | Allows every crawler, declares Content Signals, names the sitemap           |
+| `/sitemap.xml`                                  | Handler | Every public page, built from the request's origin, dated per reviewed page |
+| `/.well-known/agent-skills/index.json`          | Handler | The Agent Skills discovery index: one skill, digested                       |
+| `/.well-known/agent-skills/tweetfolio/SKILL.md` | Handler | That skill: how to read the archive, and what it does not offer             |
 
 Routing is file-based: the file name is the URL. A dot outside brackets becomes a path separator,
 which is why the handlers are named `submit[.]api.ts` and not `submit.api.ts` — `/submit.api` has to

@@ -22,6 +22,8 @@ import { Route as TakedownRouteImport } from './routes/takedown'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminApiRouteImport } from './routes/admin.api'
 import { Route as AdminAuthRouteImport } from './routes/admin.auth'
+import { Route as Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRouteImport } from './routes/[.well-known].agent-skills.index[.]json'
+import { Route as Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRouteImport } from './routes/[.well-known].agent-skills.tweetfolio.SKILL[.]md'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +90,22 @@ const AdminAuthRoute = AdminAuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => AdminRoute,
 } as any)
+const Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute =
+  Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRouteImport.update(
+    {
+      id: '/.well-known/agent-skills/index.json',
+      path: '/.well-known/agent-skills/index.json',
+      getParentRoute: () => rootRouteImport,
+    } as any,
+  )
+const Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute =
+  Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRouteImport.update(
+    {
+      id: '/.well-known/agent-skills/tweetfolio/SKILL.md',
+      path: '/.well-known/agent-skills/tweetfolio/SKILL.md',
+      getParentRoute: () => rootRouteImport,
+    } as any,
+  )
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +121,8 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
+  '/.well-known/agent-skills/index.json': typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
+  '/.well-known/agent-skills/tweetfolio/SKILL.md': typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +138,8 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
+  '/.well-known/agent-skills/index.json': typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
+  '/.well-known/agent-skills/tweetfolio/SKILL.md': typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +156,8 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
+  '/.well-known/agent-skills/index.json': typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
+  '/.well-known/agent-skills/tweetfolio/SKILL.md': typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +175,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/api'
     | '/admin/auth'
+    | '/.well-known/agent-skills/index.json'
+    | '/.well-known/agent-skills/tweetfolio/SKILL.md'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +192,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/api'
     | '/admin/auth'
+    | '/.well-known/agent-skills/index.json'
+    | '/.well-known/agent-skills/tweetfolio/SKILL.md'
   id:
     | '__root__'
     | '/'
@@ -181,6 +209,8 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/api'
     | '/admin/auth'
+    | '/.well-known/agent-skills/index.json'
+    | '/.well-known/agent-skills/tweetfolio/SKILL.md'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -195,6 +225,8 @@ export interface RootRouteChildren {
   SubmitDotapiRoute: typeof SubmitDotapiRoute
   TakedownRoute: typeof TakedownRoute
   TermsRoute: typeof TermsRoute
+  Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
+  Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute: typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -290,6 +322,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/.well-known/agent-skills/index.json': {
+      id: '/.well-known/agent-skills/index.json'
+      path: '/.well-known/agent-skills/index.json'
+      fullPath: '/.well-known/agent-skills/index.json'
+      preLoaderRoute: typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/agent-skills/tweetfolio/SKILL.md': {
+      id: '/.well-known/agent-skills/tweetfolio/SKILL.md'
+      path: '/.well-known/agent-skills/tweetfolio/SKILL.md'
+      fullPath: '/.well-known/agent-skills/tweetfolio/SKILL.md'
+      preLoaderRoute: typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -317,6 +363,10 @@ const rootRouteChildren: RootRouteChildren = {
   SubmitDotapiRoute: SubmitDotapiRoute,
   TakedownRoute: TakedownRoute,
   TermsRoute: TermsRoute,
+  Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute:
+    Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute,
+  Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute:
+    Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
