@@ -1,7 +1,9 @@
 import "./lib/error-capture";
 
+import { prefersMarkdown } from "./lib/accept";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { htmlToMarkdown } from "./lib/html-to-markdown";
 import { GROUNDING_PATH } from "./lib/site-facts";
 
 type ServerEntry = {
@@ -71,6 +73,36 @@ function withDiscoveryLinks(request: Request, response: Response): Response {
   return response;
 }
 
+/**
+ * The same request, asking for the page's own form. The router renders HTML and answers 406 to
+ * anything else, so the page is rendered as HTML and converted afterwards, not instead.
+ */
+function asHtmlRequest(request: Request): Request {
+  const headers = new Headers(request.headers);
+  headers.set("accept", "text/html");
+  /* Built from its parts rather than copied from the original: a Request cloned across the dev
+   * server's own Request class throws on the first read. Only ever used for GET. */
+  return new Request(request.url, { method: request.method, headers, signal: request.signal });
+}
+
+/**
+ * The page as Markdown, for the reader that asked for it. `Vary` keeps a cache from handing the
+ * markdown to a browser, and the token count is the estimate the convention carries — four
+ * characters to a token — so an agent can budget before it reads.
+ */
+async function asMarkdown(response: Response): Promise<Response> {
+  if (response.status !== 200) return response;
+  if (!(response.headers.get("content-type") ?? "").includes("text/html")) return response;
+  const markdown = htmlToMarkdown(await response.text());
+  const headers = new Headers(response.headers);
+  headers.set("content-type", "text/markdown; charset=utf-8");
+  headers.delete("content-length");
+  headers.set("x-markdown-tokens", String(Math.ceil(markdown.length / 4)));
+  const vary = headers.get("vary");
+  headers.set("vary", vary && !/accept/i.test(vary) ? `${vary}, Accept` : "Accept");
+  return new Response(markdown, { status: 200, statusText: response.statusText, headers });
+}
+
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
@@ -78,8 +110,10 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return withDiscoveryLinks(request, await normalizeCatastrophicSsrResponse(response));
+      const markdown = request.method === "GET" && prefersMarkdown(request.headers.get("accept"));
+      const response = await handler.fetch(markdown ? asHtmlRequest(request) : request, env, ctx);
+      const answer = withDiscoveryLinks(request, await normalizeCatastrophicSsrResponse(response));
+      return markdown ? await asMarkdown(answer) : answer;
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
