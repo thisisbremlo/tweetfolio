@@ -20,6 +20,7 @@ export function PostCursorHint({ hint }: { hint: PostHint }) {
     <span
       ref={hint.ref}
       aria-hidden
+      data-markdown="skip"
       data-visible="false"
       className="pointer-events-none fixed top-0 left-0 z-50 hidden select-none [@media(pointer:fine)]:block"
     >

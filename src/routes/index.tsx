@@ -121,6 +121,7 @@ function SponsorCard({ s }: { s: Sponsor }) {
       target="_blank"
       rel="noreferrer"
       onClick={() => track("sponsor_click", { name: s.name, slot: "grid" })}
+      data-markdown="skip"
       className="mb-4 block break-inside-avoid rounded-lg bg-card p-5 ring-1 ring-border transition hover:shadow-[var(--shadow-card)]"
     >
       <AdLabel />
@@ -654,13 +655,7 @@ function Card({
  * A horizontal strip that hides its scrollbar and fades the edge it can still be
  * scrolled towards, so the overflow is discoverable without a visible scrollbar.
  */
-function ScrollRow({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+function ScrollRow({ children, className = "", ...rest }: React.ComponentProps<"div">) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
@@ -720,6 +715,7 @@ function ScrollRow({
 
   return (
     <div
+      {...rest}
       ref={ref}
       className={`no-scrollbar ${className}`}
       style={fade ? { maskImage: fade, WebkitMaskImage: fade } : undefined}
@@ -1892,7 +1888,8 @@ function Index() {
   return (
     <div className="min-h-screen bg-background text-[15px] text-muted-foreground">
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 h-10 bg-linear-to-b from-background to-transparent" />
-      <div className="mx-auto mt-16 px-4">
+      {/* The hero strip shows the same pictures again; an agent reading the page has the cards. */}
+      <div className="mx-auto mt-16 px-4" data-markdown="skip">
         <Fan items={data.hero} />
       </div>
 
@@ -1936,7 +1933,8 @@ function Index() {
                 submit it
               </button>
             </p>
-            <div>
+            {/* Sponsored placements are for a reader of the wall, not for its text. */}
+            <div data-markdown="skip">
               <p className="flex items-center gap-2 text-sm">
                 Sponsors{" "}
                 {/* The address inside the sheet, not in the link: a mailto: that opens nothing
@@ -1961,7 +1959,7 @@ function Index() {
           </div>
 
           <div className="mt-10 border-t border-border pt-12">
-            <div className="flex gap-2">
+            <div className="flex gap-2" data-markdown="skip">
               {/* The field and the order control are siblings. A button inside the label would
                   hand focus to the input, and on a phone that opens the keyboard for a control
                   that never types. */}
@@ -2078,7 +2076,10 @@ function Index() {
               </button>
             </div>
             {catList.length > 0 && (
-              <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
+              <ScrollRow
+                data-markdown="skip"
+                className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm"
+              >
                 {cats.map((k) => (
                   <button
                     key={k}
@@ -2091,7 +2092,10 @@ function Index() {
               </ScrollRow>
             )}
             {tagList.length > 0 && (
-              <ScrollRow className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm">
+              <ScrollRow
+                data-markdown="skip"
+                className="mt-3 flex gap-0.5 overflow-x-auto rounded-lg bg-muted p-1 text-sm"
+              >
                 {tags.map((t) => (
                   <button
                     key={t}

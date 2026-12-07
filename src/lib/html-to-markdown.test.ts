@@ -11,13 +11,23 @@ describe("htmlToMarkdown", () => {
   });
 
   it("keeps a clip's own address, which its still cannot stand in for", () => {
-    expect(htmlToMarkdown('<video src="/c.mp4" poster="/p.jpg"></video>')).toBe("[Clip](/c.mp4)\n");
+    expect(htmlToMarkdown('<video src="/c.mp4" poster="/p.jpg"></video>')).toBe("/c.mp4\n");
   });
 
   it("puts a clip inside its post's link as text, because links do not nest", () => {
     expect(htmlToMarkdown('<a href="/post"><video src="/c.mp4"></video></a>')).toBe(
       "[/c.mp4](/post)\n",
     );
+  });
+
+  it("leaves out a subtree the page marks as chrome", () => {
+    expect(
+      htmlToMarkdown('<div data-markdown="skip"><div>All</div><div>Grid</div></div><p>Kept</p>'),
+    ).toBe("Kept\n");
+  });
+
+  it("leaves out text that only exists to be announced", () => {
+    expect(htmlToMarkdown('<p>Clip</p><span class="sr-only">1 of 4</span>')).toBe("Clip\n");
   });
 
   it("drops the parts that carry no reading", () => {

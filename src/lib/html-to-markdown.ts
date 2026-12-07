@@ -48,6 +48,9 @@ const BLOCKS = new Set([
   "blockquote",
   "dd",
   "details",
+  /* The wall is built from divs, so without this every card and every line of copy would run
+   * together into one paragraph. */
+  "div",
   "dl",
   "dt",
   "fieldset",
@@ -87,6 +90,14 @@ function join(left: string, right: string): string {
   return left + right;
 }
 
+/**
+ * A tag whose whole subtree is chrome rather than reading: filter chips, the hero strip, a
+ * pointer tooltip. The page marks them, so the converter does not have to guess from class
+ * names. Screen-reader-only text is the same kind of thing — it exists to announce a control, not
+ * to be read — so it is skipped by its class.
+ */
+const SKIP = /data-markdown="skip"|class="[^"]*\bsr-only\b/i;
+
 const attribute = (tag: string, name: string): string => {
   const match = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(tag);
   return decode(match?.[2] ?? match?.[3] ?? "");
@@ -104,18 +115,35 @@ export function htmlToMarkdown(html: string): string {
     else out = join(out, text);
   };
 
+  /* A skipped subtree is followed by counting its own tag: everything inside goes, however deep
+   * it nests, and reading resumes at its closing tag. */
+  let skipped: { name: string; depth: number } | null = null;
+
   const tokens = html.replace(DROPPED, " ").match(/<[^>]*>|[^<]+/g) ?? [];
   for (const token of tokens) {
     if (token[0] !== "<") {
-      append(decode(token));
+      if (!skipped) append(decode(token));
       continue;
     }
     const name = (/^<\/?\s*([a-zA-Z0-9-]+)/.exec(token)?.[1] ?? "").toLowerCase();
     // Comments and doctypes reach this branch with an empty or bang-prefixed name.
     if (!name) continue;
     const closing = token[1] === "/";
-    const heading = /^h([1-6])$/.exec(name);
+    const selfClosing = token.endsWith("/>");
 
+    if (skipped) {
+      if (name === skipped.name && !selfClosing) {
+        skipped.depth += closing ? -1 : 1;
+        if (skipped.depth === 0) skipped = null;
+      }
+      continue;
+    }
+    if (!closing && !selfClosing && SKIP.test(token)) {
+      skipped = { name, depth: 1 };
+      continue;
+    }
+
+    const heading = /^h([1-6])$/.exec(name);
     if (heading) {
       append(closing ? "\n\n" : `\n\n${"#".repeat(Number(heading[1]))} `);
     } else if (name === "a") {
@@ -124,14 +152,13 @@ export function htmlToMarkdown(html: string): string {
         if (!open) continue;
         const label = open.text.trim();
         append(open.href ? `[${label || open.href}](${open.href})` : label);
-      } else if (!token.endsWith("/>")) {
+      } else if (!selfClosing) {
         links.push({ href: attribute(token, "href"), text: "" });
       }
     } else if (name === "video") {
-      const src = attribute(token, "src");
-      /* Inside a post's link the address is plain text: Markdown cannot nest one link in another,
-       * and the post's own link is the one worth keeping. */
-      if (src) append(links.length ? src : `[Clip](${src})`);
+      /* The clip's own address, as plain text inside the post's link: Markdown cannot nest one link
+       * in another, and the post's link is the one worth keeping. */
+      append(attribute(token, "src"));
     } else if (name === "img") {
       const src = attribute(token, "src");
       if (src) append(`![${attribute(token, "alt")}](${src})`);
