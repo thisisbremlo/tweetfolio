@@ -137,11 +137,16 @@ function SponsorCard({ s }: { s: Sponsor }) {
  * The list view's pointer preview. It is fixed-positioned and tracks the cursor,
  * flipping to the other side of the pointer near the right or bottom edge, and
  * gets no pointer events so it can never sit between the reader and the row.
+ *
+ * It is the picture and nothing else — no card, no caption — so a row can be scanned by
+ * the design inside it. A post with several pictures turns through them on the same timing
+ * and progress lines as its card on the wall, so the hover is the grid view brought to the
+ * row instead of a second, smaller picture.
  */
 function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
   const media = tweet.media;
   if (!media) return null;
-  const { left, top, width, mediaHeight, visible } = placePreview({
+  const { left, top, width, height, visible } = placePreview({
     x,
     y,
     viewportWidth: window.innerWidth,
@@ -153,19 +158,16 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed z-40 overflow-hidden rounded-xl bg-card p-2 ring-1 ring-border shadow-[var(--shadow-card)]"
-      style={{ left, top, width }}
+      className="pointer-events-none fixed z-40 overflow-hidden rounded-xl"
+      style={{ left, top, width, height }}
     >
-      <Img
-        src={media.type === "video" ? (media.poster ?? media.src) : media.src}
-        alt=""
-        className="block w-full rounded-lg object-cover"
-        style={{ height: mediaHeight }}
-      />
-      <p className="mt-2 flex items-center justify-between gap-2 px-1 pb-0.5 text-[11px]">
-        <span className="min-w-0 truncate text-foreground">{tweet.authorName}</span>
-        <span className="shrink-0 tabular-nums">{fmt(tweet.date)}</span>
-      </p>
+      {media.type === "video" ? (
+        <Img src={media.poster ?? media.src} alt="" className="block h-full w-full object-cover" />
+      ) : tweet.items.length > 1 ? (
+        <Carousel items={tweet.items} alt="" />
+      ) : (
+        <Img src={media.src} alt="" className="block h-full w-full object-cover" />
+      )}
     </div>
   );
 }

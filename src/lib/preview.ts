@@ -2,6 +2,11 @@
  * Geometry for the list view's pointer preview. Kept as a pure function so the one
  * rule that matters — the pointer is never inside the panel, and the panel never
  * leaves the viewport — can be tested instead of only eyeballed.
+ *
+ * The panel is the picture itself: no card, no padding, no caption underneath, so the
+ * only thing that decides its size is the media's own aspect ratio. The width is capped
+ * by the room to the side of the pointer and by the room above or below it, which keeps
+ * a tall picture from running off the viewport without cropping it.
  */
 export type PreviewMedia = { width: number; height: number };
 
@@ -9,22 +14,20 @@ export type Placement = {
   left: number;
   top: number;
   width: number;
-  mediaHeight: number;
+  height: number;
   /** False when the viewport is too small to place a panel without covering the pointer. */
   visible: boolean;
 };
 
-/** The panel box itself. */
+/** The widest the picture ever gets. */
 const PREVIEW_WIDTH = 300;
-/** Caption row plus the panel's p-2 padding, measured in the browser at 43–44px. */
-export const PREVIEW_CHROME = 44;
-
+/** The tallest it ever gets; a page of portraits should not turn into full-screen images. */
+const MAX_HEIGHT = 280;
 const GAP = 18;
 const PAD = 8;
-const IMAGE_INSET = 16;
-const MAX_MEDIA = 280;
-const MIN_MEDIA = 64;
 const MIN_WIDTH = 120;
+/** X photos are mostly 4:3; a source that does not say still has to draw something. */
+const FALLBACK_RATIO = 4 / 3;
 
 export function placePreview(input: {
   x: number;
@@ -34,7 +37,7 @@ export function placePreview(input: {
   media: PreviewMedia;
 }): Placement {
   const { x, y, viewportWidth: vw, viewportHeight: vh, media } = input;
-  const hidden: Placement = { left: 0, top: 0, width: 0, mediaHeight: 0, visible: false };
+  const hidden: Placement = { left: 0, top: 0, width: 0, height: 0, visible: false };
 
   // Sideways first: the pointer is a fixed distance from the panel's nearest edge, on
   // whichever side has room. No room at all means no panel rather than an overflow.
@@ -44,26 +47,22 @@ export function placePreview(input: {
   const availableWidth = Math.max(spaceRight, spaceLeft);
   if (availableWidth < MIN_WIDTH) return hidden;
 
-  const width = Math.min(PREVIEW_WIDTH, availableWidth);
-  const left = toRight ? x + GAP : x - GAP - width;
-
-  // Then vertically: natural media height, capped, and shrunk to the taller gap so a
-  // portrait clip on a phone still leaves the pointer uncovered.
-  const natural =
-    media.width > 0 ? Math.round((width - IMAGE_INSET) * (media.height / media.width)) : MIN_MEDIA;
-  let mediaHeight = Math.min(MAX_MEDIA, Math.max(MIN_MEDIA, natural));
+  // Then vertically: the taller side caps the picture's height, and with it the width the
+  // aspect ratio allows. A picture that would come out narrower than a readable thumbnail
+  // on both axes is not shown at all.
   const spaceBelow = vh - PAD - (y + GAP);
   const spaceAbove = y - GAP - PAD;
   const room = Math.max(spaceBelow, spaceAbove);
-  if (room < PREVIEW_CHROME + MIN_MEDIA) return hidden;
-  if (mediaHeight + PREVIEW_CHROME > room) {
-    mediaHeight = Math.max(MIN_MEDIA, Math.min(mediaHeight, room - PREVIEW_CHROME));
-  }
-  const height = mediaHeight + PREVIEW_CHROME;
+  const ratio = media.width > 0 && media.height > 0 ? media.width / media.height : FALLBACK_RATIO;
+  const maxHeight = Math.min(MAX_HEIGHT, room);
+  const width = Math.min(PREVIEW_WIDTH, availableWidth, maxHeight * ratio);
+  if (width < MIN_WIDTH) return hidden;
+  const height = Math.round(width / ratio);
 
-  // The shrink above guarantees the panel fits on the taller side, so one comparison
-  // decides it: below the pointer, or above it.
+  const left = toRight ? x + GAP : x - GAP - width;
+  // The height was capped by the taller side, so one comparison decides it: below the
+  // pointer, or above it.
   const top = height <= spaceBelow ? y + GAP : y - GAP - height;
 
-  return { left, top, width, mediaHeight, visible: true };
+  return { left, top, width, height, visible: true };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { placePreview, PREVIEW_CHROME, type Placement, type PreviewMedia } from "@/lib/preview";
+import { placePreview, type Placement, type PreviewMedia } from "@/lib/preview";
 
 const landscape: PreviewMedia = { width: 1200, height: 800 };
 const portrait: PreviewMedia = { width: 900, height: 1600 };
@@ -18,8 +18,7 @@ const viewports = [
 const mediaShapes = [landscape, portrait, extreme];
 
 function overlaps(p: Placement, x: number, y: number) {
-  const height = p.mediaHeight + PREVIEW_CHROME;
-  return x > p.left && x < p.left + p.width && y > p.top && y < p.top + height;
+  return x > p.left && x < p.left + p.width && y > p.top && y < p.top + p.height;
 }
 
 /** Walks the pointer over every viewport and media shape, collecting failures instead of asserting per step. */
@@ -58,6 +57,8 @@ describe("placePreview", () => {
     expect(p.left).toBe(118);
     expect(p.top).toBe(118);
     expect(p.width).toBe(300);
+    // The panel is the picture alone: 300 wide at 3:2.
+    expect(p.height).toBe(200);
     expect(p.visible).toBe(true);
   });
 
@@ -83,10 +84,9 @@ describe("placePreview", () => {
 
   it("keeps the whole panel inside the viewport", () => {
     const { failures } = scan(8, (p, _x, _y, w, h) => {
-      const height = p.mediaHeight + PREVIEW_CHROME;
       if (p.left < 0 || p.top < 0) return "negative origin";
       if (p.left + p.width > w) return "overflows right";
-      if (p.top + height > h) return "overflows bottom";
+      if (p.top + p.height > h) return "overflows bottom";
       return null;
     });
     expect(failures.slice(0, 5)).toEqual([]);
@@ -120,6 +120,8 @@ describe("placePreview", () => {
     });
     expect(p.visible).toBe(true);
     expect(overlaps(p, 180, 250)).toBe(false);
-    expect(p.mediaHeight).toBeLessThan(280);
+    expect(p.height).toBeLessThanOrEqual(280);
+    // The aspect ratio is kept, so a portrait stays a portrait rather than being cropped.
+    expect(p.width / p.height).toBeCloseTo(portrait.width / portrait.height, 1);
   });
 });
