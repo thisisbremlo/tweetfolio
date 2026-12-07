@@ -162,7 +162,19 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
       style={{ left, top, width, height }}
     >
       {media.type === "video" ? (
-        <Img src={media.poster ?? media.src} alt="" className="block h-full w-full object-cover" />
+        /* The clip runs in the preview, not its poster: a still frame of a motion piece is the
+         * one thing this hover was asked to show and cannot. Muted, like the wall's cards, so the
+         * browser lets it start on its own. */
+        <Video
+          src={media.src}
+          poster={media.poster ?? undefined}
+          muted
+          loop
+          playsInline
+          autoPlay
+          preload="metadata"
+          className="block h-full w-full object-cover"
+        />
       ) : tweet.items.length > 1 ? (
         <Carousel items={tweet.items} alt="" autoStart eager />
       ) : (
