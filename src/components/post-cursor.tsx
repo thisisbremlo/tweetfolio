@@ -9,10 +9,11 @@ import type { PostHint } from "@/hooks/use-post-hint";
  * nearest the pointer, with an overshoot on enter and a faster collapse on leave. The chip is
  * what wiggles while the pointer moves. Nothing here takes a click.
  *
- * The chip is the buttons' negative fill — the page's ink for the ground, the page's ground for
- * the letters — but a bare white pill disappears over a light picture, so it keeps a firm dark
- * keyline and a shadow: the fill carries it on dark backdrops, the keyline on light ones, and
- * anywhere in between at least one of the two is on the opposite side of the backdrop.
+ * The chip is liquid glass: the picture behind it is dimmed, blurred and saturated, and a smoked
+ * pane sits on top with a lit top edge and a soft shadow. No outline, and no colour of its own
+ * to fight the picture — the dimming is what keeps the white letters readable over everything
+ * from a white photo to a black one. (A straight difference blend was the first try, but its
+ * inverse of a mid-grey picture is that same grey, so the label vanished on half the wall.)
  */
 export function PostCursorHint({ hint }: { hint: PostHint }) {
   return (
@@ -25,7 +26,7 @@ export function PostCursorHint({ hint }: { hint: PostHint }) {
       <span className="post-hint absolute right-2.5 bottom-2.5">
         <span
           ref={hint.chipRef}
-          className="post-hint-chip block rounded-md bg-foreground px-2.5 py-1 text-xs font-bold whitespace-nowrap text-background ring-1 ring-black/60 shadow-[0_6px_18px_rgb(0_0_0/0.35)]"
+          className="post-hint-chip block rounded-md px-2.5 py-1 text-xs font-bold whitespace-nowrap"
         >
           Open X post
         </span>

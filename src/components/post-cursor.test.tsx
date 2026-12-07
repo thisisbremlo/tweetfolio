@@ -76,8 +76,7 @@ describe("PostCursorHint", () => {
     const { container } = render(<Harness />);
     expect(container.textContent).toContain("Open X post");
     const chip = follower(container).querySelector(".post-hint-chip");
-    expect(chip?.className).toContain("bg-foreground");
-    expect(chip?.className).toContain("ring-1");
+    expect(chip?.className).toContain("post-hint-chip");
     expect(follower(container).querySelector(".post-hint")).not.toBeNull();
   });
 
