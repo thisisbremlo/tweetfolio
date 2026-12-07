@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Img, Video } from "@/components/media";
 import { AdLabel } from "@/components/ad-label";
+import { PostCursorHint } from "@/components/post-cursor";
+import { usePostHint, type PostHint } from "@/hooks/use-post-hint";
 import { Fan } from "@/components/fan";
 import {
   BehanceIcon,
@@ -176,6 +178,7 @@ function Card({
   saved,
   onSave,
   trending,
+  hint,
 }: {
   t: Tweet;
   onOpen?: () => void;
@@ -185,6 +188,7 @@ function Card({
   saved: boolean;
   onSave: () => void;
   trending: boolean;
+  hint: PostHint;
 }) {
   // The shelf button sits on the card's own line of text, beside the author, so it never
   // covers the picture a reader came for.
@@ -219,7 +223,16 @@ function Card({
   if (t.degraded) {
     return (
       <div className="group relative mb-5 break-inside-avoid">
-        <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="block">
+        <a
+          href={t.url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={onOpen}
+          onPointerEnter={(event) => hint.show(event)}
+          onPointerMove={(event) => hint.show(event)}
+          onPointerLeave={hint.hide}
+          className="block"
+        >
           <div className="overflow-hidden rounded-2xl bg-card">
             <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 bg-muted px-4 text-center">
               <span className="text-[11px] uppercase tracking-wider">Preview unavailable</span>
@@ -251,7 +264,16 @@ function Card({
 
   return (
     <div className="group relative mb-5 break-inside-avoid">
-      <a href={t.url} target="_blank" rel="noreferrer" onClick={onOpen} className="block">
+      <a
+        href={t.url}
+        target="_blank"
+        rel="noreferrer"
+        onClick={onOpen}
+        onPointerEnter={(event) => hint.show(event)}
+        onPointerMove={(event) => hint.show(event)}
+        onPointerLeave={hint.hide}
+        className="block"
+      >
         <div className="overflow-hidden rounded-2xl bg-card">
           <div className="relative overflow-hidden bg-muted">
             {m ? (
@@ -1286,6 +1308,8 @@ function Index() {
   const [sponsorOpen, setSponsorOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
   const [preview, setPreview] = useState<{ tweet: Tweet; x: number; y: number } | null>(null);
+  /* One follower for the whole wall, fed by whichever post the pointer is on. */
+  const hint = usePostHint();
   const [shown, setShown] = useState(PAGE_SIZE);
 
   // The panel is fixed to client coordinates, so any scroll or resize would leave it
@@ -1511,6 +1535,7 @@ function Index() {
         saved={savedSet.has(t.id)}
         onSave={() => savePost(t.id)}
         trending={trending.has(t.id)}
+        hint={hint}
       />,
     );
     const s = sponsors[Math.floor(i / 9) % sponsors.length];
@@ -1898,6 +1923,8 @@ function Index() {
       ) : null}
 
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
+
+      <PostCursorHint hint={hint} />
 
       <SubmitOverlay
         open={submitOpen}
