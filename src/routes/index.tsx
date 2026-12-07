@@ -227,7 +227,10 @@ function ListPreview({
           <PreviewClip key={clipMedia.src} media={clipMedia} playing={shown && isVideo} />
         </div>
       ) : null}
-      {isVideo ? null : tweet.items.length > 1 ? (
+      {/* Pictures only exist while the pointer is on the row: a hidden carousel would keep turning
+       * its timer with nothing to show for it, and come back on a later picture. The clip is the one
+       * element kept alive, because reading it again is the cost this preview avoids. */}
+      {isVideo || !shown ? null : tweet.items.length > 1 ? (
         <Carousel items={tweet.items} alt="" autoStart eager />
       ) : (
         <Img src={media.src} alt="" className="block h-full w-full object-cover" />
