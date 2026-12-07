@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PostCursorHint } from "@/components/post-cursor";
 import { usePostHint } from "@/hooks/use-post-hint";
@@ -77,7 +77,29 @@ describe("PostCursorHint", () => {
     expect(container.textContent).toContain("Open X post");
     const chip = follower(container).querySelector(".post-hint-chip");
     expect(chip?.className).toContain("bg-foreground");
+    expect(chip?.className).toContain("ring-1");
     expect(follower(container).querySelector(".post-hint")).not.toBeNull();
+  });
+
+  it("wiggles while the pointer moves and comes to rest once it stops", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<Harness />);
+      const chip = follower(container).querySelector<HTMLElement>(".post-hint-chip")!;
+
+      pointer("pointerover", post(container), "mouse", 40, 60);
+      act(() => {
+        vi.advanceTimersByTime(48);
+      });
+      expect(chip.style.transform).toContain("rotate(");
+
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(chip.style.transform).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not take the pointer's clicks", () => {
