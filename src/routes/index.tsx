@@ -229,6 +229,31 @@ function ListPreview({
 }
 
 /**
+ * False for the first painted frame, true after: the one frame an opacity transition needs to
+ * exist. A fresh element cannot fade in from an opacity it never had, so whatever fades mounts
+ * transparent and is switched on one paint later; going inactive drops it at once, which is what
+ * lets the same element fade out again.
+ */
+function usePaintedIn(active: boolean) {
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    if (!active) {
+      setPainted(false);
+      return;
+    }
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setPainted(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      if (second) cancelAnimationFrame(second);
+    };
+  }, [active]);
+  return painted;
+}
+
+/**
  * The one clip element the list view keeps, for the pointer's preview and the phone's tap alike.
  *
  * A fresh <video> has nothing buffered, so it starts on the poster and reads the file from the
@@ -245,6 +270,7 @@ function ListClip({
   preview,
   peek,
   peekLink,
+  closing,
 }: {
   /** The pointer's post, kept after the pointer leaves the row so its clip survives. */
   preview: { tweet: Tweet; x: number; y: number; active: boolean } | null;
@@ -252,6 +278,8 @@ function ListClip({
   peek: Tweet | null;
   /** The link that peek drew, so the clip can be laid on the box it actually got. */
   peekLink: React.RefObject<HTMLAnchorElement | null>;
+  /** The peek is fading out; the clip fades with it. */
+  closing: boolean;
 }) {
   /* The clip that was last in play, kept after its row is left — that is the whole point. */
   const [kept, setKept] = useState<PreviewMedia | null>(null);
@@ -301,12 +329,11 @@ function ListClip({
     };
   }, [peek, peekLink]);
 
-  if (!kept) return null;
   /* The element needs a box even while it is hidden: it is the same element either way, and only
    * its corner of the screen changes between the two surfaces. */
   const box = peek
     ? peekBox
-    : preview
+    : preview && kept
       ? placePreview({
           x: preview.x,
           y: preview.y,
@@ -318,20 +345,28 @@ function ListClip({
   /* Only once the clip in hand is the one this post carries: on the frame a peek opens on a
    * different post, the new source is still a render behind, and the old box would show. */
   const shown =
+    kept !== null &&
     media?.type === "video" &&
     media.src === kept.src &&
     (peek ? peekBox !== null : Boolean(preview?.active && box?.visible));
+  /* The clip fades with the rest of the peek, and keeps playing while it goes; the poster is
+   * never involved, because this element is the same one throughout. */
+  const painted = usePaintedIn(shown && !closing);
 
+  if (!kept) return null;
+
+  /* Only the peek fades; the pointer's preview comes and goes as sharply as it always did, so
+   * moving along the rows does not leave a trail of half-lit clips. */
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed z-40 overflow-hidden rounded-xl"
+      className={`pointer-events-none fixed z-40 overflow-hidden rounded-xl ${peek ? PEEK_FADE : ""}`}
       style={{
         left: box?.left ?? 0,
         top: box?.top ?? 0,
         width: box?.width ?? 0,
         height: box?.height ?? 0,
-        visibility: shown ? "visible" : "hidden",
+        opacity: painted ? 1 : 0,
       }}
     >
       <PreviewClip media={kept} playing={shown} />
@@ -339,32 +374,50 @@ function ListClip({
   );
 }
 
+/** How long the peek takes to fade in and out. Must match the transition classes below. */
+const PEEK_FADE_MS = 300;
+/* One decelerating curve for the whole peek: it leaves fast and settles slowly, which reads as the
+ * panel arriving rather than appearing. Shared by the backdrop and the clip, so neither outruns
+ * the other. */
+const PEEK_FADE = "transition-opacity duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]";
+
 /**
  * The list row's first tap on a phone. It puts the row's media in the middle of the screen on
  * its own — one picture, the turning carousel or the clip — so the design can be looked at
  * before the row's link is followed; the media is that link, so the second tap opens the post.
  * A dimmed, blurred backdrop pushes the wall behind it out of focus, so the eye lands on the
  * design that was just opened; tapping it puts the peek away again.
+ *
+ * Both the backdrop and the visual fade, in and out: the wall behind appearing or vanishing in
+ * one frame read as a flicker rather than as a panel opening. The clip is the one part drawn
+ * elsewhere (ListClip), and fades itself over the same time.
  */
 function ListPeek({
   tweet,
   linkRef,
+  closing,
   onClose,
   onOpen,
 }: {
   tweet: Tweet;
   /** The link this peek draws; ListClip measures it so the one mounted clip lands on it. */
   linkRef: React.RefObject<HTMLAnchorElement | null>;
+  /** The reader has put it away; it stays in the tree until the fade is over. */
+  closing: boolean;
   onClose: () => void;
   onOpen: () => void;
 }) {
+  const shown = usePaintedIn(!closing);
+
   const media = tweet.media;
   if (!media) return null;
   const ratio = media.width > 0 && media.height > 0 ? media.width / media.height : 4 / 3;
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm"
+      className={`fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm ${PEEK_FADE} ${
+        shown ? "opacity-100" : "opacity-0"
+      } ${closing ? "pointer-events-none" : ""}`}
       onClick={onClose}
       role="presentation"
     >
@@ -1562,6 +1615,9 @@ function Index() {
   } | null>(null);
   /* A phone's first tap on a list row: the media on its own, centred, before any link. */
   const [peek, setPeek] = useState<Tweet | null>(null);
+  /* The peek is fading out: it stays in the tree, and in ListClip, until the fade is over. */
+  const [peekClosing, setPeekClosing] = useState(false);
+  const peekTimer = useRef<number | null>(null);
   /* The peek's link, measured by ListClip: the clip has to sit exactly where the link was drawn. */
   const peekLinkRef = useRef<HTMLAnchorElement>(null);
   /* The phone breakpoint, where a row's tap previews instead of leaving the page at once. */
@@ -1651,6 +1707,25 @@ function Index() {
   const noteClick = (t: Tweet, view?: View) => {
     track("post_click", { id: t.id, tag, cat, ...(view ? { view } : {}) });
     void recordPostClick({ data: { id: t.id } }).catch(() => {});
+  };
+
+  /* Opening clears a pending close, so a timer left over from the last peek cannot take the new
+   * one away. Closing only starts the fade; PEEK_FADE_MS later the peek leaves the tree. */
+  const showPeek = (t: Tweet) => {
+    if (peekTimer.current !== null) window.clearTimeout(peekTimer.current);
+    peekTimer.current = null;
+    setPeekClosing(false);
+    setPeek(t);
+  };
+
+  const hidePeek = () => {
+    setPeekClosing(true);
+    if (peekTimer.current !== null) window.clearTimeout(peekTimer.current);
+    peekTimer.current = window.setTimeout(() => {
+      peekTimer.current = null;
+      setPeek(null);
+      setPeekClosing(false);
+    }, PEEK_FADE_MS);
   };
 
   const toggleShelfView = () => {
@@ -2138,7 +2213,7 @@ function Index() {
                           // reports no click count and keeps going straight to the post.
                           if (compact && canPreview && event.detail > 0) {
                             event.preventDefault();
-                            setPeek(t);
+                            showPeek(t);
                             return;
                           }
                           noteClick(t, "list");
@@ -2220,13 +2295,14 @@ function Index() {
         <ListPeek
           tweet={peek}
           linkRef={peekLinkRef}
-          onClose={() => setPeek(null)}
+          closing={peekClosing}
+          onClose={hidePeek}
           onOpen={() => noteClick(peek, "list")}
         />
       ) : null}
 
       {/* Above the peek's own layer, which is transparent: the link underneath still takes the tap. */}
-      <ListClip preview={preview} peek={peek} peekLink={peekLinkRef} />
+      <ListClip preview={preview} peek={peek} peekLink={peekLinkRef} closing={peekClosing} />
 
       <PostCursorHint hint={hint} />
 

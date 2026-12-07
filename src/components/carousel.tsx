@@ -154,9 +154,15 @@ export function Carousel({
           /* Every picture is stacked in the same box and only its opacity changes. Moving the
            * one on show in and out of the flow mid-transition is what made a browser paint the
            * outgoing picture over the incoming one; the frame's aspect ratio already holds the
-           * height, so nothing needs to be in flow at all. */
-          className={`absolute inset-0 block h-full w-full object-cover transition-opacity duration-500 ${
-            position === active ? "opacity-100" : "opacity-0"
+           * height, so nothing needs to be in flow at all.
+           *
+           * The turn is a short dissolve, not a long one: the picture leaving is gone in a blink
+           * and the next settles in over a little longer. Equal halves would hold both at half
+           * strength in the middle, which reads as a smeared frame rather than a change. */
+          className={`absolute inset-0 block h-full w-full object-cover transition-opacity ${
+            position === active
+              ? "opacity-100 duration-200 ease-out"
+              : "opacity-0 duration-100 ease-in"
           }`}
         />
       ))}
