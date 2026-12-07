@@ -115,6 +115,12 @@ function AdminPage() {
   const [adding, setAdding] = useState<"category" | "tag" | null>(null);
   const [categoryDraft, setCategoryDraft] = useState("");
   const [tagDraft, setTagDraft] = useState("");
+  /* Told under the field when the name is already an option — otherwise reusing one looks like
+   * creating it, and the field would close before the mistake is visible. */
+  const [duplicate, setDuplicate] = useState<{
+    kind: "category" | "tag";
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     const failure = new URLSearchParams(window.location.search).get("error");
@@ -250,6 +256,7 @@ function AdminPage() {
   async function addOption(kind: "category" | "tag") {
     setBusy(kind);
     setError(null);
+    setDuplicate(null);
     try {
       const data = await send({
         action: "option",
@@ -258,6 +265,14 @@ function AdminPage() {
       });
       const options = (data["options"] as string[]) ?? [];
       const option = data["option"] as string;
+      if (data["created"] !== true) {
+        // The field stays open with the typed name, so it can be corrected or the name read.
+        setDuplicate({
+          kind,
+          message: `${kind === "category" ? "Category" : "Tag"} "${option}" already exists — pick it from the list instead.`,
+        });
+        return;
+      }
       if (kind === "category") {
         setCategories(options);
         setCategory(option);
@@ -332,7 +347,10 @@ function AdminPage() {
                     </label>
                     <button
                       type="button"
-                      onClick={() => setAdding(adding === "category" ? null : "category")}
+                      onClick={() => {
+                        setDuplicate(null);
+                        setAdding(adding === "category" ? null : "category");
+                      }}
                       disabled={busy !== null}
                       className={LINK}
                     >
@@ -370,10 +388,13 @@ function AdminPage() {
                     </svg>
                   </div>
                   {adding === "category" ? (
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
                       <input
                         value={categoryDraft}
-                        onChange={(event) => setCategoryDraft(event.target.value)}
+                        onChange={(event) => {
+                          setCategoryDraft(event.target.value);
+                          setDuplicate(null);
+                        }}
                         onKeyDown={(event) => {
                           if (event.key !== "Enter") return;
                           event.preventDefault();
@@ -382,7 +403,7 @@ function AdminPage() {
                         placeholder="New category"
                         aria-label="New category"
                         autoComplete="off"
-                        className={INPUT}
+                        className={`${INPUT} min-w-0 flex-1`}
                       />
                       <button
                         type="button"
@@ -392,6 +413,9 @@ function AdminPage() {
                       >
                         {busy === "category" ? "Adding…" : "Add"}
                       </button>
+                      {duplicate?.kind === "category" ? (
+                        <p className="w-full text-sm text-destructive">{duplicate.message}</p>
+                      ) : null}
                     </div>
                   ) : null}
                 </>
@@ -427,7 +451,10 @@ function AdminPage() {
                   <div className="mt-1.5 flex justify-end">
                     <button
                       type="button"
-                      onClick={() => setAdding(adding === "tag" ? null : "tag")}
+                      onClick={() => {
+                        setDuplicate(null);
+                        setAdding(adding === "tag" ? null : "tag");
+                      }}
                       disabled={busy !== null}
                       className={LINK}
                     >
@@ -435,10 +462,13 @@ function AdminPage() {
                     </button>
                   </div>
                   {adding === "tag" ? (
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
                       <input
                         value={tagDraft}
-                        onChange={(event) => setTagDraft(event.target.value)}
+                        onChange={(event) => {
+                          setTagDraft(event.target.value);
+                          setDuplicate(null);
+                        }}
                         onKeyDown={(event) => {
                           if (event.key !== "Enter") return;
                           event.preventDefault();
@@ -447,7 +477,7 @@ function AdminPage() {
                         placeholder="New tag"
                         aria-label="New tag"
                         autoComplete="off"
-                        className={INPUT}
+                        className={`${INPUT} min-w-0 flex-1`}
                       />
                       <button
                         type="button"
@@ -457,6 +487,9 @@ function AdminPage() {
                       >
                         {busy === "tag" ? "Adding…" : "Add"}
                       </button>
+                      {duplicate?.kind === "tag" ? (
+                        <p className="w-full text-sm text-destructive">{duplicate.message}</p>
+                      ) : null}
                     </div>
                   ) : null}
                 </fieldset>

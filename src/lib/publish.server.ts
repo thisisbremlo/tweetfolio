@@ -256,7 +256,7 @@ export function planOption(existing: string[], raw: string): { name: string; cre
 export async function addOption(
   kind: OptionKind,
   raw: string,
-): Promise<{ options: string[]; option: string }> {
+): Promise<{ options: string[]; option: string; created: boolean }> {
   const source = await dataSource();
   const property = kind === "category" ? source.category : source.tags;
   if (!property) {
@@ -272,7 +272,7 @@ export async function addOption(
     .map((option) => option.name)
     .filter((name): name is string => Boolean(name));
   const plan = planOption(options, raw);
-  if (!plan.created) return { options, option: plan.name };
+  if (!plan.created) return { options, option: plan.name, created: false };
   await notion(`/data_sources/${source.id}`, {
     method: "PATCH",
     body: JSON.stringify({
@@ -283,7 +283,7 @@ export async function addOption(
       },
     }),
   });
-  return { options: [...options, plan.name], option: plan.name };
+  return { options: [...options, plan.name], option: plan.name, created: true };
 }
 
 const cdnUrl = (path: string) => `${CDN}/${REPO}@${BRANCH}/${path}`;

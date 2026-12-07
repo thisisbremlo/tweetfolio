@@ -235,6 +235,7 @@ changing that line and nothing else.
 2. **Paste the post link, pick a category and tags.** The form offers only the options the data
    source has; its **+ new** buttons add a category or tag to the column itself (the complete option
    list is written back, so no existing option is lost), which is what lets the next publish use it.
+   A name that already exists, whatever the case, is reported instead of being added again.
    The server resolves the link, downloads every picture or clip, commits under
    `media/<author>/<post>/` and creates the row with the jsDelivr URLs in `Preview`. The title is the
    author's `@handle` (the post's words go into a content column when the database has one), the
