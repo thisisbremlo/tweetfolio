@@ -45,7 +45,7 @@ import {
   type Sort,
   type View,
 } from "@/lib/filters";
-import { placePreview } from "@/lib/preview";
+import { placePreview, type Placement } from "@/lib/preview";
 import type { PreviewMedia } from "@/lib/preview-record";
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import signatureArt from "@/assets/signature.svg?raw";
@@ -197,14 +197,9 @@ function ListPreview({
   active: boolean;
 }) {
   const media = tweet.media;
-  /* The clip outlives the pointer leaving the row: its element keeps the part of the file it has
-   * already read, so the next pass over the row has nothing to fetch. */
-  const [clip, setClip] = useState<PreviewMedia | null>(null);
-  useEffect(() => {
-    if (media?.type === "video") setClip((prev) => (prev?.src === media.src ? prev : media));
-  }, [media]);
-
-  if (!media) return null;
+  /* A clip is not drawn here: ListClip owns the one clip element this view keeps, so the pointer
+   * and a phone's tap share it instead of each reading the file from the top again. */
+  if (!media || media.type === "video") return null;
   const { left, top, width, height, visible } = placePreview({
     x,
     y,
@@ -212,9 +207,7 @@ function ListPreview({
     viewportHeight: window.innerHeight,
     media,
   });
-  const isVideo = media.type === "video";
   const shown = active && visible;
-  const clipMedia = isVideo ? media : clip;
 
   return (
     <div
@@ -222,19 +215,126 @@ function ListPreview({
       className="pointer-events-none fixed z-40 overflow-hidden rounded-xl"
       style={{ left, top, width, height, visibility: shown ? "visible" : "hidden" }}
     >
-      {clipMedia ? (
-        <div className="absolute inset-0" style={{ visibility: isVideo ? "visible" : "hidden" }}>
-          <PreviewClip key={clipMedia.src} media={clipMedia} playing={shown && isVideo} />
-        </div>
-      ) : null}
       {/* Pictures only exist while the pointer is on the row: a hidden carousel would keep turning
-       * its timer with nothing to show for it, and come back on a later picture. The clip is the one
-       * element kept alive, because reading it again is the cost this preview avoids. */}
-      {isVideo || !shown ? null : tweet.items.length > 1 ? (
-        <Carousel items={tweet.items} alt="" autoStart eager />
-      ) : (
-        <Img src={media.src} alt="" className="block h-full w-full object-cover" />
-      )}
+       * its timer with nothing to show for it, and come back on a later picture. */}
+      {shown ? (
+        tweet.items.length > 1 ? (
+          <Carousel items={tweet.items} alt="" autoStart eager />
+        ) : (
+          <Img src={media.src} alt="" className="block h-full w-full object-cover" />
+        )
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The one clip element the list view keeps, for the pointer's preview and the phone's tap alike.
+ *
+ * A fresh <video> has nothing buffered, so it starts on the poster and reads the file from the
+ * first byte: that is what made a second hover — and every peek, which built an element of its
+ * own — begin again. Both surfaces therefore draw this element, mounted for as long as the list
+ * view is, and only its box moves: beside the pointer on a desktop, centred on a phone's tap.
+ * Closing the peek leaves the element in place, paused and hidden, so the next tap plays from
+ * the bytes already in hand.
+ *
+ * Pictures are not kept this way: they are cheap to rebuild, and a mounted carousel would keep
+ * turning out of sight.
+ */
+function ListClip({
+  preview,
+  peek,
+  peekLink,
+}: {
+  /** The pointer's post, kept after the pointer leaves the row so its clip survives. */
+  preview: { tweet: Tweet; x: number; y: number; active: boolean } | null;
+  /** The row a phone has tapped. Takes precedence: the two never share a screen. */
+  peek: Tweet | null;
+  /** The link that peek drew, so the clip can be laid on the box it actually got. */
+  peekLink: React.RefObject<HTMLAnchorElement | null>;
+}) {
+  /* The clip that was last in play, kept after its row is left — that is the whole point. */
+  const [kept, setKept] = useState<PreviewMedia | null>(null);
+  /* The peek's own box, read off the element instead of worked out again here: its CSS centres the
+   * link and sizes it from the picture, and a second copy of that arithmetic would drift the day
+   * the markup changes — and would not follow a rotation. */
+  const [peekBox, setPeekBox] = useState<Placement | null>(null);
+  const media = (peek ?? preview?.tweet)?.media ?? null;
+  useEffect(() => {
+    if (media?.type !== "video") return;
+    setKept((prev) => (prev?.src === media.src ? prev : media));
+  }, [media]);
+
+  useEffect(() => {
+    const el = peekLink.current;
+    if (!peek || !el) {
+      setPeekBox(null);
+      return;
+    }
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      setPeekBox((prev) =>
+        prev &&
+        prev.left === rect.left &&
+        prev.top === rect.top &&
+        prev.width === rect.width &&
+        prev.height === rect.height
+          ? prev
+          : {
+              left: rect.left,
+              top: rect.top,
+              width: rect.width,
+              height: rect.height,
+              visible: true,
+            },
+      );
+    };
+    measure();
+    /* The link's own size catches a resize that squeezes it; the window catches the rest, because
+     * the peek centres whatever it draws, so a shorter viewport moves the box without resizing it. */
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [peek, peekLink]);
+
+  if (!kept) return null;
+  /* The element needs a box even while it is hidden: it is the same element either way, and only
+   * its corner of the screen changes between the two surfaces. */
+  const box = peek
+    ? peekBox
+    : preview
+      ? placePreview({
+          x: preview.x,
+          y: preview.y,
+          viewportWidth: window.innerWidth,
+          viewportHeight: window.innerHeight,
+          media: kept,
+        })
+      : null;
+  /* Only once the clip in hand is the one this post carries: on the frame a peek opens on a
+   * different post, the new source is still a render behind, and the old box would show. */
+  const shown =
+    media?.type === "video" &&
+    media.src === kept.src &&
+    (peek ? peekBox !== null : Boolean(preview?.active && box?.visible));
+
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none fixed z-40 overflow-hidden rounded-xl"
+      style={{
+        left: box?.left ?? 0,
+        top: box?.top ?? 0,
+        width: box?.width ?? 0,
+        height: box?.height ?? 0,
+        visibility: shown ? "visible" : "hidden",
+      }}
+    >
+      <PreviewClip media={kept} playing={shown} />
     </div>
   );
 }
@@ -243,14 +343,18 @@ function ListPreview({
  * The list row's first tap on a phone. It puts the row's media in the middle of the screen on
  * its own — one picture, the turning carousel or the clip — so the design can be looked at
  * before the row's link is followed; the media is that link, so the second tap opens the post.
- * Tapping anywhere else puts it away. No dimmed backdrop: the page stays readable behind it.
+ * A dimmed, blurred backdrop pushes the wall behind it out of focus, so the eye lands on the
+ * design that was just opened; tapping it puts the peek away again.
  */
 function ListPeek({
   tweet,
+  linkRef,
   onClose,
   onOpen,
 }: {
   tweet: Tweet;
+  /** The link this peek draws; ListClip measures it so the one mounted clip lands on it. */
+  linkRef: React.RefObject<HTMLAnchorElement | null>;
   onClose: () => void;
   onOpen: () => void;
 }) {
@@ -260,11 +364,12 @@ function ListPeek({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-6"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm"
       onClick={onClose}
       role="presentation"
     >
       <a
+        ref={linkRef}
         href={tweet.url}
         target="_blank"
         rel="noreferrer"
@@ -276,14 +381,9 @@ function ListPeek({
         style={{ width: `min(84vw, calc(70vh * ${ratio}))` }}
       >
         {media.type === "video" ? (
-          <Video
-            src={media.src}
-            poster={media.poster ?? undefined}
-            muted
-            loop
-            playsInline
-            autoPlay
-            preload="metadata"
+          /* Only the link's box: the clip itself is ListClip's, mounted once for the list view, so
+           * this peek neither reads the file again nor starts on the poster. */
+          <div
             className="block w-full"
             style={{ aspectRatio: `${media.width} / ${media.height}` }}
           />
@@ -1451,9 +1551,9 @@ function Index() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [sponsorOpen, setSponsorOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
-  /* The pointer's post preview. It outlives the pointer leaving the row — an inactive preview
-   * keeps its element, and with it the clip it has already read — and is cleared whenever the
-   * wall itself changes. */
+  /* The pointer's post preview. It outlives the pointer leaving the row, so the panel comes back
+   * where it was, and is cleared whenever the wall itself changes. The clip it may hold lives in
+   * ListClip, which keeps its own element. */
   const [preview, setPreview] = useState<{
     tweet: Tweet;
     x: number;
@@ -1462,6 +1562,8 @@ function Index() {
   } | null>(null);
   /* A phone's first tap on a list row: the media on its own, centred, before any link. */
   const [peek, setPeek] = useState<Tweet | null>(null);
+  /* The peek's link, measured by ListClip: the clip has to sit exactly where the link was drawn. */
+  const peekLinkRef = useRef<HTMLAnchorElement>(null);
   /* The phone breakpoint, where a row's tap previews instead of leaving the page at once. */
   const [compact, setCompact] = useState(false);
   /* One follower for the whole wall, fed by whichever post the pointer is on. */
@@ -2117,10 +2219,14 @@ function Index() {
       {peek ? (
         <ListPeek
           tweet={peek}
+          linkRef={peekLinkRef}
           onClose={() => setPeek(null)}
           onOpen={() => noteClick(peek, "list")}
         />
       ) : null}
+
+      {/* Above the peek's own layer, which is transparent: the link underneath still takes the tap. */}
+      <ListClip preview={preview} peek={peek} peekLink={peekLinkRef} />
 
       <PostCursorHint hint={hint} />
 
