@@ -17,6 +17,7 @@ import {
 import { LEGAL_PAGES } from "@/lib/legal";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
+import { cacheClip, cachedClip } from "@/lib/video-cache";
 import {
   ArrowUpRightIcon,
   GlobeIcon,
@@ -46,6 +47,7 @@ import {
   type View,
 } from "@/lib/filters";
 import { placePreview } from "@/lib/preview";
+import type { PreviewMedia } from "@/lib/preview-record";
 import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
 import signatureArt from "@/assets/signature.svg?raw";
 
@@ -134,6 +136,38 @@ function SponsorCard({ s }: { s: Sponsor }) {
 }
 
 /**
+ * The clip inside the list hover. Coming back to a row builds a fresh element, and a fresh
+ * element has no buffer: it re-reads the file and starts on the poster. The file is therefore
+ * read once per page into a blob (src/lib/video-cache) and every later element plays that, so
+ * the second pass over the same row starts at once.
+ *
+ * The source is chosen when the element appears, not when the download lands: swapping src under
+ * a running clip would restart it in the middle of the hover.
+ */
+function PreviewClip({ media }: { media: PreviewMedia }) {
+  const [cached] = useState(() => cachedClip(media.src));
+  useEffect(() => {
+    void cacheClip(media.src);
+  }, [media.src]);
+
+  return (
+    /* The clip runs in the preview, not its poster: a still frame of a motion piece is the one
+     * thing this hover was asked to show and cannot. Muted, like the wall's cards, so the browser
+     * lets it start on its own. */
+    <Video
+      src={cached ?? media.src}
+      poster={media.poster ?? undefined}
+      muted
+      loop
+      playsInline
+      autoPlay
+      preload="metadata"
+      className="block h-full w-full object-cover"
+    />
+  );
+}
+
+/**
  * The list view's pointer preview. It is fixed-positioned and tracks the cursor,
  * flipping to the other side of the pointer near the right or bottom edge, and
  * gets no pointer events so it can never sit between the reader and the row.
@@ -162,19 +196,7 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
       style={{ left, top, width, height }}
     >
       {media.type === "video" ? (
-        /* The clip runs in the preview, not its poster: a still frame of a motion piece is the
-         * one thing this hover was asked to show and cannot. Muted, like the wall's cards, so the
-         * browser lets it start on its own. */
-        <Video
-          src={media.src}
-          poster={media.poster ?? undefined}
-          muted
-          loop
-          playsInline
-          autoPlay
-          preload="metadata"
-          className="block h-full w-full object-cover"
-        />
+        <PreviewClip key={media.src} media={media} />
       ) : tweet.items.length > 1 ? (
         <Carousel items={tweet.items} alt="" autoStart eager />
       ) : (
@@ -277,6 +299,7 @@ function Card({
     />
   );
   const ref = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
   const m = t.media;
 
   // Muted autoplay while a clip is on screen: touch devices have no hover to start it.
@@ -355,17 +378,34 @@ function Card({
           <div className="relative overflow-hidden bg-muted">
             {m ? (
               m.type === "video" ? (
-                <Video
-                  ref={ref}
-                  src={m.src}
-                  poster={m.poster ?? undefined}
-                  muted
-                  loop
-                  playsInline
-                  preload="none"
-                  className="block w-full"
-                  style={{ aspectRatio: `${m.width} / ${m.height}` }}
-                />
+                /* The clip trades its poster for the first frame as soon as it can play, and on a
+                 * freshly loaded wall that swap reads as a flicker. The same still therefore sits
+                 * over the element and fades away once the clip is actually running, so the poster
+                 * stays put in the meantime whatever the browser paints underneath. */
+                <div className="relative">
+                  <Video
+                    ref={ref}
+                    src={m.src}
+                    poster={m.poster ?? undefined}
+                    muted
+                    loop
+                    playsInline
+                    preload="none"
+                    className="block w-full"
+                    style={{ aspectRatio: `${m.width} / ${m.height}` }}
+                    onPlaying={() => setPlaying(true)}
+                  />
+                  {m.poster ? (
+                    <img
+                      src={m.poster}
+                      alt=""
+                      aria-hidden
+                      className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${
+                        playing ? "opacity-0" : "opacity-100"
+                      }`}
+                    />
+                  ) : null}
+                </div>
               ) : t.items.length > 1 ? (
                 /* The frame is sized by the first picture and later ones fill it, so the wall keeps
                  * its rhythm instead of every slide changing the card's height. */
