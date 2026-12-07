@@ -172,6 +172,69 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
   );
 }
 
+/**
+ * The list row's first tap on a phone. It puts the row's media in the middle of the screen on
+ * its own — one picture, the turning carousel or the clip — so the design can be looked at
+ * before the row's link is followed; the media is that link, so the second tap opens the post.
+ * Tapping anywhere else puts it away. No dimmed backdrop: the page stays readable behind it.
+ */
+function ListPeek({
+  tweet,
+  onClose,
+  onOpen,
+}: {
+  tweet: Tweet;
+  onClose: () => void;
+  onOpen: () => void;
+}) {
+  const media = tweet.media;
+  if (!media) return null;
+  const ratio = media.width > 0 && media.height > 0 ? media.width / media.height : 4 / 3;
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center p-6"
+      onClick={onClose}
+      role="presentation"
+    >
+      <a
+        href={tweet.url}
+        target="_blank"
+        rel="noreferrer"
+        onClick={onOpen}
+        aria-label={
+          tweet.authorName ? `Open ${tweet.authorName}'s post on X` : "Open this post on X"
+        }
+        className="block max-h-full overflow-hidden rounded-xl"
+        style={{ width: `min(84vw, calc(70vh * ${ratio}))` }}
+      >
+        {media.type === "video" ? (
+          <Video
+            src={media.src}
+            poster={media.poster ?? undefined}
+            muted
+            loop
+            playsInline
+            autoPlay
+            preload="metadata"
+            className="block w-full"
+            style={{ aspectRatio: `${media.width} / ${media.height}` }}
+          />
+        ) : tweet.items.length > 1 ? (
+          <Carousel items={tweet.items} alt="" autoStart eager />
+        ) : (
+          <Img
+            src={media.src}
+            alt={tweet.text.slice(0, 80)}
+            className="block w-full"
+            style={{ aspectRatio: `${media.width} / ${media.height}` }}
+          />
+        )}
+      </a>
+    </div>
+  );
+}
+
 function Card({
   t,
   onOpen,
@@ -1310,9 +1373,24 @@ function Index() {
   const [sponsorOpen, setSponsorOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
   const [preview, setPreview] = useState<{ tweet: Tweet; x: number; y: number } | null>(null);
+  /* A phone's first tap on a list row: the media on its own, centred, before any link. */
+  const [peek, setPeek] = useState<Tweet | null>(null);
+  /* The phone breakpoint, where a row's tap previews instead of leaving the page at once. */
+  const [compact, setCompact] = useState(false);
   /* One follower for the whole wall, fed by whichever post the pointer is on. */
   const hint = usePostHint();
   const [shown, setShown] = useState(PAGE_SIZE);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 639px)");
+    const sync = () => {
+      setCompact(query.matches);
+      if (!query.matches) setPeek(null);
+    };
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   // The panel is fixed to client coordinates, so any scroll or resize would leave it
   // floating beside a pointer that is no longer over the row it describes.
@@ -1344,6 +1422,7 @@ function Index() {
   // already read of the old result should not decide how far the new one is paged.
   useEffect(() => {
     setPreview(null);
+    setPeek(null);
     setShown(PAGE_SIZE);
   }, [query, tag, cat, view, author, sort]);
 
@@ -1832,19 +1911,19 @@ function Index() {
                       key={t.id}
                       className="relative rounded-lg transition hover:bg-card/60"
                       onMouseEnter={
-                        canPreview
+                        canPreview && !compact
                           ? (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY })
                           : undefined
                       }
                       onMouseMove={
-                        canPreview
+                        canPreview && !compact
                           ? (e) =>
                               setPreview((prev) =>
                                 prev ? { ...prev, x: e.clientX, y: e.clientY } : prev,
                               )
                           : undefined
                       }
-                      onMouseLeave={canPreview ? () => setPreview(null) : undefined}
+                      onMouseLeave={canPreview && !compact ? () => setPreview(null) : undefined}
                     >
                       {/* The whole row is one link again. Nothing may sit inside that link, so
                           the author (a filter of its own) and the shelf button are lifted above
@@ -1854,7 +1933,17 @@ function Index() {
                         href={t.url}
                         target="_blank"
                         rel="noreferrer"
-                        onClick={() => noteClick(t, "list")}
+                        onClick={(event) => {
+                          // A thumb has no hover to preview with, so the first tap opens the media
+                          // and the tap after it follows the row's link. A keyboard's Enter
+                          // reports no click count and keeps going straight to the post.
+                          if (compact && canPreview && event.detail > 0) {
+                            event.preventDefault();
+                            setPeek(t);
+                            return;
+                          }
+                          noteClick(t, "list");
+                        }}
                         aria-label={
                           t.degraded || !t.authorName
                             ? "Open this post on X"
@@ -1925,6 +2014,14 @@ function Index() {
       ) : null}
 
       {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
+
+      {peek ? (
+        <ListPeek
+          tweet={peek}
+          onClose={() => setPeek(null)}
+          onOpen={() => noteClick(peek, "list")}
+        />
+      ) : null}
 
       <PostCursorHint hint={hint} />
 
