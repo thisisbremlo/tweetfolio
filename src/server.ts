@@ -46,33 +46,29 @@ function isH3SwallowedErrorBody(body: string): boolean {
 }
 
 /**
- * Agent discovery, per RFC 8288: the homepage's response says where the useful documents are, so
- * an automated reader does not have to guess them from the markup. Both targets are pages this
- * site really serves — its own fact sheet, and the sitemap — named with registered relation
- * types.
+ * Agent discovery, per RFC 8288: the homepage's answer names the one document that describes this
+ * site, so a machine reading the front page does not have to infer what it is from the markup.
  *
- * Only the homepage carries them: the same two links on every page would tell an agent nothing
- * it cannot already see, and the check that reads them only asks the front door.
+ * One link, to a page that really exists. The sitemap is not repeated here: robots.txt already
+ * points at it, and "describedby" is a claim about a description, which a list of URLs is not.
+ * The fact sheet is exactly that description — for a reader and, through its JSON-LD, for a
+ * machine.
+ *
+ * Only the homepage carries it: the same link on every page would say nothing new, and the agent
+ * looking for it only asks the front door.
  */
-const DISCOVERY_LINKS = [
-  `<${GROUNDING_PATH}>; rel="service-doc"; type="text/html"`,
-  '</sitemap.xml>; rel="describedby"; type="application/xml"',
-];
+const DISCOVERY_LINK = `<${GROUNDING_PATH}>; rel="describedby"; type="text/html"`;
 
 /**
- * The homepage's HTML answer, with the discovery links on it. Everything else is handed back as it
- * came: a new Response keeps the body streaming, and a copied Headers keeps the rest of the answer.
+ * The homepage's HTML answer, with the discovery link on it; anything else is handed back
+ * untouched. A response this app built has mutable headers, so the answer is amended in place
+ * rather than rebuilt around its body.
  */
 function withDiscoveryLinks(request: Request, response: Response): Response {
   if (new URL(request.url).pathname !== "/" || response.status !== 200) return response;
   if (!(response.headers.get("content-type") ?? "").includes("text/html")) return response;
-  const headers = new Headers(response.headers);
-  for (const link of DISCOVERY_LINKS) headers.append("link", link);
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  response.headers.append("link", DISCOVERY_LINK);
+  return response;
 }
 
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
