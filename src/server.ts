@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { GROUNDING_PATH } from "./lib/site-facts";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -44,6 +45,36 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/**
+ * Agent discovery, per RFC 8288: the homepage's response says where the useful documents are, so
+ * an automated reader does not have to guess them from the markup. Both targets are pages this
+ * site really serves — its own fact sheet, and the sitemap — named with registered relation
+ * types.
+ *
+ * Only the homepage carries them: the same two links on every page would tell an agent nothing
+ * it cannot already see, and the check that reads them only asks the front door.
+ */
+const DISCOVERY_LINKS = [
+  `<${GROUNDING_PATH}>; rel="service-doc"; type="text/html"`,
+  '</sitemap.xml>; rel="describedby"; type="application/xml"',
+];
+
+/**
+ * The homepage's HTML answer, with the discovery links on it. Everything else is handed back as it
+ * came: a new Response keeps the body streaming, and a copied Headers keeps the rest of the answer.
+ */
+function withDiscoveryLinks(request: Request, response: Response): Response {
+  if (new URL(request.url).pathname !== "/" || response.status !== 200) return response;
+  if (!(response.headers.get("content-type") ?? "").includes("text/html")) return response;
+  const headers = new Headers(response.headers);
+  for (const link of DISCOVERY_LINKS) headers.append("link", link);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
 // CompressionStream) or set content-encoding here or in a server route: the body gets encoded
 // twice and renders garbled.
@@ -52,7 +83,7 @@ export default {
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      return withDiscoveryLinks(request, await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
       return new Response(renderErrorPage(), {
