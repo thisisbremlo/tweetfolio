@@ -17,7 +17,6 @@ import {
 import { LEGAL_PAGES } from "@/lib/legal";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
-import { cacheClip, cachedClip } from "@/lib/video-cache";
 import {
   ArrowUpRightIcon,
   GlobeIcon,
@@ -136,31 +135,39 @@ function SponsorCard({ s }: { s: Sponsor }) {
 }
 
 /**
- * The clip inside the list hover. Coming back to a row builds a fresh element, and a fresh
- * element has no buffer: it re-reads the file and starts on the poster. The file is therefore
- * read once per page into a blob (src/lib/video-cache) and every later element plays that, so
- * the second pass over the same row starts at once.
+ * The clip the list hover plays. The element stays mounted for as long as the list view does, so a
+ * second pass over the row starts from what it has already read instead of fetching the file
+ * again — a fresh element has no buffer and would begin on the poster every time.
  *
- * The source is chosen when the element appears, not when the download lands: swapping src under
- * a running clip would restart it in the middle of the hover.
+ * Playback is driven rather than automatic: a preview that is put away pauses its clip, and the
+ * next appearance starts it over from the beginning.
  */
-function PreviewClip({ media }: { media: PreviewMedia }) {
-  const [cached] = useState(() => cachedClip(media.src));
+function PreviewClip({ media, playing }: { media: PreviewMedia; playing: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+
   useEffect(() => {
-    void cacheClip(media.src);
-  }, [media.src]);
+    const el = ref.current;
+    if (!el) return;
+    if (!playing) {
+      el.pause();
+      return;
+    }
+    // Each pass starts at the beginning, on the bytes already in hand.
+    el.currentTime = 0;
+    void el.play().catch(() => {});
+  }, [playing, media.src]);
 
   return (
     /* The clip runs in the preview, not its poster: a still frame of a motion piece is the one
      * thing this hover was asked to show and cannot. Muted, like the wall's cards, so the browser
      * lets it start on its own. */
     <Video
-      src={cached ?? media.src}
+      ref={ref}
+      src={media.src}
       poster={media.poster ?? undefined}
       muted
       loop
       playsInline
-      autoPlay
       preload="metadata"
       className="block h-full w-full object-cover"
     />
@@ -177,8 +184,26 @@ function PreviewClip({ media }: { media: PreviewMedia }) {
  * and progress lines as its card on the wall, so the hover is the grid view brought to the
  * row instead of a second, smaller picture.
  */
-function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
+function ListPreview({
+  tweet,
+  x,
+  y,
+  active,
+}: {
+  tweet: Tweet;
+  x: number;
+  y: number;
+  /** The pointer is on this row. An inactive preview stays put but is not drawn. */
+  active: boolean;
+}) {
   const media = tweet.media;
+  /* The clip outlives the pointer leaving the row: its element keeps the part of the file it has
+   * already read, so the next pass over the row has nothing to fetch. */
+  const [clip, setClip] = useState<PreviewMedia | null>(null);
+  useEffect(() => {
+    if (media?.type === "video") setClip((prev) => (prev?.src === media.src ? prev : media));
+  }, [media]);
+
   if (!media) return null;
   const { left, top, width, height, visible } = placePreview({
     x,
@@ -187,17 +212,22 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
     viewportHeight: window.innerHeight,
     media,
   });
-  if (!visible) return null;
+  const isVideo = media.type === "video";
+  const shown = active && visible;
+  const clipMedia = isVideo ? media : clip;
 
   return (
     <div
       aria-hidden
       className="pointer-events-none fixed z-40 overflow-hidden rounded-xl"
-      style={{ left, top, width, height }}
+      style={{ left, top, width, height, visibility: shown ? "visible" : "hidden" }}
     >
-      {media.type === "video" ? (
-        <PreviewClip key={media.src} media={media} />
-      ) : tweet.items.length > 1 ? (
+      {clipMedia ? (
+        <div className="absolute inset-0" style={{ visibility: isVideo ? "visible" : "hidden" }}>
+          <PreviewClip key={clipMedia.src} media={clipMedia} playing={shown && isVideo} />
+        </div>
+      ) : null}
+      {isVideo ? null : tweet.items.length > 1 ? (
         <Carousel items={tweet.items} alt="" autoStart eager />
       ) : (
         <Img src={media.src} alt="" className="block h-full w-full object-cover" />
@@ -1418,7 +1448,15 @@ function Index() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [sponsorOpen, setSponsorOpen] = useState(false);
   const [legalOpen, setLegalOpen] = useState(false);
-  const [preview, setPreview] = useState<{ tweet: Tweet; x: number; y: number } | null>(null);
+  /* The pointer's post preview. It outlives the pointer leaving the row — an inactive preview
+   * keeps its element, and with it the clip it has already read — and is cleared whenever the
+   * wall itself changes. */
+  const [preview, setPreview] = useState<{
+    tweet: Tweet;
+    x: number;
+    y: number;
+    active: boolean;
+  } | null>(null);
   /* A phone's first tap on a list row: the media on its own, centred, before any link. */
   const [peek, setPeek] = useState<Tweet | null>(null);
   /* The phone breakpoint, where a row's tap previews instead of leaving the page at once. */
@@ -1441,7 +1479,9 @@ function Index() {
   // The panel is fixed to client coordinates, so any scroll or resize would leave it
   // floating beside a pointer that is no longer over the row it describes.
   useEffect(() => {
-    const dismiss = () => setPreview(null);
+    /* Hidden rather than removed: the panel must not float beside a pointer that is no longer
+     * over the row, but the clip it holds should not have to be read again after a scroll. */
+    const dismiss = () => setPreview((prev) => (prev ? { ...prev, active: false } : prev));
     window.addEventListener("scroll", dismiss, { passive: true, capture: true });
     window.addEventListener("resize", dismiss);
     return () => {
@@ -1958,7 +1998,8 @@ function Index() {
                       className="relative rounded-lg transition hover:bg-card/60"
                       onMouseEnter={
                         canPreview && !compact
-                          ? (e) => setPreview({ tweet: t, x: e.clientX, y: e.clientY })
+                          ? (e) =>
+                              setPreview({ tweet: t, x: e.clientX, y: e.clientY, active: true })
                           : undefined
                       }
                       onMouseMove={
@@ -1969,7 +2010,14 @@ function Index() {
                               )
                           : undefined
                       }
-                      onMouseLeave={canPreview && !compact ? () => setPreview(null) : undefined}
+                      onMouseLeave={
+                        canPreview && !compact
+                          ? () =>
+                              setPreview((prev) =>
+                                prev?.tweet.id === t.id ? { ...prev, active: false } : prev,
+                              )
+                          : undefined
+                      }
                     >
                       {/* The whole row is one link again. Nothing may sit inside that link, so
                           the author (a filter of its own) and the shelf button are lifted above
@@ -2059,7 +2107,9 @@ function Index() {
         />
       ) : null}
 
-      {preview ? <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} /> : null}
+      {preview ? (
+        <ListPreview tweet={preview.tweet} x={preview.x} y={preview.y} active={preview.active} />
+      ) : null}
 
       {peek ? (
         <ListPeek
