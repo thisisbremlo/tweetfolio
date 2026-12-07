@@ -42,4 +42,10 @@ describe("the crawl files", () => {
     expect(txt).toContain("Allow: /");
     expect(txt.trimEnd().endsWith("Sitemap: https://example.test/sitemap.xml")).toBe(true);
   });
+
+  it("declares what it grants an AI crawler", () => {
+    expect(robotsTxt("https://example.test")).toContain(
+      "Content-Signal: ai-train=no, search=yes, ai-input=yes",
+    );
+  });
 });

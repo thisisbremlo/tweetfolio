@@ -37,25 +37,21 @@ export function sitemapXml(base: string): string {
   ].join("\n");
 }
 
-/** Everything on the site is public, so the rules are one allow — plus the line that tells a
- *  crawler where the sitemap is, which has to be an absolute address. */
+/** What the site grants an automated reader, in the Content Signals vocabulary
+ *  (contentsignals.org): a search index and an answer quoting the page are the point of a site
+ *  that writes a fact sheet for machines, while training a model on other people's posts is not
+ *  the publisher's to grant. */
+const CONTENT_SIGNAL = "Content-Signal: ai-train=no, search=yes, ai-input=yes";
+
+/** Everything on the site is public, so the rules are one allow for every crawler — which is what
+ *  `*` means: a named group would say the same words again — plus the line that tells a crawler
+ *  where the sitemap is, which has to be an absolute address. */
 export function robotsTxt(base: string): string {
   return [
     "# Every page is readable without an account, including the site facts.",
-    "User-agent: Googlebot",
-    "Allow: /",
-    "",
-    "User-agent: Bingbot",
-    "Allow: /",
-    "",
-    "User-agent: Twitterbot",
-    "Allow: /",
-    "",
-    "User-agent: facebookexternalhit",
-    "Allow: /",
-    "",
     "User-agent: *",
     "Allow: /",
+    CONTENT_SIGNAL,
     "",
     `Sitemap: ${origin(base)}/sitemap.xml`,
     "",
