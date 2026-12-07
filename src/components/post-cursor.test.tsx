@@ -72,10 +72,12 @@ describe("PostCursorHint", () => {
     expect(follower(container).style.transform).toBe("translate3d(300px, 400px, 0)");
   });
 
-  it("draws the label in the site's button clothes", () => {
+  it("draws the label in the site's button clothes, with its own pop and wiggle layers", () => {
     const { container } = render(<Harness />);
     expect(container.textContent).toContain("Open X post");
-    expect(follower(container).querySelector("span")?.className).toContain("bg-foreground");
+    const chip = follower(container).querySelector(".post-hint-chip");
+    expect(chip?.className).toContain("bg-foreground");
+    expect(follower(container).querySelector(".post-hint")).not.toBeNull();
   });
 
   it("does not take the pointer's clicks", () => {

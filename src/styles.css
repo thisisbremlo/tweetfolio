@@ -429,6 +429,63 @@ a[href]:is(:hover, :focus-visible) .link-ink {
 }
 
 /*
+ * The label that trails the pointer over a post. The follow itself is written onto the outer
+ * span's transform every frame; everything here happens inside it. The middle span pops in with
+ * an overshoot and collapses quickly on the way out, both growing out of its bottom-right corner
+ * — the corner nearest the pointer — so the label reads as pulled out of the cursor rather than
+ * faded in. The chip then wiggles on its own, a couple of pixels and a degree or two, so it feels
+ * alive while it waits to be clicked instead of pinned dead still to the cursor. Three layers,
+ * because each animates a different property: translate, then scale, then the wiggle's rotate.
+ */
+.post-hint {
+  opacity: 0;
+  transform: translateY(6px) scale(0.5) rotate(-8deg);
+  transform-origin: 100% 100%;
+  transition:
+    opacity 110ms ease-in,
+    transform 130ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+[data-visible="true"] .post-hint {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 130ms ease-out,
+    transform 300ms cubic-bezier(0.2, 1.7, 0.45, 1);
+}
+
+.post-hint-chip {
+  animation: post-hint-wiggle 0.9s ease-in-out infinite;
+}
+
+@keyframes post-hint-wiggle {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-2.2deg);
+  }
+  18% {
+    transform: translate(2.4px, -2.6px) rotate(2deg);
+  }
+  40% {
+    transform: translate(-2.2px, -0.8px) rotate(-1deg);
+  }
+  62% {
+    transform: translate(1.2px, 2.2px) rotate(2.8deg);
+  }
+  82% {
+    transform: translate(-1.2px, 0.6px) rotate(0.6deg);
+  }
+}
+
+/* The global rule below only shortens animations; a wiggle frozen mid-frame would leave the
+ * chip tilted for good, so this one is switched off outright. */
+@media (prefers-reduced-motion: reduce) {
+  .post-hint-chip {
+    animation: none;
+  }
+}
+
+/*
  * Reduced motion. The fan tilts, the cards lift and the pills fade; none of that is needed to
  * read the archive, so a reader whose system asks for less motion gets the still version.
  */
