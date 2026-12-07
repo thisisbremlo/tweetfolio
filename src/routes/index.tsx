@@ -164,7 +164,7 @@ function ListPreview({ tweet, x, y }: { tweet: Tweet; x: number; y: number }) {
       {media.type === "video" ? (
         <Img src={media.poster ?? media.src} alt="" className="block h-full w-full object-cover" />
       ) : tweet.items.length > 1 ? (
-        <Carousel items={tweet.items} alt="" />
+        <Carousel items={tweet.items} alt="" autoStart eager />
       ) : (
         <Img src={media.src} alt="" className="block h-full w-full object-cover" />
       )}

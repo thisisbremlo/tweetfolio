@@ -67,10 +67,20 @@ export function Carousel({
   items,
   alt,
   ms = CAROUSEL_MS,
+  autoStart = false,
+  eager = false,
 }: {
   items: PreviewMedia[];
   alt: string;
   ms?: number;
+  /**
+   * Turn without asking the observer. A panel that only exists while the pointer is on it is
+   * on screen by definition, and a fixed element that appears under the cursor can miss the
+   * observer's first callback — the hover preview has no wall to be off screen behind.
+   */
+  autoStart?: boolean;
+  /** Load every picture up front, so the next one is not fetched at its turn. */
+  eager?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [inView, setInView] = useState(false);
@@ -85,6 +95,10 @@ export function Carousel({
   }, [signature]);
 
   useEffect(() => {
+    if (autoStart) {
+      setInView(true);
+      return;
+    }
     const el = frameRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
       // No observer (an old browser, or a test that did not provide one): showing every picture in
@@ -100,7 +114,7 @@ export function Carousel({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [signature]);
+  }, [signature, autoStart]);
 
   /* Reduced motion belongs to the whole carousel, not just to the timer: a still picture whose bar
    * keeps filling claims a turn that is not happening. "Running" therefore covers both, and the
@@ -114,7 +128,7 @@ export function Carousel({
     return () => query.removeEventListener?.("change", sync);
   }, []);
 
-  const running = inView && count > 1 && !reduced;
+  const running = (autoStart || inView) && count > 1 && !reduced;
   useEffect(() => {
     if (!running) return;
     const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), ms);
@@ -135,10 +149,14 @@ export function Carousel({
           key={item.src}
           src={item.src}
           alt={position === 0 ? alt : ""}
-          loading={position === 0 ? "eager" : "lazy"}
+          loading={eager || position === 0 ? "eager" : "lazy"}
           data-active={position === active || undefined}
-          className={`block h-full w-full object-cover transition-opacity duration-500 ${
-            position === active ? "opacity-100" : "absolute inset-0 opacity-0"
+          /* Every picture is stacked in the same box and only its opacity changes. Moving the
+           * one on show in and out of the flow mid-transition is what made a browser paint the
+           * outgoing picture over the incoming one; the frame's aspect ratio already holds the
+           * height, so nothing needs to be in flow at all. */
+          className={`absolute inset-0 block h-full w-full object-cover transition-opacity duration-500 ${
+            position === active ? "opacity-100" : "opacity-0"
           }`}
         />
       ))}

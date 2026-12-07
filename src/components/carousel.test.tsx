@@ -132,6 +132,20 @@ describe("Carousel", () => {
     expect(container.innerHTML).not.toContain("animation");
   });
 
+  it("turns without waiting for the observer when it is told to start", () => {
+    const { container } = render(<Carousel items={four} alt="" autoStart />);
+    act(() => vi.advanceTimersByTime(CAROUSEL_MS));
+    expect(showing(container)).toBe(four[1]?.src);
+  });
+
+  it("loads every picture up front when it is asked to", () => {
+    const { container } = render(<Carousel items={four} alt="" eager />);
+    const loading = [...container.querySelectorAll("img")].map((img) =>
+      img.getAttribute("loading"),
+    );
+    expect(loading).toEqual(["eager", "eager", "eager", "eager"]);
+  });
+
   it("draws one progress line per picture", () => {
     const { container } = render(<Carousel items={four} alt="" />);
     act(() => latest().report(true));
