@@ -1,4 +1,5 @@
 import { SKILL_PATH } from "@/lib/agent-skills";
+import { EMBED_PATH, OEMBED_PATH } from "@/lib/embed";
 import { FEED_PATH } from "@/lib/feed";
 import { LEGAL_PAGES, LEGAL_UPDATED } from "@/lib/legal";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
@@ -67,6 +68,10 @@ export function llmsTxt(base: string): string {
     `- [Search](${url(SEARCH_PATH)}?q={query}): keyword search across the posts and the site's`,
     "  pages, answered in Markdown. The same request works as `QUERY` with the words in the body.",
     `- [Search API](${url(SEARCH_DOC_PATH)}): both methods, every status, the limits.`,
+    `- [Embed](${url(EMBED_PATH)}/{post id}): one card as a page of its own, with no application`,
+    "  script — what another site puts in an iframe.",
+    `- [oEmbed](${url(OEMBED_PATH)}?url={card address}): the same card as oEmbed JSON: the`,
+    "  iframe, its size and the author. The original X link works here too.",
     /* The craft as the fact sheet states it: the first skill is the building, the rest are the
      * finding of it. A reader that opens only this file still learns what the publisher does. */
     `- [Site facts](${url(GROUNDING_PATH)}): who publishes the site — a UX/UI designer who builds`,
@@ -86,8 +91,9 @@ export function llmsTxt(base: string): string {
     "",
     "## What it is not",
     "",
-    "No account and no live timeline, and no API beyond the search endpoint. Posts stay on X:",
-    "every card links to the original status. The feed lists the newest of them by date.",
+    "No account and no live timeline. Two machine interfaces: the search endpoint and oEmbed.",
+    "Posts stay on X: every card links to the original status. The feed lists the newest of them",
+    "by date.",
     "",
   ].join("\n");
 }
