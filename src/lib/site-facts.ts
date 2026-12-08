@@ -38,8 +38,8 @@ export const PUBLISHED_LABEL = "9 December 2026";
 
 /** The date a person last read these facts against the site. Moves only after a review, never
  *  through a build or a deploy. */
-export const FACTS_REVIEWED = "2026-12-06";
-export const FACTS_REVIEWED_LABEL = "6 December 2026";
+export const FACTS_REVIEWED = "2026-12-08";
+export const FACTS_REVIEWED_LABEL = "8 December 2026";
 
 export type Fact = { label: string; value: string; href?: string };
 
@@ -55,6 +55,9 @@ export const CORE_FACTS: Fact[] = [
     value: `${SITE_AUTHOR} — ${SITE_PUBLISHER_ROLE}`,
     href: SITE_PUBLISHER_URL,
   },
+  /* What the job title leaves out, in his own words: the sites themselves, and the work of being
+   * found by an engine — search and answer alike. */
+  { label: "Craft", value: "Websites in Framer, and the work of being found: SEO and GEO" },
   { label: "Published", value: PUBLISHED_LABEL },
   { label: "Language", value: "English" },
   { label: "Price", value: "Free to read, with no account and no sign-up" },
