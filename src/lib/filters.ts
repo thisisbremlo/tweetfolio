@@ -25,7 +25,8 @@ export type Search = {
   sort?: Sort;
 };
 
-const MAX_QUERY_LENGTH = 120;
+/** How much of a query is read at all. Long enough for a paragraph, short enough to rank. */
+export const MAX_QUERY_LENGTH = 120;
 
 export function readString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";

@@ -81,6 +81,9 @@ const MAX_PAGES = 3;
 /** A body larger than this is not a query. Generous for a paragraph, far short of an upload. */
 export const MAX_QUERY_BODY = 8 * 1024;
 
+/** A minute's allowance for one address. Each search is cheap; a loop is not. */
+export const SEARCH_LIMIT = 30;
+
 const DAY = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",

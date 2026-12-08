@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { attachBindings } from "@/lib/bindings.server";
-import { SEARCH_LIMIT, withinSearchLimit } from "@/lib/search.server";
+import { withinSearchLimit } from "@/lib/search.server";
+import { SEARCH_LIMIT } from "@/lib/site-search";
 
 /** The part of a KV namespace the limiter uses. */
 const store = (initial: Record<string, string> = {}) => {

@@ -1,7 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { MAX_QUERY_LENGTH } from "@/lib/filters";
 import { SITE_AUTHOR, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { SEARCH_DOC_DESCRIPTION, SEARCH_DOC_PATH, SEARCH_PATH } from "@/lib/site-search";
+import {
+  MAX_QUERY_BODY,
+  SEARCH_DOC_DESCRIPTION,
+  SEARCH_DOC_PATH,
+  SEARCH_LIMIT,
+  SEARCH_PATH,
+} from "@/lib/site-search";
+
+/* The manual states the limits the server enforces, read from the same constants, so a changed
+ * allowance cannot leave the page promising an old one. */
+const BODY_LIMIT_KIB = MAX_QUERY_BODY / 1024;
 
 /* The page's own copy of the site's link style: a document, not a card, so there is no parent to
  * hover and the .link-ink rule does not apply. */
@@ -83,7 +94,8 @@ export function SearchApiPage() {
           <Code>{`GET ${SITE_URL}${SEARCH_PATH}?q=motion%20design`}</Code>
           <p className="mt-3 leading-relaxed">
             The words go in <span className="text-foreground">q</span>. Spaces and punctuation are
-            fine; the query is capped at 120 characters, which is more than a ranking needs.
+            fine; the query is capped at {MAX_QUERY_LENGTH} characters, which is more than a ranking
+            needs.
           </p>
         </section>
 
@@ -105,7 +117,7 @@ Content-Type: application/json
           <p className="mt-3 leading-relaxed">
             A JSON body without a <span className="text-foreground">q</span> string is no query, and
             is answered with the same <span className="text-foreground">400</span> an empty GET
-            gets. A body over 8 KiB is refused unread.
+            gets. A body over {BODY_LIMIT_KIB} KiB is refused unread.
           </p>
         </section>
 
@@ -142,9 +154,11 @@ _The archive was last read 8 Dec 2026, 17:50 UTC._`}</Code>
             <Row term="400">
               No query. The body names the form to use; nothing was searched and nothing was read.
             </Row>
-            <Row term="413">The body was larger than 8 KiB. Send the words, not a document.</Row>
+            <Row term="413">
+              The body was larger than {BODY_LIMIT_KIB} KiB. Send the words, not a document.
+            </Row>
             <Row term="429">
-              More than 30 searches from one address in a minute.{" "}
+              More than {SEARCH_LIMIT} searches from one address in a minute.{" "}
               <span className="text-foreground">Retry-After</span> says how long.
             </Row>
             <Row term="500">

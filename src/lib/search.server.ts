@@ -1,5 +1,5 @@
 import { archiveStore } from "./archive-cache.server";
-import { answerSearch, searchBusy } from "./site-search";
+import { answerSearch, SEARCH_LIMIT, searchBusy } from "./site-search";
 import { fetchTweets } from "./tweets.server";
 
 /**
@@ -10,8 +10,8 @@ import { fetchTweets } from "./tweets.server";
  * request: the site already has its posts in hand.
  */
 
-/** A minute's allowance for one address. Each search is cheap; a loop is not. */
-export const SEARCH_LIMIT = 30;
+/* The allowance itself is in `site-search`, beside the answer it limits, so the manual can state
+ * the same number the server enforces. */
 const WINDOW_SECONDS = 60;
 
 /**
