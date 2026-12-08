@@ -308,7 +308,7 @@ export async function fetchTweets(): Promise<TweetsResult> {
   // no store at all, and this instance's copy is the only one there is.
   if (cached && epoch !== null && cached.epoch !== epoch) cached = null;
   if (cached && (epoch === null || cached.epoch === epoch)) {
-    if (now - cached.at < ARCHIVE_TTL_MS) return cached.result;
+    if (now - cached.at < ARCHIVE_TTL_MS) return dated(cached.result, cached.at);
   }
 
   // A cold instance starts here. The copy the last refresh stored in KV is good enough to
@@ -316,7 +316,7 @@ export async function fetchTweets(): Promise<TweetsResult> {
   const stored = await readStoredArchive(epoch);
   if (stored) {
     if (!cached || stored.at > cached.at) cached = stored;
-    if (now - stored.at < ARCHIVE_TTL_MS) return stored.result;
+    if (now - stored.at < ARCHIVE_TTL_MS) return dated(stored.result, stored.at);
     // Stale-while-revalidate: answer from the copy, replace it behind the response. A copy
     // this old is not just waiting for a refresh, so it is announced in the page.
     revalidate();
@@ -327,7 +327,7 @@ export async function fetchTweets(): Promise<TweetsResult> {
 
   if (cached) {
     revalidate();
-    return cached.result;
+    return dated(cached.result, cached.at);
   }
 
   const fresh = await refresh(epoch);
@@ -338,7 +338,16 @@ export async function fetchTweets(): Promise<TweetsResult> {
   if (fresh.error && fallback) {
     return { ...fallback.result, stale: true, asOf: new Date(fallback.at).toISOString() };
   }
-  return fresh;
+  return dated(fresh, now);
+}
+
+/**
+ * The same archive, saying when it was read. Every answer carries the time of the copy it is
+ * serving — a fresh one included — because "as of when" is a fact an engine cannot recover from
+ * the cards, and one only a stale page used to state was a fact the site kept to itself.
+ */
+function dated(result: TweetsResult, at: number): TweetsResult {
+  return result.asOf ? result : { ...result, asOf: new Date(at).toISOString() };
 }
 
 /** Cached copy for tests and diagnostics; a stale read says how old it is. */

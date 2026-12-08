@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { asMarkdown } from "@/lib/markdown-response";
+import { asMarkdown, withAcceptVary } from "@/lib/markdown-response";
 
 const page = (status: number, heading: string, line: string) =>
   new Response(
@@ -46,6 +46,28 @@ describe("asMarkdown", () => {
     expect(answer.status).toBe(200);
     expect(answer.headers.get("x-markdown-tokens")).toBe(String(Math.ceil(text.length / 4)));
     expect(bodyOnly(text)).toBe("# tweetfolio\n\nPosts from the people who build the web\n");
+  });
+
+  it("gives the same bytes a tag, and answers 304 to a reader that has them", async () => {
+    const request = (headers: Record<string, string>) =>
+      new Request("https://tweetfolio.test/", { headers });
+    const first = await asMarkdown(home(), request({ accept: "text/markdown" }));
+    const etag = first.headers.get("etag");
+
+    expect(etag).toMatch(/^W\/"/);
+    const again = await asMarkdown(
+      home(),
+      request({ accept: "text/markdown", "if-none-match": etag! }),
+    );
+    expect(again.status).toBe(304);
+    expect(again.headers.get("etag")).toBe(etag);
+    expect(await again.text()).toBe("");
+  });
+
+  it("says the HTML answer was negotiated as well", () => {
+    expect(withAcceptVary(home()).headers.get("vary")).toBe("Accept");
+    const encoding = new Response("x", { headers: { vary: "Accept-Encoding" } });
+    expect(withAcceptVary(encoding).headers.get("vary")).toBe("Accept-Encoding, Accept");
   });
 
   it("tells the agent where the search is, before the page's own text", async () => {

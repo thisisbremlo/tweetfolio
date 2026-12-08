@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { SITE_AUTHOR, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { SEARCH_DOC_PATH, SEARCH_PATH } from "@/lib/site-search";
 import {
   CORE_FACTS,
   FACTS_REVIEWED,
@@ -212,8 +213,13 @@ export function GroundingPage() {
                 article that listed everything except how to ask would be the wrong kind of quiet. */}
             <p>
               An agent can search the archive instead of walking it:{" "}
-              <span className="text-foreground">/.well-known/search?q=</span> answers the matching
-              posts and the pages of the site as Markdown.
+              <span className="text-foreground">{`${SEARCH_PATH}?q=`}</span> answers the matching
+              posts and the pages of the site as Markdown. How to call it — both methods, every
+              status, the limits — is on the{" "}
+              <a href={SEARCH_DOC_PATH} className={LINK}>
+                search API page
+              </a>
+              .
             </p>
             <p>
               Corrections, submissions and sponsorship all go to one inbox:{" "}

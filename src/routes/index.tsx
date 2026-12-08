@@ -28,7 +28,7 @@ import {
 } from "@/components/icons";
 import { recordPostClick } from "@/lib/tweets.functions";
 import { tweetsQuery } from "@/lib/tweets.queries";
-import type { Tweet } from "@/lib/tweets.server";
+import type { Tweet, TweetsResult } from "@/lib/tweets.server";
 import { track } from "@/lib/analytics";
 import {
   cleanAuthor,
@@ -63,9 +63,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-export const Route = createFileRoute("/")({
-  validateSearch: (raw: Record<string, unknown>): Search => parseSearch(raw),
-  head: () => ({
+/** The page's head, built from the archive it shows so the freshness is the copy's own. */
+function headFor(archive: TweetsResult | undefined) {
+  return {
     meta: [
       { title: `${SITE_NAME} — a hand-picked archive of beautiful design posts` },
       { name: "description", content: SITE_DESCRIPTION },
@@ -81,7 +81,32 @@ export const Route = createFileRoute("/")({
       { name: "author", content: SITE_AUTHOR },
     ],
     links: [{ rel: "canonical", href: `${SITE_URL}/` }],
-  }),
+    /* The archive's own freshness, in the document rather than only in a header nobody reads:
+       an answer engine that quotes a card should be able to say how current the wall was. The
+       date is the copy's read time, not the visit's — a page that has not refreshed says so. */
+    scripts: [
+      {
+        type: "application/ld+json" as const,
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: `${SITE_NAME} — the archive`,
+          url: `${SITE_URL}/`,
+          description: SITE_DESCRIPTION,
+          inLanguage: "en",
+          ...(archive?.asOf ? { dateModified: archive.asOf } : {}),
+        }),
+      },
+    ],
+  };
+}
+
+export const Route = createFileRoute("/")({
+  validateSearch: (raw: Record<string, unknown>): Search => parseSearch(raw),
+  head: ({ loaderData }) =>
+    /* The loader hands the head the archive itself; the route's head context is not generic, so
+     * the type is stated here rather than inferred from it. */
+    headFor(loaderData as TweetsResult | undefined),
   loader: ({ context }) => context.queryClient.ensureQueryData(tweetsQuery),
   component: Index,
   errorComponent: () => (
@@ -93,6 +118,21 @@ export const Route = createFileRoute("/")({
 function fmt(d: string | null) {
   if (!d) return "";
   return new Date(d).toLocaleDateString("en-US", { month: "short", day: "2-digit" });
+}
+
+/** When the saved copy was read, in the reader's terms: the notice says how stale "last saved" is. */
+function savedAt(value: string | undefined) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${date.toLocaleString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+  })} UTC`;
 }
 
 function SponsorRow({ s }: { s: Sponsor }) {
@@ -488,6 +528,10 @@ function Card({
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const m = t.media;
+  /* The card's address on the page and in the Markdown: a search answer links here, and the
+   * browser needs a real id to actually scroll to it. Both come from the post's own id, so a
+   * new entry has its anchor the moment it is in the archive. */
+  const anchor = `post-${t.id}`;
 
   // Muted autoplay while a clip is on screen: touch devices have no hover to start it.
   useEffect(() => {
@@ -509,7 +553,9 @@ function Card({
 
   if (t.degraded) {
     return (
-      <div className="group relative mb-5 break-inside-avoid">
+      /* The Markdown anchor a search result links to: the card is what the site has of a post,
+       * so that is where an answer sends the reader instead of to X. */
+      <div id={anchor} data-anchor={anchor} className="group relative mb-5 break-inside-avoid">
         <a
           href={t.url}
           target="_blank"
@@ -550,7 +596,7 @@ function Card({
   }
 
   return (
-    <div className="group relative mb-5 break-inside-avoid">
+    <div id={anchor} data-anchor={anchor} className="group relative mb-5 break-inside-avoid">
       <a
         href={t.url}
         target="_blank"
@@ -1866,6 +1912,33 @@ function Index() {
     : orderPosts(filtered, sort, trending);
 
   const visible = list.slice(0, shown);
+
+  /* A search answer links to `/?q=…#post-<id>`, and the wall draws one page at a time, so the
+   * card can be further down than anything on screen. The page is widened to it and the jump
+   * waits until it exists; `jumped` keeps an ordinary re-render from pulling the reader back. */
+  const [target, setTarget] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : window.location.hash.slice(1) || null,
+  );
+  const jumped = useRef<string | null>(null);
+  useEffect(() => {
+    const read = () => setTarget(window.location.hash.slice(1) || null);
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  useEffect(() => {
+    if (!target || jumped.current === target) return;
+    const at = list.findIndex((t) => `post-${t.id}` === target);
+    if (at < 0) return;
+    if (at >= shown) {
+      setShown(at + 1);
+      return;
+    }
+    const card = document.getElementById(target);
+    if (!card) return;
+    jumped.current = target;
+    card.scrollIntoView({ block: "start" });
+  }, [target, list, shown]);
+
   const gridItems: React.ReactNode[] = [];
   visible.forEach((t, i) => {
     gridItems.push(
@@ -2125,7 +2198,8 @@ function Index() {
 
             {data.stale ? (
               <p className="mt-4 text-xs">
-                Showing the last saved copy — Notion isn’t answering right now.
+                Showing the last saved copy{savedAt(data.asOf) ? ` from ${savedAt(data.asOf)}` : ""}
+                — Notion isn’t answering right now.
               </p>
             ) : null}
 
@@ -2194,6 +2268,7 @@ function Index() {
                   return (
                     <li
                       key={t.id}
+                      id={`post-${t.id}`}
                       className="relative rounded-lg transition hover:bg-card/60"
                       onMouseEnter={
                         canPreview && !compact

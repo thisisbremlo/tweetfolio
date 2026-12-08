@@ -1,5 +1,8 @@
+import { SKILL_PATH } from "@/lib/agent-skills";
 import { LEGAL_PAGES, LEGAL_UPDATED } from "@/lib/legal";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import { FACTS_REVIEWED, GROUNDING_PATH } from "@/lib/site-facts";
+import { SEARCH_DOC_PATH, SEARCH_PATH } from "@/lib/site-search";
 
 /*
  * The two files a crawler reads before it reads the site. Both are served from the address the
@@ -11,7 +14,7 @@ import { FACTS_REVIEWED, GROUNDING_PATH } from "@/lib/site-facts";
 /** Every address a reader can land on: the archive, then every page the legal sheet links to.
  *  Filters, searches and views are these pages with a query string, so they are not listed
  *  separately. */
-export const SITEMAP_PATHS = ["/", ...LEGAL_PAGES.map((page) => page.path)];
+export const SITEMAP_PATHS = ["/", ...LEGAL_PAGES.map((page) => page.path), SEARCH_DOC_PATH];
 
 const escape = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -32,7 +35,52 @@ export function sitemapXml(base: string): string {
       const lastmod = page.path === GROUNDING_PATH ? FACTS_REVIEWED : LEGAL_UPDATED;
       return `  <url><loc>${url(page.path)}</loc><lastmod>${lastmod}</lastmod></url>`;
     }),
+    /* The endpoint's manual is a page like any other, but it is not a legal one: it carries no
+       review date, because it changes with the endpoint rather than with a reading of it. */
+    `  <url><loc>${url(SEARCH_DOC_PATH)}</loc></url>`,
     "</urlset>",
+    "",
+  ].join("\n");
+}
+
+/**
+ * The site in one file, for the tools that read `llms.txt` before they read anything else. It is
+ * the same map the skill file draws — archive, search, facts, sitemap, what is not offered — in
+ * the flat shape the convention asks for. Every address in it is one the site really answers.
+ */
+export function llmsTxt(base: string): string {
+  const url = (path: string) => `${origin(base)}${path}`;
+  return [
+    `# ${SITE_NAME}`,
+    "",
+    `> ${SITE_DESCRIPTION}`,
+    "",
+    `${url("/")} is a curated archive: every card is a post published on X by someone else, kept`,
+    "with its picture or clip, its author and its date. One designer chooses what joins it, so it is",
+    "a selection rather than a feed.",
+    "",
+    "## Reading it",
+    "",
+    `- [The archive](${url("/")}): every card. Filters live in the query string: \`q\`, \`cat\`,`,
+    "  `tag`, `author`, `sort`, `view`.",
+    `- [Search](${url(SEARCH_PATH)}?q={query}): keyword search across the posts and the site's`,
+    "  pages, answered in Markdown. The same request works as `QUERY` with the words in the body.",
+    `- [Search API](${url(SEARCH_DOC_PATH)}): both methods, every status, the limits.`,
+    `- [Site facts](${url(GROUNDING_PATH)}): who publishes the site, what it is, what it is not.`,
+    `- [Skill](${url(SKILL_PATH)}): how an agent should read this site.`,
+    `- [Sitemap](${url("/sitemap.xml")}).`,
+    `- [robots.txt](${url("/robots.txt")}): Content Signals — search and AI input are welcome,`,
+    "  training a model on the archive is not.",
+    "",
+    "## Reading a page as Markdown",
+    "",
+    "Send `Accept: text/markdown` to any page and it answers as Markdown, with `x-markdown-tokens`",
+    "and an `ETag`; send the tag back as `If-None-Match` for a `304` when nothing changed.",
+    "",
+    "## What it is not",
+    "",
+    "No account, no live feed, and no API beyond the search endpoint. Posts stay on X: every card",
+    "links to the original status.",
     "",
   ].join("\n");
 }

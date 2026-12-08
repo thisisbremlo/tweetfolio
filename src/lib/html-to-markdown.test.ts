@@ -61,6 +61,12 @@ describe("htmlToMarkdown", () => {
     expect(htmlToMarkdown('<p><a href="/half">Half a link')).toBe("[Half a link](/half)\n");
   });
 
+  it("gives a card the anchor a search result links to", () => {
+    expect(htmlToMarkdown('<div data-anchor="post-1"><p>Card</p></div>')).toBe(
+      '<a id="post-1"></a>\n\nCard\n',
+    );
+  });
+
   it("leaves no runs of blank lines or stray spaces", () => {
     expect(htmlToMarkdown("<div>  <p>one</p>  </div><div></div><div><p>two</p></div>")).toBe(
       "one\n\ntwo\n",

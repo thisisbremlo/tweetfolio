@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SITEMAP_PATHS, robotsTxt, sitemapXml } from "@/lib/crawl";
+import { SITEMAP_PATHS, llmsTxt, robotsTxt, sitemapXml } from "@/lib/crawl";
 import { LEGAL_PAGES, LEGAL_UPDATED } from "@/lib/legal";
 import { FACTS_REVIEWED, GROUNDING_PATH } from "@/lib/site-facts";
 
@@ -11,6 +11,7 @@ describe("the crawl files", () => {
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
     expect(xml).toContain("<loc>https://example.test/</loc>");
     expect(xml).toContain(`<loc>https://example.test${GROUNDING_PATH}</loc>`);
+    expect(xml).toContain("<loc>https://example.test/search-api</loc>");
     expect([...xml.matchAll(/<loc>/g)]).toHaveLength(SITEMAP_PATHS.length);
   });
 
@@ -47,5 +48,19 @@ describe("the crawl files", () => {
     expect(robotsTxt("https://example.test")).toContain(
       "Content-Signal: ai-train=no, search=yes, ai-input=yes",
     );
+  });
+
+  it("maps the site in one file, at the host the reader arrived at", () => {
+    const txt = llmsTxt("https://example.test/");
+
+    expect(txt.startsWith("# tweetfolio\n")).toBe(true);
+    expect(txt).toContain("https://example.test/.well-known/search?q={query}");
+    expect(txt).toContain("https://example.test/grounding");
+    expect(txt).toContain("https://example.test/search-api");
+    expect(txt).toContain("https://example.test/.well-known/agent-skills/tweetfolio/SKILL.md");
+    expect(txt).toContain("https://example.test/sitemap.xml");
+    expect(txt).toContain("Content Signals");
+    /* A trailing slash on the host must not double up in every address below it. */
+    expect(txt).not.toContain("example.test//");
   });
 });

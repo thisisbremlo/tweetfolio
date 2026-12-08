@@ -3,10 +3,10 @@ import "./lib/error-capture";
 import { prefersMarkdown } from "./lib/accept";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { asMarkdown } from "./lib/markdown-response";
+import { asMarkdown, withAcceptVary } from "./lib/markdown-response";
 import { answerSiteSearch } from "./lib/search.server";
 import { GROUNDING_PATH } from "./lib/site-facts";
-import { SEARCH_PATH } from "./lib/site-search";
+import { SEARCH_PATH, searchOptions } from "./lib/site-search";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -96,14 +96,17 @@ export default {
      * should come in the form the request asked for like every other one. */
     const markdown = request.method === "GET" && prefersMarkdown(request.headers.get("accept"));
     /* A search sent as `QUERY` carries its words in the body. The router's handler map knows only
-     * the standard methods, so this one is answered here, before it can be refused. */
-    const search = request.method === "QUERY" && new URL(request.url).pathname === SEARCH_PATH;
+     * the standard methods, so this one is answered here, before it can be refused — and so is the
+     * preflight a browser-based tool sends ahead of it. */
+    const searchPath = new URL(request.url).pathname === SEARCH_PATH;
+    const search = request.method === "QUERY" && searchPath;
     try {
       if (search) return await answerSiteSearch(request);
+      if (searchPath && request.method === "OPTIONS") return searchOptions();
       const handler = await getServerEntry();
       const response = await handler.fetch(markdown ? asHtmlRequest(request) : request, env, ctx);
       const answer = withDiscoveryLinks(request, await normalizeCatastrophicSsrResponse(response));
-      return markdown ? await asMarkdown(answer) : answer;
+      return markdown ? await asMarkdown(answer, request) : withAcceptVary(answer);
     } catch (error) {
       console.error(error);
       const page = new Response(renderErrorPage(), {

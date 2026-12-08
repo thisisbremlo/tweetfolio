@@ -32,18 +32,23 @@ the original status. One designer curates the archive, so it is a selection rath
 ## Reading a page
 
 - Send \`Accept: text/markdown\` to get the page as Markdown instead of HTML; the answer carries
-  \`x-markdown-tokens\`, the convention's estimate at four characters to a token.
+  \`x-markdown-tokens\`, the convention's estimate at four characters to a token, and an
+  \`ETag\` — send it back as \`If-None-Match\` and an unchanged page answers \`304\`.
 - \`/\` is the archive. Filters live in the query string: \`q\`, \`cat\`, \`tag\`, \`author\`,
   \`sort\` (\`curated\`, \`newest\`, \`oldest\`, \`author-az\`, \`author-za\`, \`featured\`,
   \`trending\`) and \`view\` (\`list\` or \`grid\`).
 - This file is \`${SKILL_PATH}\`; the index that lists it is
   \`/.well-known/agent-skills/index.json\`.
-- \`/sitemap.xml\` lists every page a reader can land on.
+- \`/sitemap.xml\` lists every page a reader can land on, and \`/llms.txt\` is the same map in
+  one flat file for a reader that starts there.
 - \`/.well-known/search?q=<words>\` searches the archive and the site's pages by keyword and
   answers Markdown: one line per post, with the matched words, the author, the date, the category
-  and the tags. One request instead of reading the wall.
+  and the tags. One request instead of reading the wall. Each result links to the post's card in
+  the archive (\`/?q=<the same words>#post-<id>\`), and the card links to the original status on X.
 - \`QUERY /.well-known/search\` asks the same thing in the body: plain text, or
   \`{"q": "<words>"}\` with \`Content-Type: application/json\`. Same answer, same statuses.
+- \`/search-api\` is the endpoint's manual: both methods, every status, its headers and limits.
+  The answer ends with the time the archive was read, so its age is part of the citation.
 
 ## Facts to quote
 

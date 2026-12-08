@@ -1,3 +1,4 @@
+import { conditional, weakEtag } from "./http-cache";
 import { htmlToMarkdown } from "./html-to-markdown";
 import { agentFrontMatter } from "./site-search";
 
@@ -10,8 +11,11 @@ import { agentFrontMatter } from "./site-search";
  *
  * Front-matter first: an agent that read a page as markdown was told what the search endpoint is
  * in an HTML head it never receives, so the same four entries travel with the text.
+ *
+ * The tag travels with the text for the same reason the tokens do: a second read of an unchanged
+ * page costs one request instead of one response.
  */
-export async function asMarkdown(response: Response): Promise<Response> {
+export async function asMarkdown(response: Response, request?: Request): Promise<Response> {
   if (response.status !== 200 && response.status !== 404 && response.status !== 500)
     return response;
   if (!(response.headers.get("content-type") ?? "").includes("text/html")) return response;
@@ -20,11 +24,38 @@ export async function asMarkdown(response: Response): Promise<Response> {
   headers.set("content-type", "text/markdown; charset=utf-8");
   headers.delete("content-length");
   headers.set("x-markdown-tokens", String(Math.ceil(markdown.length / 4)));
-  const vary = headers.get("vary");
-  headers.set("vary", vary && !/accept/i.test(vary) ? `${vary}, Accept` : "Accept");
-  return new Response(markdown, {
+  headers.set("etag", weakEtag(markdown));
+  headers.set("vary", withAccept(headers.get("vary")));
+  const answer = new Response(markdown, {
     status: response.status,
     statusText: response.statusText,
     headers,
   });
+  return request ? conditional(answer, request) : answer;
+}
+
+/**
+ * The HTML answer, saying that it was negotiated. Without this line only the Markdown answer
+ * carries `Vary: Accept`, and a cache in front is free to hand HTML to the reader that asked for
+ * text — or the other way round. Merged rather than replaced: a page may vary on more than this.
+ */
+export function withAcceptVary(response: Response): Response {
+  const vary = response.headers.get("vary");
+  const merged = withAccept(vary);
+  if (merged === vary) return response;
+  response.headers.set("vary", merged);
+  return response;
+}
+
+/**
+ * The header with `Accept` in it, as a token rather than a prefix: `Accept-Encoding` is a different
+ * thing and must not be mistaken for it.
+ */
+function withAccept(vary: string | null): string {
+  const tokens = (vary ?? "")
+    .split(",")
+    .map((token) => token.trim())
+    .filter(Boolean);
+  if (tokens.some((token) => token.toLowerCase() === "accept")) return vary ?? "";
+  return [...tokens, "Accept"].join(", ");
 }

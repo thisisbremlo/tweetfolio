@@ -98,6 +98,13 @@ function join(left: string, right: string): string {
  */
 const SKIP = /data-markdown="skip"|class="[^"]*\bsr-only\b/i;
 
+/**
+ * A card's address in the Markdown, which has no elements to hang an id on otherwise. The page
+ * marks the few places a link may jump to, so the converter is not inventing anchors for every
+ * element that happens to carry an id.
+ */
+const ANCHOR = /\sdata-anchor\s*=\s*(?:"([^"]*)"|'([^']*)')/i;
+
 const attribute = (tag: string, name: string): string => {
   const match = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(tag);
   return decode(match?.[2] ?? match?.[3] ?? "");
@@ -141,6 +148,10 @@ export function htmlToMarkdown(html: string): string {
     if (!closing && !selfClosing && SKIP.test(token)) {
       skipped = { name, depth: 1 };
       continue;
+    }
+    if (!closing) {
+      const anchor = ANCHOR.exec(token);
+      if (anchor) append(`\n\n<a id="${decode(anchor[1] ?? anchor[2] ?? "")}"></a>\n\n`);
     }
 
     const heading = /^h([1-6])$/.exec(name);

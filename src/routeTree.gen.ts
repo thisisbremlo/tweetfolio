@@ -14,8 +14,10 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CopyrightRouteImport } from './routes/copyright'
 import { Route as GroundingRouteImport } from './routes/grounding'
 import { Route as LegalRouteImport } from './routes/legal'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SearchApiRouteImport } from './routes/search-api'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SubmitDotapiRouteImport } from './routes/submit[.]api'
 import { Route as TakedownRouteImport } from './routes/takedown'
@@ -51,6 +53,11 @@ const LegalRoute = LegalRouteImport.update({
   path: '/legal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -59,6 +66,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   id: '/robots.txt',
   path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchApiRoute = SearchApiRouteImport.update({
+  id: '/search-api',
+  path: '/search-api',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -120,8 +132,10 @@ export interface FileRoutesByFullPath {
   '/copyright': typeof CopyrightRoute
   '/grounding': typeof GroundingRoute
   '/legal': typeof LegalRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/search-api': typeof SearchApiRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit.api': typeof SubmitDotapiRoute
   '/takedown': typeof TakedownRoute
@@ -138,8 +152,10 @@ export interface FileRoutesByTo {
   '/copyright': typeof CopyrightRoute
   '/grounding': typeof GroundingRoute
   '/legal': typeof LegalRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/search-api': typeof SearchApiRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit.api': typeof SubmitDotapiRoute
   '/takedown': typeof TakedownRoute
@@ -157,8 +173,10 @@ export interface FileRoutesById {
   '/copyright': typeof CopyrightRoute
   '/grounding': typeof GroundingRoute
   '/legal': typeof LegalRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/search-api': typeof SearchApiRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/submit.api': typeof SubmitDotapiRoute
   '/takedown': typeof TakedownRoute
@@ -177,8 +195,10 @@ export interface FileRouteTypes {
     | '/copyright'
     | '/grounding'
     | '/legal'
+    | '/llms.txt'
     | '/privacy'
     | '/robots.txt'
+    | '/search-api'
     | '/sitemap.xml'
     | '/submit.api'
     | '/takedown'
@@ -195,8 +215,10 @@ export interface FileRouteTypes {
     | '/copyright'
     | '/grounding'
     | '/legal'
+    | '/llms.txt'
     | '/privacy'
     | '/robots.txt'
+    | '/search-api'
     | '/sitemap.xml'
     | '/submit.api'
     | '/takedown'
@@ -213,8 +235,10 @@ export interface FileRouteTypes {
     | '/copyright'
     | '/grounding'
     | '/legal'
+    | '/llms.txt'
     | '/privacy'
     | '/robots.txt'
+    | '/search-api'
     | '/sitemap.xml'
     | '/submit.api'
     | '/takedown'
@@ -232,8 +256,10 @@ export interface RootRouteChildren {
   CopyrightRoute: typeof CopyrightRoute
   GroundingRoute: typeof GroundingRoute
   LegalRoute: typeof LegalRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   PrivacyRoute: typeof PrivacyRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SearchApiRoute: typeof SearchApiRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SubmitDotapiRoute: typeof SubmitDotapiRoute
   TakedownRoute: typeof TakedownRoute
@@ -280,6 +306,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LegalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -292,6 +325,13 @@ declare module '@tanstack/react-router' {
       path: '/robots.txt'
       fullPath: '/robots.txt'
       preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search-api': {
+      id: '/search-api'
+      path: '/search-api'
+      fullPath: '/search-api'
+      preLoaderRoute: typeof SearchApiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -378,8 +418,10 @@ const rootRouteChildren: RootRouteChildren = {
   CopyrightRoute: CopyrightRoute,
   GroundingRoute: GroundingRoute,
   LegalRoute: LegalRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   PrivacyRoute: PrivacyRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  SearchApiRoute: SearchApiRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SubmitDotapiRoute: SubmitDotapiRoute,
   TakedownRoute: TakedownRoute,
