@@ -3,7 +3,7 @@ import "./lib/error-capture";
 import { prefersMarkdown } from "./lib/accept";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { htmlToMarkdown } from "./lib/html-to-markdown";
+import { asMarkdown } from "./lib/markdown-response";
 import { GROUNDING_PATH } from "./lib/site-facts";
 
 type ServerEntry = {
@@ -83,31 +83,6 @@ function asHtmlRequest(request: Request): Request {
   /* Built from its parts rather than copied from the original: a Request cloned across the dev
    * server's own Request class throws on the first read. Only ever used for GET. */
   return new Request(request.url, { method: request.method, headers, signal: request.signal });
-}
-
-/**
- * The page as Markdown, for the reader that asked for it. A page that is missing or broken is
- * converted too, with its own status: an agent that followed a dead link or hit a failed render
- * should read the same 404 or 500 a browser sees instead of falling back to parsing HTML. `Vary` keeps a cache from handing the
- * markdown to a browser, and the token count is the estimate the convention carries — four
- * characters to a token — so an agent can budget before it reads.
- */
-async function asMarkdown(response: Response): Promise<Response> {
-  if (response.status !== 200 && response.status !== 404 && response.status !== 500)
-    return response;
-  if (!(response.headers.get("content-type") ?? "").includes("text/html")) return response;
-  const markdown = htmlToMarkdown(await response.text());
-  const headers = new Headers(response.headers);
-  headers.set("content-type", "text/markdown; charset=utf-8");
-  headers.delete("content-length");
-  headers.set("x-markdown-tokens", String(Math.ceil(markdown.length / 4)));
-  const vary = headers.get("vary");
-  headers.set("vary", vary && !/accept/i.test(vary) ? `${vary}, Accept` : "Accept");
-  return new Response(markdown, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
 }
 
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
