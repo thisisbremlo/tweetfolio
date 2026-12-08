@@ -6,7 +6,7 @@ import { AuthorLabel } from "@/components/author-label";
 afterEach(cleanup);
 
 describe("the author label", () => {
-  it("shows the name and keeps the handle in the same line", () => {
+  it("shows the name and keeps the handle in the same cell", () => {
     const { container } = render(<AuthorLabel name="Ada Lovelace" handle="ada" />);
     const box = container.firstElementChild as HTMLElement;
 
@@ -15,8 +15,19 @@ describe("the author label", () => {
      * handle is not clipped to a short name. */
     expect(box.className).toContain("grid");
     expect(box.lastElementChild?.className).toContain("col-start-1");
-    expect(box.lastElementChild?.className).toContain("row-start-1");
     expect(box.lastElementChild?.className).not.toContain("absolute");
+  });
+
+  it("puts the handle on its own line below the name on a phone", () => {
+    const { container } = render(<AuthorLabel name="Ada" handle="ada" />);
+    const handle = container.querySelector("[aria-hidden='true']") as HTMLElement;
+
+    // Two rows on a phone, one row with the swap from the small breakpoint up.
+    expect(handle.className).toContain("row-start-2");
+    expect(handle.className).toContain("sm:row-start-1");
+    expect(handle.className).toContain("text-muted-foreground");
+    expect(handle.className).not.toContain(" opacity-0");
+    expect(handle.className).toContain("sm:opacity-0");
   });
 
   it("leaves the handle out of a screen reader's reading", () => {
@@ -30,8 +41,9 @@ describe("the author label", () => {
     const [name, handle] = [...container.querySelectorAll("span > span")] as HTMLElement[];
 
     for (const layer of [name, handle]) {
-      expect(layer?.className).toContain("group-hover/author:");
-      expect(layer?.className).toContain("group-focus-visible/author:");
+      // The swap belongs to the pointer and to the keyboard, not to a phone that cannot hover.
+      expect(layer?.className).toContain("sm:group-hover/author:");
+      expect(layer?.className).toContain("sm:group-focus-visible/author:");
       expect(layer?.className).toContain("motion-reduce:transition-none");
       /* The movement is the `translate` property in Tailwind v4, so that is what has to be
        * transitioned; `transform` would leave the slide to jump. */
