@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Img, Video } from "@/components/media";
+import { AuthorLabel } from "@/components/author-label";
 import { AdLabel } from "@/components/ad-label";
 import { PostCursorHint } from "@/components/post-cursor";
 import { usePostHint, type PostHint } from "@/hooks/use-post-hint";
@@ -614,9 +615,9 @@ function Card({
               type="button"
               onClick={() => onAuthor(t.authorHandle)}
               title={`Only posts by ${t.authorName}`}
-              className="min-w-0 flex-1 truncate text-left text-lg text-foreground link-ink"
+              className="group/author min-w-0 flex-1 text-left text-lg text-foreground link-ink"
             >
-              {t.authorName}
+              <AuthorLabel name={t.authorName} handle={t.authorHandle} />
             </button>
           ) : (
             <span className="min-w-0 flex-1" />
@@ -700,9 +701,9 @@ function Card({
               type="button"
               onClick={() => onAuthor(t.authorHandle)}
               title={`Only posts by ${t.authorName}`}
-              className="block max-w-full truncate text-left text-lg text-foreground link-ink"
+              className="group/author block max-w-full text-left text-lg text-foreground link-ink"
             >
-              {t.authorName}
+              <AuthorLabel name={t.authorName} handle={t.authorHandle} />
             </button>
           ) : null}
           {snippet?.length ? (
@@ -2604,9 +2605,9 @@ function Index() {
                             type="button"
                             onClick={() => setAuthor(t.authorHandle)}
                             title={`Only posts by ${t.authorName}`}
-                            className="pointer-events-auto max-w-[45%] shrink-0 truncate text-left text-[17px] text-foreground link-ink"
+                            className="group/author pointer-events-auto max-w-[45%] shrink-0 text-left text-[17px] text-foreground link-ink"
                           >
-                            {t.authorName}
+                            <AuthorLabel name={t.authorName} handle={t.authorHandle} />
                           </button>
                         )}
                         <span className="min-w-0 flex-1 truncate text-[17px] text-muted-foreground">

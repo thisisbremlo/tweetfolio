@@ -1,0 +1,41 @@
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { AuthorLabel } from "@/components/author-label";
+
+afterEach(cleanup);
+
+describe("the author label", () => {
+  it("shows the name and keeps the handle in the same line", () => {
+    const { container } = render(<AuthorLabel name="Ada Lovelace" handle="ada" />);
+    const box = container.firstElementChild as HTMLElement;
+
+    expect(box.textContent).toBe("Ada Lovelace@ada");
+    // The handle is the second layer, drawn over the name rather than below it.
+    expect(box.lastElementChild?.className).toContain("absolute");
+  });
+
+  it("leaves the handle out of a screen reader's reading", () => {
+    const { container } = render(<AuthorLabel name="Ada Lovelace" handle="ada" />);
+
+    expect(container.querySelector("[aria-hidden='true']")?.textContent).toBe("@ada");
+  });
+
+  it("swaps on hover and on keyboard focus, and not with reduced motion", () => {
+    const { container } = render(<AuthorLabel name="Ada Lovelace" handle="ada" />);
+    const [name, handle] = [...container.querySelectorAll("span > span")] as HTMLElement[];
+
+    for (const layer of [name, handle]) {
+      expect(layer?.className).toContain("group-hover/author:");
+      expect(layer?.className).toContain("group-focus-visible/author:");
+      expect(layer?.className).toContain("motion-reduce:transition-none");
+    }
+  });
+
+  it("renders a name alone when the post has no handle", () => {
+    const { container } = render(<AuthorLabel name="Ada Lovelace" handle="" />);
+
+    expect(container.textContent).toBe("Ada Lovelace");
+    expect(container.querySelector("[aria-hidden='true']")).toBeNull();
+  });
+});
