@@ -13,6 +13,7 @@ import {
 import { legalHead, legalPage } from "@/lib/legal";
 import { SITE_NAME } from "@/lib/seo";
 import { SUBMISSION_RETENTION_DAYS } from "@/lib/submission";
+import { SUBMISSION_TOKEN_DAYS } from "@/lib/submission-status";
 
 const PAGE = legalPage("/privacy");
 
@@ -145,8 +146,15 @@ function PrivacyPage() {
           shelf leaves your device. Clearing your browser's site data removes it.
         </p>
         <p>
-          This storage is strictly necessary to provide the shelf you asked for, so it needs no
-          consent under § 25(2) TDDDG. Nothing else is stored on your device.
+          The site also keeps one more small value in local storage, under the key{" "}
+          <span className="text-foreground">tweetfolio.last-visit</span>: the ids of the posts that
+          were on the wall when you last visited, so it can mark what is new since then. It holds no
+          name, no address and no link to you, and clearing your browser's site data removes it as
+          well.
+        </p>
+        <p>
+          This storage is strictly necessary to provide the shelf and the new-post mark you asked
+          for, so it needs no consent under § 25(2) TDDDG. Nothing else is stored on your device.
         </p>
       </LegalSection>
 
@@ -173,6 +181,12 @@ function PrivacyPage() {
           No account and no email address are required to submit, and the archive publishes a
           suggestion only after the curator has chosen it by hand. Mail you send to the inbox is
           kept separately, because an email is a conversation rather than a form entry.
+        </p>
+        <p>
+          When a link goes through, the site keeps it for {SUBMISSION_TOKEN_DAYS} days in its cache
+          under a random token, and hands you the address that token makes. That page tells you
+          whether the post reached the archive. The token is the only key to the entry: no list of
+          submissions exists, and nobody can search it.
         </p>
         <Sub title="Provider">
           <p>
@@ -330,6 +344,10 @@ function PrivacyPage() {
           <li>
             <span className="text-foreground">Submission entries</span> —{" "}
             {SUBMISSION_RETENTION_DAYS} days at the submission service, then deleted.
+          </li>
+          <li>
+            <span className="text-foreground">Submission status links</span> —{" "}
+            {SUBMISSION_TOKEN_DAYS} days in the site's cache, then deleted.
           </li>
           <li>
             <span className="text-foreground">The publisher's session cookie</span> — seven days, or

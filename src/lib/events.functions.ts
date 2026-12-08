@@ -10,6 +10,8 @@ const eventSchema = z.object({
     /* The die, and which post it landed on: a clear signal that a post is worth a second look. */
     "roll",
     "post_click",
+    /* A card was taken away as embed code: the archive is being quoted somewhere else. */
+    "embed_copy",
     "sponsor_click",
     /* The sponsor sheet: opened, mail client asked for, address copied. The last two are the
        pair the sheet exists for, so they are worth counting separately. */

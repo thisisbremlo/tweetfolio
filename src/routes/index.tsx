@@ -21,6 +21,7 @@ import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/
 import {
   ArrowUpRightIcon,
   DiceIcon,
+  EmbedIcon,
   GlobeIcon,
   GridIcon,
   HeartIcon,
@@ -28,6 +29,7 @@ import {
   SearchIcon,
   SortIcon,
 } from "@/components/icons";
+import { embedSnippet } from "@/lib/embed";
 import { FEED_PATH } from "@/lib/feed";
 import { readVisit, sinceLabel, unseen, writeVisit } from "@/lib/last-visit";
 import { recordPostClick } from "@/lib/tweets.functions";
@@ -547,6 +549,9 @@ function Card({
       onSave={onSave}
     />
   );
+  /* The embed sits beside the shelf on the caption row: one small action more, and the picture
+     keeps the room. */
+  const embed = <EmbedButton id={t.id} />;
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const m = t.media;
@@ -723,6 +728,7 @@ function Card({
           ) : null}
         </div>
         {trending ? <TrendingTag /> : null}
+        {embed}
         {save}
       </div>
     </div>
@@ -815,6 +821,53 @@ function TrendingTag() {
   );
 }
 
+/**
+ * Copies the iframe that shows this card on another page. The snippet names the published host,
+ * not the one the reader is on, so a card copied from a preview still belongs on the live site.
+ */
+function EmbedButton({ id, className = "" }: { id: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  const copy = async (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(embedSnippet(SITE_URL, id));
+      setCopied(true);
+      track("embed_copy", { id });
+      if (timer.current !== null) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // No clipboard permission: nothing was copied and nothing claims to be.
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      title="Copy the embed code"
+      aria-label={copied ? "Embed code copied" : "Copy the embed code for this post"}
+      className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition ${
+        copied ? "text-foreground" : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
+      } ${className}`}
+    >
+      <EmbedIcon size={17} />
+      <span aria-live="polite" className="sr-only">
+        {copied ? "Embed code copied" : ""}
+      </span>
+    </button>
+  );
+}
+
 /** Puts a post on the reader's shelf, or takes it off. Lives in this browser only. */
 function SaveButton({
   saved,
@@ -890,15 +943,17 @@ const mailtoFor = (link: string) =>
  * answer to trust blind, and no retry that could deliver a submission twice: whatever the server
  * learned is what the reader is told.
  */
-async function postSubmission(link: string): Promise<void> {
+async function postSubmission(link: string): Promise<{ status?: string }> {
   const response = await fetch("/submit.api", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ link: link.trim() }),
   });
-  if (response.ok) return;
-  const payload = (await response.json().catch(() => ({}))) as { error?: string };
-  throw new Error(payload.error ?? `The submission did not go through (${response.status}).`);
+  const payload = (await response.json().catch(() => ({}))) as { error?: string; status?: string };
+  if (!response.ok) {
+    throw new Error(payload.error ?? `The submission did not go through (${response.status}).`);
+  }
+  return payload;
 }
 
 /** The small pills in the intro — credit, sponsor, submit — share one weight of white and
@@ -1011,6 +1066,8 @@ function SubmitOverlay({
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  /* The address of this submission's status page, when the server could make one. */
+  const [statusPath, setStatusPath] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const sheetDrag = useSheetDrag(onClose);
 
@@ -1020,6 +1077,7 @@ function SubmitOverlay({
       setError("");
       setSending(false);
       setSent(false);
+      setStatusPath("");
     }
   }, [open]);
 
@@ -1033,7 +1091,8 @@ function SubmitOverlay({
     setSending(true);
     track("submit_send", { host: new URL(link.trim()).hostname });
     try {
-      await postSubmission(link);
+      const reply = await postSubmission(link);
+      setStatusPath(reply.status ?? "");
       setSent(true);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "The link did not go through.");
@@ -1079,6 +1138,14 @@ function SubmitOverlay({
                 </a>{" "}
                 to {SUBMIT_EMAIL}.
               </DialogDescription>
+              {statusPath ? (
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                  <a href={statusPath} className="text-foreground underline underline-offset-2">
+                    Check its status
+                  </a>{" "}
+                  any time in the next 30 days.
+                </p>
+              ) : null}
               <div className="mt-5 flex justify-end">
                 <button
                   onClick={onClose}

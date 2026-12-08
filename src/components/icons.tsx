@@ -192,3 +192,23 @@ export function DiceIcon({ size = 18, className }: IconProps) {
     </svg>
   );
 }
+
+/* Copy the embed code: the angle brackets a developer reads as markup, not a second brand. */
+export function EmbedIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={merge(className)}
+    >
+      <path d="M9 7 4 12l5 5M15 7l5 5-5 5" />
+    </svg>
+  );
+}

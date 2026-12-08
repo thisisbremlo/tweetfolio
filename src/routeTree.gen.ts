@@ -16,6 +16,7 @@ import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as GroundingRouteImport } from './routes/grounding'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as OembedRouteImport } from './routes/oembed'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SearchApiRouteImport } from './routes/search-api'
@@ -26,6 +27,8 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as Char91DotwellKnownChar93SearchRouteImport } from './routes/[.well-known].search'
 import { Route as AdminApiRouteImport } from './routes/admin.api'
 import { Route as AdminAuthRouteImport } from './routes/admin.auth'
+import { Route as EmbedIdRouteImport } from './routes/embed.$id'
+import { Route as SubmittedTokenRouteImport } from './routes/submitted.$token'
 import { Route as Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRouteImport } from './routes/[.well-known].agent-skills.index[.]json'
 import { Route as Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRouteImport } from './routes/[.well-known].agent-skills.tweetfolio.SKILL[.]md'
 
@@ -62,6 +65,11 @@ const LegalRoute = LegalRouteImport.update({
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
   id: '/llms.txt',
   path: '/llms.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OembedRoute = OembedRouteImport.update({
+  id: '/oembed',
+  path: '/oembed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -115,6 +123,16 @@ const AdminAuthRoute = AdminAuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => AdminRoute,
 } as any)
+const EmbedIdRoute = EmbedIdRouteImport.update({
+  id: '/embed/$id',
+  path: '/embed/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SubmittedTokenRoute = SubmittedTokenRouteImport.update({
+  id: '/submitted/$token',
+  path: '/submitted/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute =
   Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRouteImport.update(
     {
@@ -140,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/grounding': typeof GroundingRoute
   '/legal': typeof LegalRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/oembed': typeof OembedRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/search-api': typeof SearchApiRoute
@@ -150,6 +169,8 @@ export interface FileRoutesByFullPath {
   '/.well-known/search': typeof Char91DotwellKnownChar93SearchRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
+  '/embed/$id': typeof EmbedIdRoute
+  '/submitted/$token': typeof SubmittedTokenRoute
   '/.well-known/agent-skills/index.json': typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
   '/.well-known/agent-skills/tweetfolio/SKILL.md': typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute
 }
@@ -161,6 +182,7 @@ export interface FileRoutesByTo {
   '/grounding': typeof GroundingRoute
   '/legal': typeof LegalRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/oembed': typeof OembedRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/search-api': typeof SearchApiRoute
@@ -171,6 +193,8 @@ export interface FileRoutesByTo {
   '/.well-known/search': typeof Char91DotwellKnownChar93SearchRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
+  '/embed/$id': typeof EmbedIdRoute
+  '/submitted/$token': typeof SubmittedTokenRoute
   '/.well-known/agent-skills/index.json': typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
   '/.well-known/agent-skills/tweetfolio/SKILL.md': typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute
 }
@@ -183,6 +207,7 @@ export interface FileRoutesById {
   '/grounding': typeof GroundingRoute
   '/legal': typeof LegalRoute
   '/llms.txt': typeof LlmsDottxtRoute
+  '/oembed': typeof OembedRoute
   '/privacy': typeof PrivacyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/search-api': typeof SearchApiRoute
@@ -193,6 +218,8 @@ export interface FileRoutesById {
   '/.well-known/search': typeof Char91DotwellKnownChar93SearchRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
+  '/embed/$id': typeof EmbedIdRoute
+  '/submitted/$token': typeof SubmittedTokenRoute
   '/.well-known/agent-skills/index.json': typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
   '/.well-known/agent-skills/tweetfolio/SKILL.md': typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute
 }
@@ -206,6 +233,7 @@ export interface FileRouteTypes {
     | '/grounding'
     | '/legal'
     | '/llms.txt'
+    | '/oembed'
     | '/privacy'
     | '/robots.txt'
     | '/search-api'
@@ -216,6 +244,8 @@ export interface FileRouteTypes {
     | '/.well-known/search'
     | '/admin/api'
     | '/admin/auth'
+    | '/embed/$id'
+    | '/submitted/$token'
     | '/.well-known/agent-skills/index.json'
     | '/.well-known/agent-skills/tweetfolio/SKILL.md'
   fileRoutesByTo: FileRoutesByTo
@@ -227,6 +257,7 @@ export interface FileRouteTypes {
     | '/grounding'
     | '/legal'
     | '/llms.txt'
+    | '/oembed'
     | '/privacy'
     | '/robots.txt'
     | '/search-api'
@@ -237,6 +268,8 @@ export interface FileRouteTypes {
     | '/.well-known/search'
     | '/admin/api'
     | '/admin/auth'
+    | '/embed/$id'
+    | '/submitted/$token'
     | '/.well-known/agent-skills/index.json'
     | '/.well-known/agent-skills/tweetfolio/SKILL.md'
   id:
@@ -248,6 +281,7 @@ export interface FileRouteTypes {
     | '/grounding'
     | '/legal'
     | '/llms.txt'
+    | '/oembed'
     | '/privacy'
     | '/robots.txt'
     | '/search-api'
@@ -258,6 +292,8 @@ export interface FileRouteTypes {
     | '/.well-known/search'
     | '/admin/api'
     | '/admin/auth'
+    | '/embed/$id'
+    | '/submitted/$token'
     | '/.well-known/agent-skills/index.json'
     | '/.well-known/agent-skills/tweetfolio/SKILL.md'
   fileRoutesById: FileRoutesById
@@ -270,6 +306,7 @@ export interface RootRouteChildren {
   GroundingRoute: typeof GroundingRoute
   LegalRoute: typeof LegalRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
+  OembedRoute: typeof OembedRoute
   PrivacyRoute: typeof PrivacyRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SearchApiRoute: typeof SearchApiRoute
@@ -278,6 +315,8 @@ export interface RootRouteChildren {
   TakedownRoute: typeof TakedownRoute
   TermsRoute: typeof TermsRoute
   Char91DotwellKnownChar93SearchRoute: typeof Char91DotwellKnownChar93SearchRoute
+  EmbedIdRoute: typeof EmbedIdRoute
+  SubmittedTokenRoute: typeof SubmittedTokenRoute
   Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
   Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute: typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute
 }
@@ -331,6 +370,13 @@ declare module '@tanstack/react-router' {
       path: '/llms.txt'
       fullPath: '/llms.txt'
       preLoaderRoute: typeof LlmsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oembed': {
+      id: '/oembed'
+      path: '/oembed'
+      fullPath: '/oembed'
+      preLoaderRoute: typeof OembedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -403,6 +449,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAuthRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/embed/$id': {
+      id: '/embed/$id'
+      path: '/embed/$id'
+      fullPath: '/embed/$id'
+      preLoaderRoute: typeof EmbedIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/submitted/$token': {
+      id: '/submitted/$token'
+      path: '/submitted/$token'
+      fullPath: '/submitted/$token'
+      preLoaderRoute: typeof SubmittedTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/.well-known/agent-skills/index.json': {
       id: '/.well-known/agent-skills/index.json'
       path: '/.well-known/agent-skills/index.json'
@@ -440,6 +500,7 @@ const rootRouteChildren: RootRouteChildren = {
   GroundingRoute: GroundingRoute,
   LegalRoute: LegalRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
+  OembedRoute: OembedRoute,
   PrivacyRoute: PrivacyRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SearchApiRoute: SearchApiRoute,
@@ -448,6 +509,8 @@ const rootRouteChildren: RootRouteChildren = {
   TakedownRoute: TakedownRoute,
   TermsRoute: TermsRoute,
   Char91DotwellKnownChar93SearchRoute: Char91DotwellKnownChar93SearchRoute,
+  EmbedIdRoute: EmbedIdRoute,
+  SubmittedTokenRoute: SubmittedTokenRoute,
   Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute:
     Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute,
   Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute:
