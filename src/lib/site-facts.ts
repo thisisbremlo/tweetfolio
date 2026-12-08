@@ -17,6 +17,11 @@ export const GROUNDING_PATH = "/grounding";
  * design at IU Hamburg. Not "independent" — he is employed, and the note says so too. */
 export const SITE_PUBLISHER_ROLE = "UX/UI designer";
 
+/* The work behind the title, as topics: the craft row spells them out for a reader, and the
+ * person's markup carries them as skills for a machine. One list, so the two cannot come to say
+ * different things. */
+export const SITE_PUBLISHER_SKILLS = ["Framer", "SEO", "GEO"] as const;
+
 /** The publisher's own site: the fact behind "made by". */
 export const SITE_PUBLISHER_URL = "https://bremlo.uk";
 
@@ -55,9 +60,12 @@ export const CORE_FACTS: Fact[] = [
     value: `${SITE_AUTHOR} — ${SITE_PUBLISHER_ROLE}`,
     href: SITE_PUBLISHER_URL,
   },
-  /* What the job title leaves out, in his own words: the sites themselves, and the work of being
-   * found by an engine — search and answer alike. */
-  { label: "Craft", value: "Websites in Framer, and the work of being found: SEO and GEO" },
+  /* What the job title leaves out: the sites themselves, and the work of being found by an engine
+   * — search and answer alike. The first skill is the craft, the rest are the finding of it. */
+  {
+    label: "Craft",
+    value: `Websites in ${SITE_PUBLISHER_SKILLS[0]}, and the work of being found: ${SITE_PUBLISHER_SKILLS.slice(1).join(" and ")}`,
+  },
   { label: "Published", value: PUBLISHED_LABEL },
   { label: "Language", value: "English" },
   { label: "Price", value: "Free to read, with no account and no sign-up" },
@@ -131,6 +139,7 @@ export function groundingJsonLd() {
         "@id": PERSON_ID,
         name: SITE_AUTHOR,
         jobTitle: SITE_PUBLISHER_ROLE,
+        knowsAbout: [...SITE_PUBLISHER_SKILLS],
         url: SITE_PUBLISHER_URL,
         email: SITE_CONTACT,
         sameAs: SITE_PROFILES.map((profile) => profile.href),

@@ -12,6 +12,7 @@ import {
   PUBLISHED,
   SITE_CONTACT,
   SITE_PROFILES,
+  SITE_PUBLISHER_SKILLS,
   groundingJsonLd,
 } from "@/lib/site-facts";
 
@@ -56,6 +57,8 @@ describe("the site's fact page", () => {
     expect(site).toMatchObject({ name: "tweetfolio", inLanguage: "en", isAccessibleForFree: true });
     expect(person).toMatchObject({ name: SITE_AUTHOR, email: SITE_CONTACT });
     expect(person["sameAs"]).toEqual(SITE_PROFILES.map((profile) => profile.href));
+    // The craft row is on the page, so the skills behind it belong in the person's markup too.
+    expect(person["knowsAbout"]).toEqual([...SITE_PUBLISHER_SKILLS]);
     expect(page).toMatchObject({
       datePublished: PUBLISHED,
       lastReviewed: FACTS_REVIEWED,
