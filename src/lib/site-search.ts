@@ -11,7 +11,7 @@
  * three ways must advertise the same search three times.
  */
 import { LEGAL_PAGES } from "./legal";
-import { matchSnippet, scorePost, type SearchablePost } from "./filters";
+import { matchSnippet, parseSearch, scorePost, type SearchablePost } from "./filters";
 import { SITE_NAME, SITE_URL } from "./seo";
 
 /** Where an agent asks this site a question. */
@@ -101,7 +101,7 @@ function postLine(post: ArchivePost, snippet: string): string {
   return `- [${label(snippet)}](${post.url}) — ${facts.join(" · ")}`;
 }
 
-function rankPosts(query: string, posts: ArchivePost[]): ArchivePost[] {
+function rankPosts(query: string, posts: readonly ArchivePost[]): ArchivePost[] {
   return posts
     .map((post) => ({ post, score: scorePost(query, post) }))
     .filter((entry) => entry.score > 0)
@@ -138,8 +138,8 @@ const count = (value: number, singular: string, plural: string): string =>
  */
 export function searchMarkdown(
   query: string,
-  posts: ArchivePost[],
-  pages: Hit[],
+  posts: readonly ArchivePost[],
+  pages: readonly Hit[],
   origin: string,
 ): string {
   const lines = [`# Search results for: "${quoted(query)}"`, ""];
@@ -179,11 +179,51 @@ const markdownHeaders = (body: string): HeadersInit => ({
  * The endpoint's answer. A query is required: the site is small, and "everything" is the archive
  * at `/`, so an empty `q` is a mistake worth a status rather than a dump.
  */
-export function searchResponse(query: string, posts: ArchivePost[], origin: string): Response {
+export function searchResponse(
+  query: string,
+  posts: readonly ArchivePost[],
+  origin: string,
+): Response {
   if (!query) {
     const body = `# Search needs a query\n\nAsk ${SEARCH_PATH}?q=your words, for example ${SEARCH_PATH}?q=motion%20design.\n`;
     return new Response(body, { status: 400, headers: markdownHeaders(body) });
   }
   const body = searchMarkdown(query, rankPosts(query, posts), rankPages(query, origin), origin);
   return new Response(body, { status: 200, headers: markdownHeaders(body) });
+}
+
+/**
+ * The search text a `QUERY` request carries: its body as plain text, or a JSON object with a `q`
+ * field. A JSON body without that field, or one that will not parse, is no query at all — the
+ * endpoint says so rather than searching for the word "undefined".
+ */
+export function queryFromBody(body: string, contentType: string | null): string {
+  if (!(contentType ?? "").toLowerCase().includes("application/json")) return body;
+  try {
+    const payload: unknown = JSON.parse(body);
+    const value = (payload as { q?: unknown } | null)?.["q"];
+    return typeof value === "string" ? value : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * One endpoint, two ways in: `GET` puts the query in the address, `QUERY` puts it in the body, as
+ * the convention's other half asks. Both go through the archive's own parser and end in the same
+ * answer, so the two cannot drift. The archive is loaded only once there is something to search
+ * for, and the loader is passed in so a test can answer without Notion.
+ */
+export async function answerSearch(
+  request: Request,
+  loadPosts: () => Promise<readonly ArchivePost[]>,
+): Promise<Response> {
+  const url = new URL(request.url);
+  const raw =
+    request.method === "QUERY"
+      ? queryFromBody(await request.text(), request.headers.get("content-type"))
+      : (url.searchParams.get("q") ?? "");
+  const query = parseSearch({ q: raw }).q ?? "";
+  const posts = query ? await loadPosts() : [];
+  return searchResponse(query, posts, url.origin);
 }

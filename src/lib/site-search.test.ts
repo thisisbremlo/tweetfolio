@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agentFrontMatter, agentSearchMeta, searchResponse } from "@/lib/site-search";
+import { agentFrontMatter, agentSearchMeta, answerSearch, searchResponse } from "@/lib/site-search";
 
 const ORIGIN = "https://tweetfolio.test";
 
@@ -75,6 +75,68 @@ describe("searchResponse", () => {
     const text = await searchResponse("onboarding", bracketed, ORIGIN).text();
 
     expect(text).toContain("- [(draft) onboarding flow]");
+  });
+});
+
+const load = async () => posts;
+
+const query = (body: string, contentType: string) =>
+  new Request(`${ORIGIN}/.well-known/search`, {
+    method: "QUERY",
+    headers: { "content-type": contentType },
+    body,
+  });
+
+describe("answerSearch", () => {
+  it("answers a QUERY request that sends its words as plain text", async () => {
+    const answer = await answerSearch(query("onboarding", "text/plain"), load);
+    const text = await answer.text();
+
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    expect(text.startsWith('# Search results for: "onboarding"\n')).toBe(true);
+    expect(text).toContain("https://x.com/figma/status/1");
+  });
+
+  it("answers a QUERY request that sends a JSON object", async () => {
+    const answer = await answerSearch(
+      query(JSON.stringify({ q: "privacy" }), "application/json"),
+      load,
+    );
+
+    expect(answer.status).toBe(200);
+    expect(await answer.text()).toContain(`[Privacy policy](${ORIGIN}/privacy)`);
+  });
+
+  it("asks for a query when the JSON body has no q", async () => {
+    const answer = await answerSearch(
+      query(JSON.stringify({ query: "privacy" }), "application/json"),
+      load,
+    );
+
+    expect(answer.status).toBe(400);
+    expect(await answer.text()).toContain("# Search needs a query");
+  });
+
+  it("keeps GET working with the query in the address", async () => {
+    const answer = await answerSearch(
+      new Request(`${ORIGIN}/.well-known/search?q=onboarding`),
+      load,
+    );
+
+    expect(answer.status).toBe(200);
+    expect(await answer.text()).toContain('# Search results for: "onboarding"');
+  });
+
+  it("does not read the archive when there is nothing to search for", async () => {
+    let loaded = false;
+    const answer = await answerSearch(new Request(`${ORIGIN}/.well-known/search`), async () => {
+      loaded = true;
+      return posts;
+    });
+
+    expect(answer.status).toBe(400);
+    expect(loaded).toBe(false);
   });
 });
 

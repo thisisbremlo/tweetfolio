@@ -42,6 +42,8 @@ the original status. One designer curates the archive, so it is a selection rath
 - \`/.well-known/search?q=<words>\` searches the archive and the site's pages by keyword and
   answers Markdown: one line per post, with the matched words, the author, the date, the category
   and the tags. One request instead of reading the wall.
+- \`QUERY /.well-known/search\` asks the same thing in the body: plain text, or
+  \`{"q": "<words>"}\` with \`Content-Type: application/json\`. Same answer, same statuses.
 
 ## Facts to quote
 

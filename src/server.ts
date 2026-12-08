@@ -4,7 +4,9 @@ import { prefersMarkdown } from "./lib/accept";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { asMarkdown } from "./lib/markdown-response";
+import { answerSiteSearch } from "./lib/search.server";
 import { GROUNDING_PATH } from "./lib/site-facts";
+import { SEARCH_PATH } from "./lib/site-search";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -93,7 +95,11 @@ export default {
     /* Read before anything can fail: an answer to a failed render is still an answer, and it
      * should come in the form the request asked for like every other one. */
     const markdown = request.method === "GET" && prefersMarkdown(request.headers.get("accept"));
+    /* A search sent as `QUERY` carries its words in the body. The router's handler map knows only
+     * the standard methods, so this one is answered here, before it can be refused. */
+    const search = request.method === "QUERY" && new URL(request.url).pathname === SEARCH_PATH;
     try {
+      if (search) return await answerSiteSearch(request);
       const handler = await getServerEntry();
       const response = await handler.fetch(markdown ? asHtmlRequest(request) : request, env, ctx);
       const answer = withDiscoveryLinks(request, await normalizeCatastrophicSsrResponse(response));
@@ -104,7 +110,9 @@ export default {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
-      return markdown ? await asMarkdown(page) : page;
+      /* A search that failed is still a search: an agent that asked for markdown of one gets
+       * markdown, not the HTML page a browser would be shown. */
+      return markdown || search ? await asMarkdown(page) : page;
     }
   },
 };
