@@ -1908,30 +1908,45 @@ function Index() {
                   bremlo.uk
                 </a>
                 {/* The personal note lives behind this pill: the page stays as short as the
-                    archive deserves, and the voice is one click away. */}
-                <button ref={aboutTriggerRef} onClick={() => setAboutOpen(true)} className={PILL}>
+                    archive deserves, and the voice is one click away. A sheet has no address,
+                    so the button is nothing to an agent and stays out of the markdown. */}
+                <button
+                  ref={aboutTriggerRef}
+                  onClick={() => setAboutOpen(true)}
+                  className={PILL}
+                  data-markdown="skip"
+                >
                   about
                 </button>
                 {/* One click from the first screen: the legal pages cannot sit at the end of an
                     endless list and still count as "unmittelbar erreichbar". */}
-                <button ref={legalTriggerRef} onClick={() => setLegalOpen(true)} className={PILL}>
+                <button
+                  ref={legalTriggerRef}
+                  onClick={() => setLegalOpen(true)}
+                  className={PILL}
+                  data-markdown="skip"
+                >
                   legal
                 </button>
               </p>
             </div>
             <p className="pt-4">
-              <span className="text-foreground">{data.tweets.length}</span> posts and counting. Saw
-              one that belongs here?{" "}
-              <button
-                ref={submitTriggerRef}
-                onClick={() => {
-                  track("submit_open", { source: "intro" });
-                  setSubmitOpen(true);
-                }}
-                className={PILL}
-              >
-                submit it
-              </button>
+              <span className="text-foreground">{data.tweets.length}</span> posts and counting.{" "}
+              {/* The invitation opens the sheet; without the button it is a question with no
+                  answer a machine can act on, so the count keeps its line and this does not. */}
+              <span data-markdown="skip">
+                Saw one that belongs here?{" "}
+                <button
+                  ref={submitTriggerRef}
+                  onClick={() => {
+                    track("submit_open", { source: "intro" });
+                    setSubmitOpen(true);
+                  }}
+                  className={PILL}
+                >
+                  submit it
+                </button>
+              </span>
             </p>
             {/* Sponsored placements are for a reader of the wall, not for its text. */}
             <div data-markdown="skip">
