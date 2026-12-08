@@ -13,7 +13,9 @@ import { SITE_AUTHOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
  *  citation should be as short as the fact it carries. The legal sheet links to it. */
 export const GROUNDING_PATH = "/grounding";
 
-export const SITE_PUBLISHER_ROLE = "Independent UX/UI designer";
+/* His own site's words for himself: a UX/UI designer at Syndicate Design AG while studying media
+ * design at IU Hamburg. Not "independent" — he is employed, and the note says so too. */
+export const SITE_PUBLISHER_ROLE = "UX/UI designer";
 
 /** The publisher's own site: the fact behind "made by". */
 export const SITE_PUBLISHER_URL = "https://bremlo.uk";
@@ -70,7 +72,7 @@ export const CORE_FACTS: Fact[] = [
 export const FAQ = [
   {
     q: "Who publishes tweetfolio?",
-    a: "tweetfolio is published by Benjamin Michael Bremer, an independent UX/UI designer. It is one person's editorial project, without a company or a team behind it.",
+    a: "tweetfolio is published by Benjamin Michael Bremer, a UX/UI designer. It is one person's editorial project, without a company or a team behind it.",
   },
   {
     q: "Is tweetfolio free?",

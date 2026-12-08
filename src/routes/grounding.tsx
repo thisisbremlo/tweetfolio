@@ -78,10 +78,10 @@ export function GroundingPage() {
             selection rather than a feed, and it is read without an account.
           </p>
           <p>
-            {SITE_NAME} is published by {SITE_AUTHOR}, an independent UX/UI designer. It is a
-            one-person editorial project — not a company, not a social network, and not a product of
-            X Corp. Posts are picked in a private database by the curator, and the paid placements
-            among them are labelled <span className="text-foreground">Ad</span> before the click.
+            {SITE_NAME} is published by {SITE_AUTHOR}, a UX/UI designer. It is a one-person
+            editorial project — not a company, not a social network, and not a product of X Corp.
+            Posts are picked in a private database by the curator, and the paid placements among
+            them are labelled <span className="text-foreground">Ad</span> before the click.
           </p>
           <p>
             The archive can be filtered by category and style tag, searched, read as a grid or a
