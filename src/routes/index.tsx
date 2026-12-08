@@ -15,6 +15,7 @@ import {
   XIcon,
 } from "@/components/brand-icons";
 import { LEGAL_PAGES } from "@/lib/legal";
+import { SEARCH_DOC_PATH } from "@/lib/site-search";
 import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import {
@@ -1370,6 +1371,12 @@ function LegalOverlay({
   returnFocusTo: React.RefObject<HTMLButtonElement | null>;
 }) {
   const sheetDrag = useSheetDrag(onClose);
+  /* The sheet closes as a page is followed. A modified click opens it in another tab, so the
+   * reader stays where they were. */
+  const follow = (event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    onClose();
+  };
 
   return (
     <Dialog
@@ -1405,21 +1412,22 @@ function LegalOverlay({
           <ul className="mt-5 space-y-3">
             {LEGAL_PAGES.map((link) => (
               <li key={link.path}>
-                <a
-                  href={link.path}
-                  onClick={(event) => {
-                    /* The sheet closes as the page is followed. A modified click opens the policy
-                       in another tab, so the reader stays where they were. */
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                    onClose();
-                  }}
-                  className={INLINE_LINK}
-                >
+                <a href={link.path} onClick={follow} className={INLINE_LINK}>
                   {link.label}
                 </a>
               </li>
             ))}
           </ul>
+          {/* Not a policy, so not in the list above — that list is what every page's footer and
+              the sitemap read. The sheet is still where the small print lives, and a reader who
+              wants to query the site rather than read it should find the manual here. */}
+          <p className="mt-6 border-t border-border/70 pt-4 text-sm leading-relaxed">
+            Reading the site with a script? The{" "}
+            <a href={SEARCH_DOC_PATH} onClick={follow} className={INLINE_LINK}>
+              search API
+            </a>{" "}
+            is its manual: both methods, every status and the limits.
+          </p>
         </div>
       </DialogContent>
     </Dialog>
