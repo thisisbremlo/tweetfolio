@@ -86,12 +86,15 @@ function asHtmlRequest(request: Request): Request {
 }
 
 /**
- * The page as Markdown, for the reader that asked for it. `Vary` keeps a cache from handing the
+ * The page as Markdown, for the reader that asked for it. A page that is missing or broken is
+ * converted too, with its own status: an agent that followed a dead link or hit a failed render
+ * should read the same 404 or 500 a browser sees instead of falling back to parsing HTML. `Vary` keeps a cache from handing the
  * markdown to a browser, and the token count is the estimate the convention carries — four
  * characters to a token — so an agent can budget before it reads.
  */
 async function asMarkdown(response: Response): Promise<Response> {
-  if (response.status !== 200) return response;
+  if (response.status !== 200 && response.status !== 404 && response.status !== 500)
+    return response;
   if (!(response.headers.get("content-type") ?? "").includes("text/html")) return response;
   const markdown = htmlToMarkdown(await response.text());
   const headers = new Headers(response.headers);
@@ -100,7 +103,11 @@ async function asMarkdown(response: Response): Promise<Response> {
   headers.set("x-markdown-tokens", String(Math.ceil(markdown.length / 4)));
   const vary = headers.get("vary");
   headers.set("vary", vary && !/accept/i.test(vary) ? `${vary}, Accept` : "Accept");
-  return new Response(markdown, { status: 200, statusText: response.statusText, headers });
+  return new Response(markdown, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 // Hosting compresses every response at the edge. Never compress a body (gzip, brotli,
@@ -108,18 +115,21 @@ async function asMarkdown(response: Response): Promise<Response> {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    /* Read before anything can fail: an answer to a failed render is still an answer, and it
+     * should come in the form the request asked for like every other one. */
+    const markdown = request.method === "GET" && prefersMarkdown(request.headers.get("accept"));
     try {
       const handler = await getServerEntry();
-      const markdown = request.method === "GET" && prefersMarkdown(request.headers.get("accept"));
       const response = await handler.fetch(markdown ? asHtmlRequest(request) : request, env, ctx);
       const answer = withDiscoveryLinks(request, await normalizeCatastrophicSsrResponse(response));
       return markdown ? await asMarkdown(answer) : answer;
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
+      const page = new Response(renderErrorPage(), {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
+      return markdown ? await asMarkdown(page) : page;
     }
   },
 };

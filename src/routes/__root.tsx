@@ -23,7 +23,9 @@ function NotFoundComponent() {
         <p className="mt-2 text-sm text-muted-foreground">
           The page you're looking for doesn't exist or has been moved.
         </p>
-        <div className="mt-6">
+        {/* The way back is a button, and a button has no address: an agent that asked for
+            markdown gets the sentence and the status, not a control it cannot press. */}
+        <div className="mt-6" data-markdown="skip">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
@@ -49,7 +51,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        {/* Reloading a page that failed is a browser action, and the way home is a button
+            beside it: an agent reading markdown gets the sentence, not the controls. */}
+        <div className="mt-6 flex flex-wrap justify-center gap-2" data-markdown="skip">
           <button
             onClick={() => {
               router.invalidate();
