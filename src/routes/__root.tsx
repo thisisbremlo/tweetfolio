@@ -12,6 +12,7 @@ import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import alloWoff from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
+import { ASSET_RELOAD_SCRIPT } from "@/lib/asset-reload";
 import { SITE_DESCRIPTION, SITE_JSON_LD, SITE_NAME } from "@/lib/seo";
 import { agentSearchMeta } from "@/lib/site-search";
 
@@ -97,9 +98,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
          front-matter, because an agent reading markdown never sees this head. */
       ...agentSearchMeta(),
     ],
-    /* Inline, so the site's name, one-line description and author are in the served HTML
-       rather than in something a crawler has to execute to see. */
     scripts: [
+      /* First: it has to be listening before the scripts it watches are parsed, because a script
+         that fails to load never runs to report itself. */
+      { children: ASSET_RELOAD_SCRIPT },
+      /* Inline, so the site's name, one-line description and author are in the served HTML
+         rather than in something a crawler has to execute to see. */
       {
         type: "application/ld+json",
         children: JSON.stringify(SITE_JSON_LD),

@@ -5,6 +5,9 @@
  * archive or the copy changes, so a reader that already has them asks again with the tag it was
  * given and gets a `304` instead of the text. The tag is weak and built from a cheap hash: this is
  * a transfer saving, not a signature, and no client is asked to trust it for anything else.
+ *
+ * The HTML is the exception that is not tagged: it names the build it was rendered from, so it
+ * must be asked about again rather than reused. See `withHtmlRevalidation`.
  */
 
 /** FNV-1a, 32 bit: one pass over the text, and a tag that changes when a byte does. */
@@ -30,6 +33,26 @@ export function isFresh(request: Request, etag: string): boolean {
     const value = tag.trim();
     return value === etag || value === "*";
   });
+}
+
+/**
+ * A page is not a file: its markup names the hashed scripts of the build that rendered it, and the
+ * next deploy deletes those files. An HTML answer kept and reused then loads nothing, and a page
+ * whose client code never arrived still shows its styles — hover works, every button is dead —
+ * which looks like a broken site rather than an old tab.
+ *
+ * `no-cache` permits storing but requires asking first, so a tab that comes back after a deploy
+ * revalidates and gets markup that points at scripts which exist. Files under `/assets/` keep
+ * their own long-lived headers: they are named after their contents, so they never go stale.
+ *
+ * Only HTML is touched, and only when the answer did not already say how it may be kept.
+ */
+export function withHtmlRevalidation(response: Response): Response {
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.includes("text/html")) return response;
+  if (response.headers.has("cache-control")) return response;
+  response.headers.set("cache-control", "no-cache");
+  return response;
 }
 
 /**

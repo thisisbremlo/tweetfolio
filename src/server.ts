@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { prefersMarkdown } from "./lib/accept";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { withHtmlRevalidation } from "./lib/http-cache";
 import { asMarkdown, withAcceptVary } from "./lib/markdown-response";
 import { answerSiteSearch } from "./lib/search.server";
 import { GROUNDING_PATH } from "./lib/site-facts";
@@ -106,7 +107,11 @@ export default {
       const handler = await getServerEntry();
       const response = await handler.fetch(markdown ? asHtmlRequest(request) : request, env, ctx);
       const answer = withDiscoveryLinks(request, await normalizeCatastrophicSsrResponse(response));
-      return markdown ? await asMarkdown(answer, request) : withAcceptVary(answer);
+      /* The Markdown answer is tagged and revalidated by its tag; the HTML is not tagged, so it is
+       * the page itself that has to be asked about again (see `withHtmlRevalidation`). */
+      return markdown
+        ? await asMarkdown(answer, request)
+        : withHtmlRevalidation(withAcceptVary(answer));
     } catch (error) {
       console.error(error);
       const page = new Response(renderErrorPage(), {
@@ -115,7 +120,7 @@ export default {
       });
       /* A search that failed is still a search: an agent that asked for markdown of one gets
        * markdown, not the HTML page a browser would be shown. */
-      return markdown || search ? await asMarkdown(page) : page;
+      return markdown || search ? await asMarkdown(page) : withHtmlRevalidation(page);
     }
   },
 };
