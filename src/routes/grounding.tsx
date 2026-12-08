@@ -208,6 +208,13 @@ export function GroundingPage() {
               , and the source in the repository. Crawlers are allowed everywhere on the site, which
               is why nothing here is hidden behind a script.
             </p>
+            {/* The one machine interface the site has, where the facts about it are kept: an
+                article that listed everything except how to ask would be the wrong kind of quiet. */}
+            <p>
+              An agent can search the archive instead of walking it:{" "}
+              <span className="text-foreground">/.well-known/search?q=</span> answers the matching
+              posts and the pages of the site as Markdown.
+            </p>
             <p>
               Corrections, submissions and sponsorship all go to one inbox:{" "}
               <a href={`mailto:${SITE_CONTACT}`} className={LINK}>
