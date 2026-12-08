@@ -58,7 +58,7 @@ export function GroundingPage() {
       <div className="mx-auto w-full max-w-[720px] px-4 py-12 sm:py-16">
         {/* The same way home the other legal pages carry: this page is one of the ones the legal
             sheet links to, so it should not be the only one without it. */}
-        <p>
+        <p data-markdown="skip">
           <a
             href="/"
             className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-xs font-bold text-foreground transition hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
@@ -230,7 +230,8 @@ export function GroundingPage() {
           </div>
         </section>
 
-        <footer className="mt-14 border-t border-border/70 pt-5 text-sm">
+        {/* The same date and the same way home, a third time: chrome for a reader of the page. */}
+        <footer className="mt-14 border-t border-border/70 pt-5 text-sm" data-markdown="skip">
           <p>
             <span className="text-foreground">{SITE_NAME}</span> · site facts, reviewed{" "}
             <time dateTime={FACTS_REVIEWED}>{FACTS_REVIEWED_LABEL}</time> ·{" "}

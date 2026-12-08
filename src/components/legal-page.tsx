@@ -96,7 +96,7 @@ export function LegalPage({
         <header>
           {/* The way home, above the title and impossible to miss: a policy page is a detour, and
               the reader should not have to scroll to the end or use the browser's back button. */}
-          <p>
+          <p data-markdown="skip">
             <a
               href="/"
               className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-xs font-bold text-foreground transition hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
@@ -119,7 +119,9 @@ export function LegalPage({
           <div className="text-[17px] leading-relaxed">{children}</div>
         </main>
 
-        <footer className="mt-14 border-t border-border/70 pt-5 text-sm">
+        {/* A way home and a list of the other pages: navigation a reader of the page uses, and
+            repeated in the text above for a machine. */}
+        <footer className="mt-14 border-t border-border/70 pt-5 text-sm" data-markdown="skip">
           <nav aria-label="Other legal pages">
             <p className="text-foreground">The other pages</p>
             <ul className="mt-2 space-y-1.5">
