@@ -78,15 +78,15 @@ describe("submitLink", () => {
     );
 
     const result = await submitLink("https://x.com/studio/status/1893456789012345678");
-    expect(result.status).toBe(502);
-    expect(result.body.error).toContain("bot challenge");
+    expect(result.status).toBe(503);
+    expect(result.body.error).toContain("refusing automated requests");
   });
 
   it("passes an upstream failure on with its status", async () => {
     vi.stubGlobal("fetch", stub(new Response("nope", { status: 500 })));
 
     const result = await submitLink("https://x.com/studio/status/1893456789012345678");
-    expect(result.status).toBe(502);
+    expect(result.status).toBe(503);
     expect(result.body.error).toContain("500");
   });
 
@@ -94,7 +94,17 @@ describe("submitLink", () => {
     vi.stubGlobal("fetch", stub(new Error("network")));
 
     const result = await submitLink("https://x.com/studio/status/1893456789012345678");
-    expect(result.status).toBe(504);
+    expect(result.status).toBe(503);
     expect(result.body.error).toContain("did not answer");
+  });
+
+  it("never answers 502 or 504, which Cloudflare would replace with its own page", async () => {
+    for (const upstream of [new Response("nope", { status: 500 }), new Error("network")]) {
+      vi.stubGlobal("fetch", stub(upstream));
+      const result = await submitLink("https://x.com/studio/status/1893456789012345678");
+      expect(result.status).not.toBe(502);
+      expect(result.status).not.toBe(504);
+    }
+    vi.unstubAllGlobals();
   });
 });

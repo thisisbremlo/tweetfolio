@@ -13,6 +13,11 @@
  * Cloudflare managed challenge, so a plain `fetch` gets `403` with `cf-mitigated: challenge`. That is
  * passed on as an error with its own message, because the fix for it is a WAF skip rule on the
  * endpoint's side, not something this code can work around.
+ *
+ * A second thing, learned the hard way: an answer with status 502 or 504 never reaches the reader.
+ * Cloudflare reads those two as "the origin is down" and replaces the body with its own error page,
+ * so the careful message would be thrown away. A refused or silent upstream is therefore reported as
+ * 503, which passes through as written.
  */
 import { isPostLink } from "./filters";
 
@@ -46,18 +51,18 @@ export async function submitLink(raw: unknown): Promise<SubmissionResult> {
       signal: AbortSignal.timeout(15_000),
     });
   } catch {
-    return { status: 504, body: { error: "The submission service did not answer in time." } };
+    return { status: 503, body: { error: "The submission service did not answer in time." } };
   }
 
   if (response.ok) return { status: 200, body: { ok: true } };
 
   const challenged = response.headers.get("cf-mitigated") === "challenge";
   return {
-    status: 502,
+    status: 503,
     body: {
       error: challenged
-        ? "The submission service answered with a bot challenge, so the link was not accepted."
-        : `The submission service answered ${response.status}.`,
+        ? "The submission service is refusing automated requests right now, so the link was not accepted."
+        : `The submission service answered ${response.status}, so the link was not accepted.`,
     },
   };
 }

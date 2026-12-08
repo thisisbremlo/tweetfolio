@@ -949,9 +949,20 @@ async function postSubmission(link: string): Promise<{ status?: string }> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ link: link.trim() }),
   });
-  const payload = (await response.json().catch(() => ({}))) as { error?: string; status?: string };
+  /* Read the text first: the site answers JSON, but a page from a proxy or an edge is HTML, and
+   * parsing that as JSON would replace the real problem with a parse error. */
+  const raw = await response.text().catch(() => "");
+  let payload: { error?: string; status?: string } = {};
+  try {
+    payload = JSON.parse(raw) as typeof payload;
+  } catch {
+    /* not our answer; the message below is the honest one */
+  }
   if (!response.ok) {
-    throw new Error(payload.error ?? `The submission did not go through (${response.status}).`);
+    throw new Error(
+      payload.error ??
+        "The submission service is not answering right now, so the link was not accepted.",
+    );
   }
   return payload;
 }
@@ -1068,6 +1079,8 @@ function SubmitOverlay({
   const [sent, setSent] = useState(false);
   /* The address of this submission's status page, when the server could make one. */
   const [statusPath, setStatusPath] = useState("");
+  /* The service refused the link, so the error is followed by the address that always works. */
+  const [emailInstead, setEmailInstead] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const sheetDrag = useSheetDrag(onClose);
 
@@ -1078,16 +1091,19 @@ function SubmitOverlay({
       setSending(false);
       setSent(false);
       setStatusPath("");
+      setEmailInstead(false);
     }
   }, [open]);
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isPostLink(link)) {
+      setEmailInstead(false);
       setError("That doesn't look like a post link — try https://x.com/name/status/…");
       return;
     }
     setError("");
+    setEmailInstead(false);
     setSending(true);
     track("submit_send", { host: new URL(link.trim()).hostname });
     try {
@@ -1096,6 +1112,7 @@ function SubmitOverlay({
       setSent(true);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "The link did not go through.");
+      setEmailInstead(true);
     } finally {
       setSending(false);
     }
@@ -1177,6 +1194,7 @@ function SubmitOverlay({
                   onChange={(e) => {
                     setLink(e.target.value);
                     setError("");
+                    setEmailInstead(false);
                   }}
                   type="url"
                   inputMode="url"
@@ -1190,7 +1208,23 @@ function SubmitOverlay({
                   className="w-full min-w-0 bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground"
                 />
               </label>
-              {error && <p className="text-xs text-destructive">{error}</p>}
+              {error && (
+                <p className="text-xs text-destructive">
+                  {error}{" "}
+                  {emailInstead ? (
+                    <>
+                      {"Send it by email to "}
+                      <a
+                        href={mailtoFor(link)}
+                        className="text-foreground underline underline-offset-2"
+                      >
+                        {SUBMIT_EMAIL}
+                      </a>
+                      .
+                    </>
+                  ) : null}
+                </p>
+              )}
               <div className="flex justify-end">
                 <button
                   type="submit"
