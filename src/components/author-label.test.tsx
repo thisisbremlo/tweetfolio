@@ -29,6 +29,10 @@ describe("the author label", () => {
       expect(layer?.className).toContain("group-hover/author:");
       expect(layer?.className).toContain("group-focus-visible/author:");
       expect(layer?.className).toContain("motion-reduce:transition-none");
+      /* The movement is the `translate` property in Tailwind v4, so that is what has to be
+       * transitioned; `transform` would leave the slide to jump. */
+      expect(layer?.className).toContain("transition-[translate,opacity]");
+      expect(layer?.className).not.toContain("transition-[transform");
     }
   });
 

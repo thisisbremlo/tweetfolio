@@ -7,6 +7,10 @@
  * into its place, in a fifth of a second. Keyboard focus gets the same swap, because the same
  * question — which account is this? — is asked with a Tab as with a pointer.
  *
+ * The transition names `translate`, not `transform`: Tailwind v4 writes a translate utility to the
+ * `translate` property, so a `transform` transition leaves the movement to jump while the fade
+ * runs. Checked in a browser, not assumed.
+ *
  * The handle is hidden from a screen reader: the button's own label already carries the name, and
  * reading both would say the same thing twice.
  */
@@ -21,13 +25,13 @@ export function AuthorLabel({
 }) {
   return (
     <span className={`relative block min-w-0 overflow-hidden ${className}`}>
-      <span className="block truncate transition-[transform,opacity] duration-200 ease-out group-hover/author:-translate-y-1.5 group-hover/author:opacity-0 group-focus-visible/author:-translate-y-1.5 group-focus-visible/author:opacity-0 motion-reduce:transition-none">
+      <span className="block truncate transition-[translate,opacity] duration-200 ease-out group-hover/author:-translate-y-1.5 group-hover/author:opacity-0 group-focus-visible/author:-translate-y-1.5 group-focus-visible/author:opacity-0 motion-reduce:transition-none">
         {name}
       </span>
       {handle ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex translate-y-1.5 items-center truncate opacity-0 transition-[transform,opacity] duration-200 ease-out group-hover/author:translate-y-0 group-hover/author:opacity-100 group-focus-visible/author:translate-y-0 group-focus-visible/author:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none absolute inset-0 flex translate-y-1.5 items-center truncate opacity-0 transition-[translate,opacity] duration-200 ease-out group-hover/author:translate-y-0 group-hover/author:opacity-100 group-focus-visible/author:translate-y-0 group-focus-visible/author:opacity-100 motion-reduce:transition-none"
         >
           @{handle}
         </span>
