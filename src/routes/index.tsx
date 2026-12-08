@@ -1558,7 +1558,7 @@ function AboutOverlay({
               }
             </span>
             <span className="block">
-              I work as a Junior UX/UI designer at{" "}
+              I work as a UX/UI designer at{" "}
               <a
                 href="https://syndicate.de/"
                 target="_blank"
@@ -1576,8 +1576,10 @@ function AboutOverlay({
               >
                 IU Hamburg
               </a>
-              . The rest is here: every post stopped my scroll, and I filed it by hand. No
-              algorithm, no queue. Send me what belongs.
+              . Outside the job and the studies I build websites in Framer, and I care about being
+              found as much as about the look: SEO, and GEO for the answer engines that quote a page
+              instead of listing it. The rest is here: every post stopped my scroll, and I filed it
+              by hand. No algorithm, no queue. Send me what belongs.
             </span>
           </DialogDescription>
         </div>
