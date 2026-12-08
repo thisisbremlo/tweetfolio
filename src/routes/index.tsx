@@ -1791,10 +1791,13 @@ function AboutOverlay({
 function NewStrip({
   posts,
   since,
+  isNew,
   onDismiss,
 }: {
   posts: Tweet[];
   since: string;
+  /** False when nothing arrived, and the strip stands in as the newest posts. */
+  isNew: boolean;
   onDismiss: () => void;
 }) {
   return (
@@ -1806,7 +1809,13 @@ function NewStrip({
     >
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span>
-          <span className="text-foreground">{posts.length}</span> new since {since}
+          {isNew ? (
+            <>
+              <span className="text-foreground">{posts.length}</span> new since {since}
+            </>
+          ) : (
+            "The newest posts"
+          )}
         </span>
         <a href={FEED_PATH} className={PILL} title="Follow new posts in a feed reader">
           RSS feed
@@ -1878,7 +1887,7 @@ function Index() {
   const [shown, setShown] = useState(PAGE_SIZE);
   /* The cards that arrived since the reader's last visit, read after mount: the server has no
    * storage, so the first paint must not depend on it. */
-  const [fresh, setFresh] = useState<{ at: string; posts: Tweet[] } | null>(null);
+  const [fresh, setFresh] = useState<{ at: string; posts: Tweet[]; isNew: boolean } | null>(null);
   const [stripHidden, setStripHidden] = useState(false);
   /* The post the die picked, lit for a moment after the jump. */
   const [lit, setLit] = useState<string | null>(null);
@@ -1956,7 +1965,13 @@ function Index() {
   useEffect(() => {
     const visit = readVisit();
     const arrived = visit ? unseen(visit.ids, posts).slice(0, MAX_NEW) : [];
-    setFresh(visit && arrived.length > 0 ? { at: visit.at, posts: arrived } : null);
+    const isNew = arrived.length > 0;
+    /* The strip stays on the wall whether or not something arrived: without a new id it shows
+     * the newest posts, so the row is always there to be read and to be tested. */
+    const shown = isNew
+      ? arrived
+      : orderPosts(posts, "newest", new Set<string>()).slice(0, MAX_NEW);
+    setFresh(shown.length > 0 ? { at: visit?.at ?? "", posts: shown, isNew } : null);
     writeVisit(posts.map((post) => post.id));
   }, [posts]);
 
@@ -2306,6 +2321,7 @@ function Index() {
               <NewStrip
                 posts={fresh.posts}
                 since={sinceLabel(fresh.at) || "your last visit"}
+                isNew={fresh.isNew}
                 onDismiss={() => setStripHidden(true)}
               />
             ) : null}
