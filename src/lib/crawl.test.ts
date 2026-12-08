@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { SITEMAP_PATHS, llmsTxt, robotsTxt, sitemapXml } from "@/lib/crawl";
-import { EMBED_PATH, OEMBED_PATH } from "@/lib/embed";
 import { SITE_PUBLISHER_SKILLS } from "@/lib/site-facts";
 import { LEGAL_PAGES, LEGAL_UPDATED } from "@/lib/legal";
 import { FACTS_REVIEWED, GROUNDING_PATH } from "@/lib/site-facts";
@@ -61,12 +60,10 @@ describe("the crawl files", () => {
     expect(txt).toContain("https://example.test/search-api");
     expect(txt).toContain("https://example.test/.well-known/agent-skills/tweetfolio/SKILL.md");
     expect(txt).toContain("https://example.test/sitemap.xml");
-    expect(txt).toContain("https://example.test/feed.xml");
-    /* Both machine interfaces are named, and the file no longer calls search the only one. */
-    expect(txt).toContain(`https://example.test${EMBED_PATH}/{post id}`);
-    expect(txt).toContain(`https://example.test${OEMBED_PATH}?url={card address}`);
-    expect(txt).toContain("the search endpoint and oEmbed");
-    expect(txt).not.toContain("no API beyond the search endpoint");
+    /* The search endpoint is the one interface again, and the file says so. */
+    expect(txt).toContain("no API beyond the search endpoint");
+    expect(txt).not.toContain("/oembed");
+    expect(txt).not.toContain("/feed.xml");
     expect(txt).toContain("Content Signals");
     /* The craft the fact sheet states is named here too, from the same list, so a reader of this
      * file alone learns what the publisher does. */

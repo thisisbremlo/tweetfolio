@@ -22,7 +22,6 @@ import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/
 import {
   ArrowUpRightIcon,
   DiceIcon,
-  EmbedIcon,
   GlobeIcon,
   GridIcon,
   HeartIcon,
@@ -30,8 +29,6 @@ import {
   SearchIcon,
   SortIcon,
 } from "@/components/icons";
-import { embedSnippet } from "@/lib/embed";
-import { FEED_PATH } from "@/lib/feed";
 import { readVisit, sinceLabel, unseen, writeVisit } from "@/lib/last-visit";
 import { recordPostClick } from "@/lib/tweets.functions";
 import { tweetsQuery } from "@/lib/tweets.queries";
@@ -87,17 +84,7 @@ function headFor(archive: TweetsResult | undefined) {
       { name: "twitter:card", content: "summary" },
       { name: "author", content: SITE_AUTHOR },
     ],
-    links: [
-      { rel: "canonical", href: `${SITE_URL}/` },
-      /* The feed is the wall's second address: a reader who would rather subscribe than
-         visit can pick it up from the browser's own feed control. */
-      {
-        rel: "alternate",
-        type: "application/rss+xml",
-        title: `${SITE_NAME} — new posts`,
-        href: `${SITE_URL}${FEED_PATH}`,
-      },
-    ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
     /* The archive's own freshness, in the document rather than only in a header nobody reads:
        an answer engine that quotes a card should be able to say how current the wall was. The
        date is the copy's read time, not the visit's — a page that has not refreshed says so. */
@@ -550,9 +537,6 @@ function Card({
       onSave={onSave}
     />
   );
-  /* The embed sits beside the shelf on the caption row: one small action more, and the picture
-     keeps the room. */
-  const embed = <EmbedButton id={t.id} />;
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const m = t.media;
@@ -729,7 +713,6 @@ function Card({
           ) : null}
         </div>
         {trending ? <TrendingTag /> : null}
-        {embed}
         {save}
       </div>
     </div>
@@ -819,53 +802,6 @@ function TrendingTag() {
     <span className="shrink-0 rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-semibold leading-none text-background">
       Trending
     </span>
-  );
-}
-
-/**
- * Copies the iframe that shows this card on another page. The snippet names the published host,
- * not the one the reader is on, so a card copied from a preview still belongs on the live site.
- */
-function EmbedButton({ id, className = "" }: { id: string; className?: string }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timer.current !== null) window.clearTimeout(timer.current);
-    },
-    [],
-  );
-
-  const copy = async (event: React.MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(embedSnippet(SITE_URL, id));
-      setCopied(true);
-      track("embed_copy", { id });
-      if (timer.current !== null) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // No clipboard permission: nothing was copied and nothing claims to be.
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      title="Copy the embed code"
-      aria-label={copied ? "Embed code copied" : "Copy the embed code for this post"}
-      className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition ${
-        copied ? "text-foreground" : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
-      } ${className}`}
-    >
-      <EmbedIcon size={17} />
-      <span aria-live="polite" className="sr-only">
-        {copied ? "Embed code copied" : ""}
-      </span>
-    </button>
   );
 }
 
@@ -1817,9 +1753,6 @@ function NewStrip({
             "The newest posts"
           )}
         </span>
-        <a href={FEED_PATH} className={PILL} title="Follow new posts in a feed reader">
-          RSS feed
-        </a>
         <button type="button" onClick={onDismiss} className={`${PILL} ml-auto`}>
           dismiss
         </button>
