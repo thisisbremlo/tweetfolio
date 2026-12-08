@@ -8,7 +8,7 @@ import { PAGE_DESCRIPTION, SITE_CONTACT } from "@/lib/site-facts";
  */
 
 /** The date a person last read these pages against the site. Moves only after a review. */
-export const LEGAL_UPDATED = "2026-12-06";
+export const LEGAL_UPDATED = "2026-12-08";
 
 /** The same date as a reader reads it, derived from the one above: two hand-kept copies drift. */
 export const LEGAL_UPDATED_LABEL = new Intl.DateTimeFormat("en-GB", {
