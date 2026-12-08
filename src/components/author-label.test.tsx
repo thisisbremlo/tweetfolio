@@ -11,8 +11,12 @@ describe("the author label", () => {
     const box = container.firstElementChild as HTMLElement;
 
     expect(box.textContent).toBe("Ada Lovelace@ada");
-    // The handle is the second layer, drawn over the name rather than below it.
-    expect(box.lastElementChild?.className).toContain("absolute");
+    /* Both layers share one grid cell, so the box is as wide as the wider of the two and a long
+     * handle is not clipped to a short name. */
+    expect(box.className).toContain("grid");
+    expect(box.lastElementChild?.className).toContain("col-start-1");
+    expect(box.lastElementChild?.className).toContain("row-start-1");
+    expect(box.lastElementChild?.className).not.toContain("absolute");
   });
 
   it("leaves the handle out of a screen reader's reading", () => {

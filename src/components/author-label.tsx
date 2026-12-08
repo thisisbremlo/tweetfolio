@@ -13,6 +13,10 @@
  *
  * The handle is hidden from a screen reader: the button's own label already carries the name, and
  * reading both would say the same thing twice.
+ *
+ * Both layers sit in one grid cell rather than one over the other. An absolutely placed handle is
+ * clipped to the width of the name — a short name and a long handle lost the end of the handle —
+ * while a shared cell is as wide as the wider of the two, and only the row around it can cut them.
  */
 export function AuthorLabel({
   name,
@@ -24,14 +28,14 @@ export function AuthorLabel({
   className?: string;
 }) {
   return (
-    <span className={`relative block min-w-0 overflow-hidden ${className}`}>
-      <span className="block truncate transition-[translate,opacity] duration-200 ease-out group-hover/author:-translate-y-1.5 group-hover/author:opacity-0 group-focus-visible/author:-translate-y-1.5 group-focus-visible/author:opacity-0 motion-reduce:transition-none">
+    <span className={`grid min-w-0 overflow-hidden ${className}`}>
+      <span className="col-start-1 row-start-1 block truncate transition-[translate,opacity] duration-200 ease-out group-hover/author:-translate-y-1.5 group-hover/author:opacity-0 group-focus-visible/author:-translate-y-1.5 group-focus-visible/author:opacity-0 motion-reduce:transition-none">
         {name}
       </span>
       {handle ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex translate-y-1.5 items-center truncate opacity-0 transition-[translate,opacity] duration-200 ease-out group-hover/author:translate-y-0 group-hover/author:opacity-100 group-focus-visible/author:translate-y-0 group-focus-visible/author:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none col-start-1 row-start-1 block translate-y-1.5 truncate opacity-0 transition-[translate,opacity] duration-200 ease-out group-hover/author:translate-y-0 group-hover/author:opacity-100 group-focus-visible/author:translate-y-0 group-focus-visible/author:opacity-100 motion-reduce:transition-none"
         >
           @{handle}
         </span>
