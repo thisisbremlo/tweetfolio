@@ -534,7 +534,9 @@ function Card({
    * new entry has its anchor the moment it is in the archive. */
   const anchor = `post-${t.id}`;
 
-  // Muted autoplay while a clip is on screen: touch devices have no hover to start it.
+  /* Muted autoplay while a clip is on screen: touch devices have no hover to start it. A tenth of
+   * the card counts as on screen — the first row below the fold is cut in half by it, and a clip
+   * that waits for half of itself to arrive is one the reader is already looking at, still. */
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -546,7 +548,7 @@ function Card({
           else el.pause();
         }
       },
-      { threshold: 0.5 },
+      { threshold: 0.1 },
     );
     io.observe(el);
     return () => io.disconnect();

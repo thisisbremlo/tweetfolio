@@ -109,7 +109,9 @@ export function Carousel({
     const observer = new IntersectionObserver(
       (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
       {
-        threshold: 0.25,
+        /* A tenth, not a quarter: the first row under the fold is cut in half by it, and a carousel
+         * that waits for more of itself is one the reader is already looking at, frozen. */
+        threshold: 0.1,
       },
     );
     observer.observe(el);
