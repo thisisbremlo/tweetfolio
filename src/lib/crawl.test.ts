@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SITEMAP_PATHS, llmsTxt, robotsTxt, sitemapXml } from "@/lib/crawl";
+import { SITE_PUBLISHER_SKILLS } from "@/lib/site-facts";
 import { LEGAL_PAGES, LEGAL_UPDATED } from "@/lib/legal";
 import { FACTS_REVIEWED, GROUNDING_PATH } from "@/lib/site-facts";
 
@@ -60,6 +61,9 @@ describe("the crawl files", () => {
     expect(txt).toContain("https://example.test/.well-known/agent-skills/tweetfolio/SKILL.md");
     expect(txt).toContain("https://example.test/sitemap.xml");
     expect(txt).toContain("Content Signals");
+    /* The craft the fact sheet states is named here too, from the same list, so a reader of this
+     * file alone learns what the publisher does. */
+    for (const skill of SITE_PUBLISHER_SKILLS) expect(txt).toContain(skill);
     /* A trailing slash on the host must not double up in every address below it. */
     expect(txt).not.toContain("example.test//");
   });

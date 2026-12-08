@@ -1,7 +1,7 @@
 import { SKILL_PATH } from "@/lib/agent-skills";
 import { LEGAL_PAGES, LEGAL_UPDATED } from "@/lib/legal";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
-import { FACTS_REVIEWED, GROUNDING_PATH } from "@/lib/site-facts";
+import { FACTS_REVIEWED, GROUNDING_PATH, SITE_PUBLISHER_SKILLS } from "@/lib/site-facts";
 import { SEARCH_DOC_PATH, SEARCH_PATH } from "@/lib/site-search";
 
 /*
@@ -66,7 +66,11 @@ export function llmsTxt(base: string): string {
     `- [Search](${url(SEARCH_PATH)}?q={query}): keyword search across the posts and the site's`,
     "  pages, answered in Markdown. The same request works as `QUERY` with the words in the body.",
     `- [Search API](${url(SEARCH_DOC_PATH)}): both methods, every status, the limits.`,
-    `- [Site facts](${url(GROUNDING_PATH)}): who publishes the site, what it is, what it is not.`,
+    /* The craft as the fact sheet states it: the first skill is the building, the rest are the
+     * finding of it. A reader that opens only this file still learns what the publisher does. */
+    `- [Site facts](${url(GROUNDING_PATH)}): who publishes the site — a UX/UI designer who builds`,
+    `  websites in ${SITE_PUBLISHER_SKILLS[0]} and works on being found through`,
+    `  ${SITE_PUBLISHER_SKILLS.slice(1).join(" and ")}. It says what the site is and what it is not.`,
     `- [Skill](${url(SKILL_PATH)}): how an agent should read this site.`,
     `- [Sitemap](${url("/sitemap.xml")}).`,
     `- [robots.txt](${url("/robots.txt")}): Content Signals — search and AI input are welcome,`,
