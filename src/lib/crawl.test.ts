@@ -60,6 +60,7 @@ describe("the crawl files", () => {
     expect(txt).toContain("https://example.test/search-api");
     expect(txt).toContain("https://example.test/.well-known/agent-skills/tweetfolio/SKILL.md");
     expect(txt).toContain("https://example.test/sitemap.xml");
+    expect(txt).toContain("https://example.test/feed.xml");
     expect(txt).toContain("Content Signals");
     /* The craft the fact sheet states is named here too, from the same list, so a reader of this
      * file alone learns what the publisher does. */

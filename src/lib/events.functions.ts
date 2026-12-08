@@ -7,6 +7,8 @@ const eventSchema = z.object({
   event: z.enum([
     "filter",
     "search",
+    /* The die, and which post it landed on: a clear signal that a post is worth a second look. */
+    "roll",
     "post_click",
     "sponsor_click",
     /* The sponsor sheet: opened, mail client asked for, address copied. The last two are the

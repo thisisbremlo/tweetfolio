@@ -167,3 +167,28 @@ export function GlobeIcon({ size = 18, className }: IconProps) {
     </svg>
   );
 }
+
+/* The die that picks a post for a reader who cannot choose. Duotone like the rest: the face
+ * at 40%, the pips solid, so it reads as a die and not as a rounded square at 18px. */
+export function DiceIcon({ size = 18, className }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={merge(className)}
+    >
+      <path
+        opacity="0.4"
+        d="M4 7Q4 5.75 4.88 4.88Q5.75 4 7 4H17Q18.25 4 19.13 4.88Q20 5.75 20 7V17Q20 18.25 19.13 19.13Q18.25 20 17 20H7Q5.75 20 4.88 19.13Q4 18.25 4 17Z"
+      />
+      <path d="M8.5 9.5Q9.12 9.5 9.56 9.06Q10 8.62 10 8Q10 7.38 9.56 6.94Q9.12 6.5 8.5 6.5Q7.88 6.5 7.44 6.94Q7 7.38 7 8Q7 8.62 7.44 9.06Q7.88 9.5 8.5 9.5Z" />
+      <path d="M15.5 9.5Q16.12 9.5 16.56 9.06Q17 8.62 17 8Q17 7.38 16.56 6.94Q16.12 6.5 15.5 6.5Q14.88 6.5 14.44 6.94Q14 7.38 14 8Q14 8.62 14.44 9.06Q14.88 9.5 15.5 9.5Z" />
+      <path d="M12 13.5Q12.62 13.5 13.06 13.06Q13.5 12.62 13.5 12Q13.5 11.38 13.06 10.94Q12.62 10.5 12 10.5Q11.38 10.5 10.94 10.94Q10.5 11.38 10.5 12Q10.5 12.62 10.94 13.06Q11.38 13.5 12 13.5Z" />
+      <path d="M8.5 17.5Q9.12 17.5 9.56 17.06Q10 16.62 10 16Q10 15.38 9.56 14.94Q9.12 14.5 8.5 14.5Q7.88 14.5 7.44 14.94Q7 15.38 7 16Q7 16.62 7.44 17.06Q7.88 17.5 8.5 17.5Z" />
+      <path d="M15.5 17.5Q16.12 17.5 16.56 17.06Q17 16.62 17 16Q17 15.38 16.56 14.94Q16.12 14.5 15.5 14.5Q14.88 14.5 14.44 14.94Q14 15.38 14 16Q14 16.62 14.44 17.06Q14.88 17.5 15.5 17.5Z" />
+    </svg>
+  );
+}

@@ -20,6 +20,7 @@ import { sponsorHref, sponsors, type Sponsor } from "@/lib/sponsors";
 import { parseShelf, readShelf, shelfParam, toggleShelfId, writeShelf } from "@/lib/shelf";
 import {
   ArrowUpRightIcon,
+  DiceIcon,
   GlobeIcon,
   GridIcon,
   HeartIcon,
@@ -27,6 +28,8 @@ import {
   SearchIcon,
   SortIcon,
 } from "@/components/icons";
+import { FEED_PATH } from "@/lib/feed";
+import { readVisit, sinceLabel, unseen, writeVisit } from "@/lib/last-visit";
 import { recordPostClick } from "@/lib/tweets.functions";
 import { tweetsQuery } from "@/lib/tweets.queries";
 import type { Tweet, TweetsResult } from "@/lib/tweets.server";
@@ -81,7 +84,17 @@ function headFor(archive: TweetsResult | undefined) {
       { name: "twitter:card", content: "summary" },
       { name: "author", content: SITE_AUTHOR },
     ],
-    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
+    links: [
+      { rel: "canonical", href: `${SITE_URL}/` },
+      /* The feed is the wall's second address: a reader who would rather subscribe than
+         visit can pick it up from the browser's own feed control. */
+      {
+        rel: "alternate",
+        type: "application/rss+xml",
+        title: `${SITE_NAME} — new posts`,
+        href: `${SITE_URL}${FEED_PATH}`,
+      },
+    ],
     /* The archive's own freshness, in the document rather than only in a header nobody reads:
        an answer engine that quotes a card should be able to say how current the wall was. The
        date is the copy's read time, not the visit's — a page that has not refreshed says so. */
@@ -506,6 +519,7 @@ function Card({
   onSave,
   trending,
   hint,
+  lit = false,
 }: {
   t: Tweet;
   onOpen?: () => void;
@@ -516,7 +530,14 @@ function Card({
   onSave: () => void;
   trending: boolean;
   hint: PostHint;
+  /** The die landed here: the card wears a ring for a moment so the jump has a target. */
+  lit?: boolean;
 }) {
+  /* Drawn on the card's own box rather than beside it: the ring is offset by the page's
+   * background, so it reads as a frame around the card and not as a border on the picture. */
+  const litClass = lit
+    ? "rounded-2xl ring-2 ring-foreground/35 ring-offset-4 ring-offset-background"
+    : "";
   // The shelf button sits on the card's own line of text, beside the author, so it never
   // covers the picture a reader came for.
   const save = (
@@ -558,7 +579,11 @@ function Card({
     return (
       /* The Markdown anchor a search result links to: the card is what the site has of a post,
        * so that is where an answer sends the reader instead of to X. */
-      <div id={anchor} data-anchor={anchor} className="group relative mb-5 break-inside-avoid">
+      <div
+        id={anchor}
+        data-anchor={anchor}
+        className={`group relative mb-5 break-inside-avoid ${litClass}`}
+      >
         <a
           href={t.url}
           target="_blank"
@@ -599,7 +624,11 @@ function Card({
   }
 
   return (
-    <div id={anchor} data-anchor={anchor} className="group relative mb-5 break-inside-avoid">
+    <div
+      id={anchor}
+      data-anchor={anchor}
+      className={`group relative mb-5 break-inside-avoid ${litClass}`}
+    >
       <a
         href={t.url}
         target="_blank"
@@ -819,6 +848,9 @@ function SaveButton({
 
 /** Cards rendered before the next batch. A curated archive grows past what one paint should carry. */
 const PAGE_SIZE = 24;
+
+/** How many arrivals the strip shows before it stops listing them. */
+const MAX_NEW = 12;
 
 /* The profiles and the other things he builds. They live in the note rather than in a nav:
  * one page, one person, and these are the exits that matter. */
@@ -1648,6 +1680,71 @@ function AboutOverlay({
   );
 }
 
+/**
+ * The strip above the wall: what arrived since the reader's last visit, the feed they can
+ * subscribe to, and a way to put the whole thing away. Each card links to its anchor, so the
+ * wall's own jump does the scrolling — including widening the page when the card is further
+ * down than the first page of cards.
+ */
+function NewStrip({
+  posts,
+  since,
+  onDismiss,
+}: {
+  posts: Tweet[];
+  since: string;
+  onDismiss: () => void;
+}) {
+  return (
+    <div
+      data-markdown="skip"
+      role="region"
+      aria-label="New since your last visit"
+      className="mb-8 rounded-xl bg-muted p-3"
+    >
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span>
+          <span className="text-foreground">{posts.length}</span> new since {since}
+        </span>
+        <a href={FEED_PATH} className={PILL} title="Follow new posts in a feed reader">
+          RSS feed
+        </a>
+        <button type="button" onClick={onDismiss} className={`${PILL} ml-auto`}>
+          dismiss
+        </button>
+      </div>
+      <ScrollRow className="mt-3 flex gap-2 overflow-x-auto">
+        {posts.map((t) => {
+          /* A clip shows its poster; a clip without one keeps the empty tile rather than
+           * pointing an img at a video file. */
+          const still = t.media?.type === "video" ? t.media.poster : t.media?.src;
+          return (
+            <a
+              key={t.id}
+              href={`#post-${t.id}`}
+              className="flex w-44 shrink-0 items-center gap-2 rounded-lg bg-background p-1.5 transition hover:bg-card"
+            >
+              <span className="size-9 shrink-0 overflow-hidden rounded-md bg-muted">
+                {still ? (
+                  <Img src={still} alt="" loading="lazy" className="size-9 object-cover" />
+                ) : null}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-[12px] text-foreground">
+                  {t.authorName || "A post"}
+                </span>
+                <span className="block truncate text-[11px]">
+                  {t.date ? fmt(t.date) : (t.category ?? "")}
+                </span>
+              </span>
+            </a>
+          );
+        })}
+      </ScrollRow>
+    </div>
+  );
+}
+
 function Index() {
   const { data } = useSuspenseQuery(tweetsQuery);
   const search = Route.useSearch();
@@ -1677,6 +1774,12 @@ function Index() {
   /* One follower for the whole wall, fed by whichever post the pointer is on. */
   const hint = usePostHint();
   const [shown, setShown] = useState(PAGE_SIZE);
+  /* The cards that arrived since the reader's last visit, read after mount: the server has no
+   * storage, so the first paint must not depend on it. */
+  const [fresh, setFresh] = useState<{ at: string; posts: Tweet[] } | null>(null);
+  const [stripHidden, setStripHidden] = useState(false);
+  /* The post the die picked, lit for a moment after the jump. */
+  const [lit, setLit] = useState<string | null>(null);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 639px)");
@@ -1744,6 +1847,16 @@ function Index() {
   useEffect(() => {
     setSaved(readShelf());
   }, []);
+
+  // The ids on the wall are what the next visit compares against, so they are written now,
+  // not when the reader leaves: a closed tab still counts as having seen this wall.
+  const posts = data.tweets;
+  useEffect(() => {
+    const visit = readVisit();
+    const arrived = visit ? unseen(visit.ids, posts).slice(0, MAX_NEW) : [];
+    setFresh(visit && arrived.length > 0 ? { at: visit.at, posts: arrived } : null);
+    writeVisit(posts.map((post) => post.id));
+  }, [posts]);
 
   const savePost = (id: string) => {
     const next = toggleShelfId(saved, id);
@@ -1923,6 +2036,33 @@ function Index() {
 
   const visible = list.slice(0, shown);
 
+  /* The die picks from what is on screen, not from the whole archive, so a filtered wall rolls
+   * within its own view. The page grows to the card first, then the card is scrolled to and lit
+   * by the effect below. The address takes the anchor, so a rolled post can be shared. */
+  const roll = () => {
+    if (list.length === 0) return;
+    const at = Math.floor(Math.random() * list.length);
+    const pick = list[at];
+    if (!pick) return;
+    setShown((count) => Math.max(count, at + 1));
+    setLit(pick.id);
+    window.history.replaceState(null, "", `#post-${pick.id}`);
+    track("roll", { id: pick.id });
+  };
+
+  /* A gentle motion for most readers and none for those who asked for less: either way the ring
+   * is what points at the card, and the timer clears it in both cases. */
+  useEffect(() => {
+    if (!lit) return;
+    const card = document.getElementById(`post-${lit}`);
+    if (!card) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    card.querySelector<HTMLAnchorElement>("a")?.focus({ preventScroll: true });
+    const timer = window.setTimeout(() => setLit(null), reduce ? 2000 : 2800);
+    return () => window.clearTimeout(timer);
+  }, [lit]);
+
   /* A search answer links to `/?q=…#post-<id>`, and the wall draws one page at a time, so the
    * card can be further down than anything on screen. The page is widened to it and the jump
    * waits until it exists; `jumped` keeps an ordinary re-render from pulling the reader back. */
@@ -1962,6 +2102,7 @@ function Index() {
         onSave={() => savePost(t.id)}
         trending={trending.has(t.id)}
         hint={hint}
+        lit={lit === t.id}
       />,
     );
     const s = sponsors[Math.floor(i / 9) % sponsors.length];
@@ -2057,6 +2198,15 @@ function Index() {
           </div>
 
           <div className="mt-10 border-t border-border pt-12">
+            {/* The strip is about the archive as a whole: under a query or a filter the cards
+                it points at may not be on the wall, so it steps aside. */}
+            {fresh && !stripHidden && !activeQuery && !filterSummary ? (
+              <NewStrip
+                posts={fresh.posts}
+                since={sinceLabel(fresh.at) || "your last visit"}
+                onDismiss={() => setStripHidden(true)}
+              />
+            ) : null}
             <div className="flex gap-2" data-markdown="skip">
               {/* The field and the order control are siblings. A button inside the label would
                   hand focus to the input, and on a phone that opens the keyboard for a control
@@ -2172,6 +2322,18 @@ function Index() {
                   </span>
                 ) : null}
               </button>
+              {/* The die, square like the shelf beside it: a post without having to choose
+                  one, taken from the view that is on screen. */}
+              <button
+                type="button"
+                onClick={roll}
+                disabled={list.length === 0}
+                aria-label="Roll the dice — jump to a random post"
+                title="Roll the dice"
+                className="grid size-10 shrink-0 place-items-center self-center rounded-lg bg-muted text-muted-foreground transition hover:text-foreground disabled:cursor-default disabled:text-muted-foreground/60"
+              >
+                <DiceIcon size={18} />
+              </button>
             </div>
             {catList.length > 0 && (
               <ScrollRow
@@ -2279,7 +2441,9 @@ function Index() {
                     <li
                       key={t.id}
                       id={`post-${t.id}`}
-                      className="relative rounded-lg transition hover:bg-card/60"
+                      className={`relative rounded-lg transition hover:bg-card/60 ${
+                        lit === t.id ? "bg-card ring-1 ring-foreground/30" : ""
+                      }`}
                       onMouseEnter={
                         canPreview && !compact
                           ? (e) =>

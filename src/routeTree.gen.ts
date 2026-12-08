@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CopyrightRouteImport } from './routes/copyright'
+import { Route as FeedDotxmlRouteImport } from './routes/feed[.]xml'
 import { Route as GroundingRouteImport } from './routes/grounding'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
@@ -41,6 +42,11 @@ const AdminRoute = AdminRouteImport.update({
 const CopyrightRoute = CopyrightRouteImport.update({
   id: '/copyright',
   path: '/copyright',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedDotxmlRoute = FeedDotxmlRouteImport.update({
+  id: '/feed.xml',
+  path: '/feed.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroundingRoute = GroundingRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/copyright': typeof CopyrightRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/grounding': typeof GroundingRoute
   '/legal': typeof LegalRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/copyright': typeof CopyrightRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/grounding': typeof GroundingRoute
   '/legal': typeof LegalRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRouteWithChildren
   '/copyright': typeof CopyrightRoute
+  '/feed.xml': typeof FeedDotxmlRoute
   '/grounding': typeof GroundingRoute
   '/legal': typeof LegalRoute
   '/llms.txt': typeof LlmsDottxtRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/copyright'
+    | '/feed.xml'
     | '/grounding'
     | '/legal'
     | '/llms.txt'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/copyright'
+    | '/feed.xml'
     | '/grounding'
     | '/legal'
     | '/llms.txt'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/copyright'
+    | '/feed.xml'
     | '/grounding'
     | '/legal'
     | '/llms.txt'
@@ -254,6 +266,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRouteWithChildren
   CopyrightRoute: typeof CopyrightRoute
+  FeedDotxmlRoute: typeof FeedDotxmlRoute
   GroundingRoute: typeof GroundingRoute
   LegalRoute: typeof LegalRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
@@ -290,6 +303,13 @@ declare module '@tanstack/react-router' {
       path: '/copyright'
       fullPath: '/copyright'
       preLoaderRoute: typeof CopyrightRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feed.xml': {
+      id: '/feed.xml'
+      path: '/feed.xml'
+      fullPath: '/feed.xml'
+      preLoaderRoute: typeof FeedDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/grounding': {
@@ -416,6 +436,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   CopyrightRoute: CopyrightRoute,
+  FeedDotxmlRoute: FeedDotxmlRoute,
   GroundingRoute: GroundingRoute,
   LegalRoute: LegalRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,

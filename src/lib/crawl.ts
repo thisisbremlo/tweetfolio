@@ -1,4 +1,5 @@
 import { SKILL_PATH } from "@/lib/agent-skills";
+import { FEED_PATH } from "@/lib/feed";
 import { LEGAL_PAGES, LEGAL_UPDATED } from "@/lib/legal";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 import { FACTS_REVIEWED, GROUNDING_PATH, SITE_PUBLISHER_SKILLS } from "@/lib/site-facts";
@@ -71,6 +72,8 @@ export function llmsTxt(base: string): string {
     `- [Site facts](${url(GROUNDING_PATH)}): who publishes the site — a UX/UI designer who builds`,
     `  websites in ${SITE_PUBLISHER_SKILLS[0]} and works on being found through`,
     `  ${SITE_PUBLISHER_SKILLS.slice(1).join(" and ")}. It says what the site is and what it is not.`,
+    `- [Feed](${url(FEED_PATH)}): the newest posts as RSS, for a reader that would rather`,
+    "  subscribe than visit.",
     `- [Skill](${url(SKILL_PATH)}): how an agent should read this site.`,
     `- [Sitemap](${url("/sitemap.xml")}).`,
     `- [robots.txt](${url("/robots.txt")}): Content Signals — search and AI input are welcome,`,
@@ -83,8 +86,8 @@ export function llmsTxt(base: string): string {
     "",
     "## What it is not",
     "",
-    "No account, no live feed, and no API beyond the search endpoint. Posts stay on X: every card",
-    "links to the original status.",
+    "No account and no live timeline, and no API beyond the search endpoint. Posts stay on X:",
+    "every card links to the original status. The feed lists the newest of them by date.",
     "",
   ].join("\n");
 }
