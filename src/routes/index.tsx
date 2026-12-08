@@ -876,11 +876,12 @@ async function postSubmission(link: string): Promise<void> {
 const PILL_BASE =
   "pill inline-flex cursor-pointer items-center rounded-md bg-muted text-xs font-bold text-foreground hover:-translate-y-0.5 hover:bg-foreground/12 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 const PILL = `${PILL_BASE} gap-1 px-2 py-0.5`;
-/* The note's two exits — where else to find him, and what else he builds — wear the site's button
- * edge instead of its chip: a hairline frame on the sheet's own ground, so they read as somewhere
- * to press. A chip is a tag to read; these are doors, and the list they sit in is a row of them. */
-const OUTLINE_BUTTON =
-  "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-transparent px-2.5 py-1.5 text-xs font-bold text-foreground transition hover:-translate-y-0.5 hover:border-foreground/30 hover:bg-foreground/6 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
+/* The note's two exits — where else to find him, and what else he builds — wear the button the
+ * sheets already use for their actions (Send link, Open email app, Close): filled with the text
+ * colour and lettered in the ground's. One shape for every pressable thing inside a sheet, so a
+ * row of them reads as places to press rather than as a third language of its own. */
+const SHEET_BUTTON =
+  "inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background transition hover:opacity-90 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden";
 
 /** A link inside running text, where the .link-ink rule (it needs a hovered parent) does not apply. */
 /* One sheet, three uses (about, submit, sponsors). Same edges, same padding, same rhythm, so
@@ -1596,7 +1597,7 @@ function AboutOverlay({
           <ul className="mt-3 flex flex-wrap gap-2">
             {SOCIALS.map(({ label, href, Icon }) => (
               <li key={href}>
-                <a href={href} target="_blank" rel="noreferrer" className={OUTLINE_BUTTON}>
+                <a href={href} target="_blank" rel="noreferrer" className={SHEET_BUTTON}>
                   <Icon size={14} />
                   {label}
                 </a>
@@ -1615,7 +1616,7 @@ function AboutOverlay({
                 {/* Each project introduces itself with its own mark in the button's first slot:
                     savault's favicon, studenta's logo, drawn inline so it tints with the label
                     beside it rather than carrying a grey tile of its own. */}
-                <a href={project.href} target="_blank" rel="noreferrer" className={OUTLINE_BUTTON}>
+                <a href={project.href} target="_blank" rel="noreferrer" className={SHEET_BUTTON}>
                   {project.icon ? (
                     <Img
                       src={project.icon}
@@ -1627,7 +1628,7 @@ function AboutOverlay({
                   ) : (
                     <span
                       aria-hidden="true"
-                      className="grid size-[18px] shrink-0 place-items-center text-foreground/80"
+                      className="grid size-[18px] shrink-0 place-items-center"
                     >
                       {project.mark ? <project.mark size={14} /> : null}
                     </span>
