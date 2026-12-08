@@ -8,35 +8,52 @@ const page = (status: number, heading: string, line: string) =>
     { status, headers: { "content-type": "text/html; charset=utf-8" } },
   );
 
-const NOT_FOUND = page(404, "404", "Page not found");
-const FAILED = page(500, "Something went wrong", "Try again in a moment");
-const HOME = page(200, "tweetfolio", "Posts from the people who build the web");
+const notFound = () => page(404, "404", "Page not found");
+const failed = () => page(500, "Something went wrong", "Try again in a moment");
+const home = () => page(200, "tweetfolio", "Posts from the people who build the web");
+
+/** The answer without the front-matter every converted page now carries. */
+function bodyOnly(text: string): string {
+  const end = text.indexOf("---\n\n", 4);
+  expect(end).toBeGreaterThan(0);
+  return text.slice(end + "---\n\n".length);
+}
 
 describe("asMarkdown", () => {
   it("keeps the missing page's status", async () => {
-    const answer = await asMarkdown(NOT_FOUND);
+    const answer = await asMarkdown(notFound());
+    const text = await answer.text();
 
     expect(answer.status).toBe(404);
     expect(answer.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
     expect(answer.headers.get("vary")).toBe("Accept");
-    expect(await answer.text()).toBe("# 404\n\nPage not found\n");
+    expect(bodyOnly(text)).toBe("# 404\n\nPage not found\n");
   });
 
   it("keeps the failed page's status", async () => {
-    const answer = await asMarkdown(FAILED);
+    const answer = await asMarkdown(failed());
+    const text = await answer.text();
 
     expect(answer.status).toBe(500);
     expect(answer.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
-    expect(await answer.text()).toBe("# Something went wrong\n\nTry again in a moment\n");
+    expect(bodyOnly(text)).toBe("# Something went wrong\n\nTry again in a moment\n");
   });
 
   it("still converts a page that answered", async () => {
-    const answer = await asMarkdown(HOME);
+    const answer = await asMarkdown(home());
+    const text = await answer.text();
 
     expect(answer.status).toBe(200);
-    expect(answer.headers.get("x-markdown-tokens")).toBe(
-      String(Math.ceil((await answer.clone().text()).length / 4)),
-    );
-    expect(await answer.text()).toBe("# tweetfolio\n\nPosts from the people who build the web\n");
+    expect(answer.headers.get("x-markdown-tokens")).toBe(String(Math.ceil(text.length / 4)));
+    expect(bodyOnly(text)).toBe("# tweetfolio\n\nPosts from the people who build the web\n");
+  });
+
+  it("tells the agent where the search is, before the page's own text", async () => {
+    const text = await (await asMarkdown(home())).text();
+
+    expect(text.startsWith("---\nagent:\n")).toBe(true);
+    expect(text).toContain('  endpoint: "https://tweetfolio.fyi/.well-known/search?q={query}"');
+    expect(text).toContain('  method: "GET"');
+    expect(text.indexOf("agent:")).toBeLessThan(text.indexOf("# tweetfolio"));
   });
 });

@@ -20,6 +20,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SubmitDotapiRouteImport } from './routes/submit[.]api'
 import { Route as TakedownRouteImport } from './routes/takedown'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as Char91DotwellKnownChar93SearchRouteImport } from './routes/[.well-known].search'
 import { Route as AdminApiRouteImport } from './routes/admin.api'
 import { Route as AdminAuthRouteImport } from './routes/admin.auth'
 import { Route as Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRouteImport } from './routes/[.well-known].agent-skills.index[.]json'
@@ -80,6 +81,12 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93SearchRoute =
+  Char91DotwellKnownChar93SearchRouteImport.update({
+    id: '/.well-known/search',
+    path: '/.well-known/search',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AdminApiRoute = AdminApiRouteImport.update({
   id: '/api',
   path: '/api',
@@ -119,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/submit.api': typeof SubmitDotapiRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
+  '/.well-known/search': typeof Char91DotwellKnownChar93SearchRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
   '/.well-known/agent-skills/index.json': typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
@@ -136,6 +144,7 @@ export interface FileRoutesByTo {
   '/submit.api': typeof SubmitDotapiRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
+  '/.well-known/search': typeof Char91DotwellKnownChar93SearchRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
   '/.well-known/agent-skills/index.json': typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
@@ -154,6 +163,7 @@ export interface FileRoutesById {
   '/submit.api': typeof SubmitDotapiRoute
   '/takedown': typeof TakedownRoute
   '/terms': typeof TermsRoute
+  '/.well-known/search': typeof Char91DotwellKnownChar93SearchRoute
   '/admin/api': typeof AdminApiRoute
   '/admin/auth': typeof AdminAuthRoute
   '/.well-known/agent-skills/index.json': typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/submit.api'
     | '/takedown'
     | '/terms'
+    | '/.well-known/search'
     | '/admin/api'
     | '/admin/auth'
     | '/.well-known/agent-skills/index.json'
@@ -190,6 +201,7 @@ export interface FileRouteTypes {
     | '/submit.api'
     | '/takedown'
     | '/terms'
+    | '/.well-known/search'
     | '/admin/api'
     | '/admin/auth'
     | '/.well-known/agent-skills/index.json'
@@ -207,6 +219,7 @@ export interface FileRouteTypes {
     | '/submit.api'
     | '/takedown'
     | '/terms'
+    | '/.well-known/search'
     | '/admin/api'
     | '/admin/auth'
     | '/.well-known/agent-skills/index.json'
@@ -225,6 +238,7 @@ export interface RootRouteChildren {
   SubmitDotapiRoute: typeof SubmitDotapiRoute
   TakedownRoute: typeof TakedownRoute
   TermsRoute: typeof TermsRoute
+  Char91DotwellKnownChar93SearchRoute: typeof Char91DotwellKnownChar93SearchRoute
   Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute
   Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute: typeof Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute
 }
@@ -308,6 +322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.well-known/search': {
+      id: '/.well-known/search'
+      path: '/.well-known/search'
+      fullPath: '/.well-known/search'
+      preLoaderRoute: typeof Char91DotwellKnownChar93SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/api': {
       id: '/admin/api'
       path: '/api'
@@ -363,6 +384,7 @@ const rootRouteChildren: RootRouteChildren = {
   SubmitDotapiRoute: SubmitDotapiRoute,
   TakedownRoute: TakedownRoute,
   TermsRoute: TermsRoute,
+  Char91DotwellKnownChar93SearchRoute: Char91DotwellKnownChar93SearchRoute,
   Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute:
     Char91DotwellKnownChar93AgentSkillsIndexChar91DotChar93jsonRoute,
   Char91DotwellKnownChar93AgentSkillsTweetfolioSKILLChar91DotChar93mdRoute:

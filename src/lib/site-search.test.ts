@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+
+import { agentFrontMatter, agentSearchMeta, searchResponse } from "@/lib/site-search";
+
+const ORIGIN = "https://tweetfolio.test";
+
+const posts = [
+  {
+    id: "1",
+    url: "https://x.com/figma/status/1",
+    text: "The onboarding flow in Linear is quick",
+    authorName: "Figma",
+    authorHandle: "figmadesign",
+    tags: ["Minimal", "UI"],
+    category: "Product",
+    date: "2026-03-03",
+  },
+  {
+    id: "2",
+    url: "https://x.com/gardener/status/2",
+    text: "A fig grows in the garden",
+    authorName: "Garden",
+    authorHandle: "gardener",
+    tags: [],
+    category: "Life",
+    date: null,
+  },
+];
+
+describe("searchResponse", () => {
+  it("opens with the heading, the query and the post that matches", async () => {
+    const answer = searchResponse("onboarding", posts, ORIGIN);
+    const text = await answer.text();
+
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    expect(answer.headers.get("accept-query")).toBe("?q={query}");
+    expect(text.startsWith('# Search results for: "onboarding"\n')).toBe(true);
+    expect(text).toContain(
+      "[The onboarding flow in Linear is quick](https://x.com/figma/status/1)",
+    );
+    expect(text).toContain("@figmadesign · 3 Mar 2026 · Product · Minimal, UI");
+    expect(text).not.toContain("gardener");
+  });
+
+  it("finds a page of the site by its name, at the host the request reached", async () => {
+    const text = await searchResponse("privacy", [], ORIGIN).text();
+
+    expect(text).toContain(`[Privacy policy](${ORIGIN}/privacy)`);
+    expect(text).toContain("no posts and one page match.");
+  });
+
+  it("says plainly that nothing matches, and where the site is described", async () => {
+    const answer = searchResponse("brutalist", posts, ORIGIN);
+    const text = await answer.text();
+
+    expect(answer.status).toBe(200);
+    expect(text).toContain('# Search results for: "brutalist"');
+    expect(text).toContain("Nothing on this site matches those words.");
+    expect(text).toContain(`${ORIGIN}/grounding`);
+  });
+
+  it("asks for a query rather than answering with the whole archive", async () => {
+    const answer = searchResponse("", posts, ORIGIN);
+    const text = await answer.text();
+
+    expect(answer.status).toBe(400);
+    expect(answer.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    expect(text.startsWith("# Search needs a query")).toBe(true);
+    expect(text).not.toContain("figmadesign");
+  });
+
+  it("keeps a bracket in a post's text from breaking the link label", async () => {
+    const bracketed = [{ ...posts[0]!, text: "[draft] onboarding flow" }];
+    const text = await searchResponse("onboarding", bracketed, ORIGIN).text();
+
+    expect(text).toContain("- [(draft) onboarding flow]");
+  });
+});
+
+describe("advertising the endpoint", () => {
+  it("names the same endpoint, method and documentation in the head and the front-matter", () => {
+    const meta = Object.fromEntries(agentSearchMeta().map((entry) => [entry.name, entry.content]));
+    const frontMatter = agentFrontMatter();
+
+    expect(meta["agent:endpoint"]).toBe("https://tweetfolio.fyi/.well-known/search?q={query}");
+    expect(meta["agent:method"]).toBe("GET");
+    for (const key of ["instructions", "endpoint", "documentation"] as const) {
+      expect(frontMatter).toContain(JSON.stringify(meta[`agent:${key}`]));
+    }
+    expect(frontMatter.startsWith("---\nagent:\n")).toBe(true);
+    expect(frontMatter.endsWith("---\n\n")).toBe(true);
+  });
+});

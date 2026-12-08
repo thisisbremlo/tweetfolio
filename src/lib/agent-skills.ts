@@ -39,6 +39,9 @@ the original status. One designer curates the archive, so it is a selection rath
 - This file is \`${SKILL_PATH}\`; the index that lists it is
   \`/.well-known/agent-skills/index.json\`.
 - \`/sitemap.xml\` lists every page a reader can land on.
+- \`/.well-known/search?q=<words>\` searches the archive and the site's pages by keyword and
+  answers Markdown: one line per post, with the matched words, the author, the date, the category
+  and the tags. One request instead of reading the wall.
 
 ## Facts to quote
 
@@ -56,7 +59,8 @@ the original status. One designer curates the archive, so it is a selection rath
 
 ## What this site does not offer
 
-No API, no account, no search endpoint. Nothing is live: an entry appears once the curator
+No general API, no account, no live feed: the search endpoint above is the one interface for a
+machine, and it searches the archive rather than the web. An entry appears once the curator
 publishes it, so read the archive as what the site shows at the time.
 `;
 }

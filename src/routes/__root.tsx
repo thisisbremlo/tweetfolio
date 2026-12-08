@@ -13,6 +13,7 @@ import { type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import alloWoff from "allo-font/fonts/webfonts/AlloVariableFriendly.woff2?url";
 import { SITE_DESCRIPTION, SITE_JSON_LD, SITE_NAME } from "@/lib/seo";
+import { agentSearchMeta } from "@/lib/site-search";
 
 function NotFoundComponent() {
   return (
@@ -91,6 +92,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: SITE_NAME },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      /* The site's search, on every page: an agent that lands anywhere is told it can ask
+         instead of walking the rest. The markdown answer states the same four entries in its
+         front-matter, because an agent reading markdown never sees this head. */
+      ...agentSearchMeta(),
     ],
     /* Inline, so the site's name, one-line description and author are in the served HTML
        rather than in something a crawler has to execute to see. */
